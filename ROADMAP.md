@@ -63,24 +63,24 @@ Phase 9 (tools, text, UI) may begin after Phase 1 and run in parallel.
 | # | Lesson | Engineering | Math / theory | Result | Status |
 |---|---|---|---|---|---|
 | 17 | Writing `light()` | Custom lighting function in spatial shaders | Lambert, wrap lighting, Oren–Nayar, GGX microfacet model | Side-by-side shading models on rock and ground | **written** |
-| 18 | Shadows and global illumination | Shadow cascades, SDFGI / VoxelGI / LightmapGI, profiling | Rendering equation (overview) | Measured cost-versus-quality table for the scene | *planned* |
-| 19 | Sky, atmosphere, time of day | Sky shaders, fog, volumetrics | Rayleigh and Mie scattering approximations | Day cycle | *planned* |
-| 20 | Detail normals | Normal maps, tangent space, triplanar normal blending | Tangent frames, change of basis | Rock surfaces with procedural normal detail | *planned* |
+| 18 | Shadows and global illumination | Shadow cascades, SDFGI / VoxelGI / LightmapGI, profiling | Rendering equation (overview) | Measured cost-versus-quality table for the scene | **written** |
+| 19 | Sky, atmosphere, time of day | Sky shaders, fog, volumetrics | Rayleigh and Mie scattering approximations | Day cycle | **written** |
+| 20 | Detail normals | Normal maps, tangent space, triplanar normal blending | Tangent frames, change of basis | Rock surfaces with procedural normal detail | **written** |
 
 ## Phase 6. Discrete differential geometry on meshes
 
 | # | Lesson | Engineering | Math / theory | Result | Status |
 |---|---|---|---|---|---|
-| 21 | Halfedge mesh | Mesh data structures in GDScript | Simplicial complexes, halfedge connectivity (DDG ch. 2) | Halfedge mesh with traversal queries | *planned* |
-| 22 | Discrete curvature | Per-vertex quantities, color mapping | Angle defect, cotangent mean-curvature normal (DDG ch. 5) | Curvature maps on rock meshes | *planned* |
-| 23 | Laplacian smoothing and flow | Sparse matrices, iterative solvers | Cotangent Laplacian, implicit mean curvature flow (DDG ch. 6) | Rounded, weathered rock by flow | *planned* |
-| 24 | Flow on surfaces | Vector field storage and display | Gradient fields, Hodge decomposition, vector field design (DDG ch. 8) | Water paths across terrain and rock | *planned* |
+| 21 | Halfedge mesh | Mesh data structures in GDScript | Simplicial complexes, halfedge connectivity (DDG ch. 2) | Halfedge mesh with traversal queries | **written** |
+| 22 | Discrete curvature | Per-vertex quantities, color mapping | Angle defect, cotangent mean-curvature normal (DDG ch. 5) | Curvature maps on rock meshes | **written** |
+| 23 | Laplacian smoothing and flow | Sparse matrices, iterative solvers | Cotangent Laplacian, implicit mean curvature flow (DDG ch. 6) | Rounded, weathered rock by flow | **written** |
+| 24 | Flow on surfaces | Vector field storage and display | Gradient fields, Hodge decomposition, vector field design (DDG ch. 8) | Water paths across terrain and rock | **written** |
 
 ## Phase 7. Water and vegetation
 
 | # | Lesson | Engineering | Math / theory | Result | Status |
 |---|---|---|---|---|---|
-| 25 | Flowing water | Flow-map shaders, scrolling normals | Flow along −∇h, advection | Stream following the terrain gradient | *planned* |
+| 25 | Flowing water | Flow-map shaders, scrolling normals | Flow along −∇h, advection | Stream following the terrain gradient | **written** |
 | 26 | Plants from rules | `MultiMeshInstance3D`, instancing | L-systems, space colonization, Poisson-disk sampling | Scrub and grass fields | *planned* |
 | 27 | Wind | Vertex-shader animation, a shared wind field | Noise fields, damped oscillators | Plants and audio driven by one wind field | *planned* |
 

@@ -575,6 +575,439 @@ GPU, per pixel:  fragment()  (Lesson 03, unchanged) → ALBEDO, ROUGHNESS, NORMA
 Mode BUILT_IN:   the original material, no light(): Godot's Lambert + GGX
 ```
 
+## Scene tree: Lesson 18 (`scenes/lessons/18_shadows_and_gi.tscn`)
+
+```
+ShadowsAndGi (Node3D, src/lessons/shadows_and_gi.gd)
+│     extends src/lessons/writing_light.gd: all Lesson 01–17 keys;
+│     adds F8 (next lighting preset), F9 (next shadow bias); two lines on
+│     HUD/LightLabel (preset, bias, draw calls and triangles of the shadow
+│     and main passes, frame time)
+├── (same nodes as the Lesson 17 scene)
+├── VoxelGI (VoxelGI) at (0, 5, 41), size 44 × 18 × 40 m, subdiv 128,
+│     hidden, no data in the scene (baked at run time on first use)
+├── Lighting (LightPresetSwitch, src/render/light_preset_switch.gd)
+│     sun = Sun, world_environment = WorldEnvironment, voxel_gi = VoxelGI,
+│     presets = data/lighting/00_lesson_17.tres … 14_sdfgi_ssao.tres,
+│     sdfgi_conflicts = Formations/PileNear, PileFar, TorField
+└── HUD / Label, RockLabel (hidden at start), LightLabel (bottom left)
+```
+
+Lesson 18 path of one preset (decision 0018):
+
+```
+F8 ─▶ ShadowsAndGi._unhandled_input ─▶ Lighting.cycle() ─▶ apply(i)
+        Sun:              shadow_enabled, directional_shadow_mode, splits 1–3,
+                          max_distance, blend_splits, light_angular_distance
+        RenderingServer:  directional_shadow_atlas_set_size(),
+                          directional_soft_shadow_filter_set_quality()
+                          (renderer-wide; project file untouched)
+        Environment:      ssao_enabled, ssil_enabled, sdfgi_enabled
+                          (first SDFGI preset frees Formations' children)
+        VoxelGI:          visible; bake(scene root) once, windowed only
+        Sun:              shadow_bias, shadow_normal_bias (preset's own, or
+                          the F9 override from bias_steps)
+tools/light_perf.sh ─▶ godot/light_perf.gd: apply(i) per view and round,
+                       frame times, render info, image probes
+```
+
+## Scene tree: Lesson 19 (`scenes/lessons/19_sky_and_time_of_day.tscn`)
+
+```
+SkyAndTimeOfDay (Node3D, src/lessons/sky_and_time_of_day.gd)
+│     extends src/lessons/shadows_and_gi.gd: all Lesson 01–18 keys;
+│     adds / (time scale), , and . held (scrub), F10 (sky), ; (volumetric
+│     fog); export sky_materials (atmosphere material,
+│     physical_sky_material.tres, the Lesson 18 ProceduralSkyMaterial);
+│     two lines on HUD/LightLabel (time, sunrise, sunset, scale; sun,
+│     light, sky, fog)
+├── WorldEnvironment: Sky with data/sky/atmosphere_sky_material.tres
+│     (processed incrementally: the shader has custom uniforms);
+│     exponential fog 0.004 with fog_aerial_perspective 1, height fog
+│     (fog_height −1 m, fog_height_density 0.15), volumetric fog on with
+│     volumetric_fog_density 0 and ambient_inject 1
+├── Sun (DirectionalLight3D): the key light; turned and colored by
+│     DayCycle every frame (sun by day, full moon by night; color
+│     sRGB-encoded); shadow settings still from Lighting (F8, F9)
+├── (other nodes as in the Lesson 18 scene)
+├── DayCycle (DayCycle, src/sky/day_cycle.gd)
+│     light = Sun, atmosphere = data/sky/earth_atmosphere.tres,
+│     sky_material = atmosphere_sky_material.tres; latitude 34°, day 274,
+│     start 15.56 h (the Lesson 18 sun within 0.10°), time scales
+│     0 / 60 / 600 / 3600, start ×60
+├── HollowFog (FogVolume, box 12 × 3 × 9 m at (5.5, 0.9, 43.5), the hollow
+│     in front of ClimbFace; material data/sky/hollow_fog_material.tres)
+└── HUD / Label, RockLabel (hidden at start), LightLabel (bottom left)
+```
+
+Lesson 19 path of one frame (decision 0019):
+
+```
+DayCycle._process(delta) ─▶ advance(): hour += delta × time scale / 3600
+  update():  SolarPosition.declination(day), hour_angle(hour)
+             SolarPosition.direction(lat, δ, H) → sun; moon = −sun
+             Atmosphere.transmittance_toward(elevation) × disc fraction
+             Sun: basis z toward the body shown, light_color =
+             linear_to_srgb(transmittance × body color), light_energy
+             sky material: sun/moon direction, energy, color (each
+             written only when its value changes)
+GPU:         atmosphere.gdshader: night floor faded in by the sun's height;
+             half-resolution pass (scattering),
+             full-resolution pass (filtered result + discs), cubemap pass
+             (scattering, no discs) → ambient light, aerial-perspective fog
+             hollow_fog.gdshader: DENSITY per froxel of the volumetric fog
+Root:        , . held → DayCycle.scrub(); / → cycle_time_scale();
+             F10 → Environment.sky.sky_material; ; → volumetric fog
+```
+
+## Scene tree: Lesson 20 (`scenes/lessons/20_detail_normals.tscn`)
+
+```
+DetailNormals (Node3D, src/lessons/detail_normals.gd)
+│     extends src/lessons/sky_and_time_of_day.gd: all Lesson 01–19 keys;
+│     adds [ (detail source), ] (blend), ' (debug view), \ (filter); one
+│     line on HUD/LightLabel; places the swatches on the terrain and turns
+│     the camera toward ClimbFace; export start_pitch_degrees −5
+├── (same nodes as the Lesson 19 scene, with these differences)
+│     Player at (5.5, 0, 44.6), in the hollow in front of ClimbFace
+│     Rocks/Boulders, ClimbFace: material data/rocks/detail_rock_material.tres
+│     Gallery: rock_material detail_rock_material.tres (columns copy it)
+│     DayCycle: day_of_year 172, hour 17.5, time_scale_index 0 (stopped):
+│       sun 18.8° high at azimuth 286°, N·L 0.26 on the climbing face
+├── Swatches (Node3D): three SphereMesh spheres, radius 0.4 m, at
+│     x = 7.6, 8.6, 9.6, z = 45.2, resting on the terrain (root script)
+│     NormalMap         data/debug/swatch_normal_map_material.tres
+│                       (normal_map_swatch.gdshader: UV, NORMAL_MAP, domes)
+│     NormalMapFlipped  data/debug/swatch_normal_map_flipped_material.tres
+│                       (the same map with green flipped)
+│     Triplanar         detail_rock_material.tres (shared)
+│     each with a Label3D child
+├── DetailSwitch (DetailNormalSwitch, src/render/detail_normal_switch.gd)
+│     material = detail_rock_material.tres, shading = Shading,
+│     gallery = Gallery: writes detail_source, detail_blend, detail_view,
+│     detail_filter to the material, its lit copy and the 5 gallery copies
+└── HUD / Label, RockLabel (hidden at start), LightLabel (bottom left)
+```
+
+Lesson 20 path of one rock pixel (decision 0020):
+
+```
+rock_detail.gdshader, fragment():
+  Lesson 09 color rules (CUSTOM0 curvature, geometric normal) → ALBEDO
+  p = world position, footprint = max(|dFdx p|, |dFdy p|)
+  weights = triplanar_weights(n, 4, 0.2): projections of weight 0 skipped
+  per projection (z,y), (x,z), (x,y):
+    source 1: detail_fbm(q, footprint)        fBm + analytic gradient,
+                                              octaves faded by footprint
+    source 2: detail_fbm_finite(q, footprint) 4 more fBm evaluations
+    source 3: texture(detail_normal_texture)  baked map, mipmaps
+    → tangent-space normal (−∇h, 1) or unpack_normal(texel)
+  triplanar_blend(n, three normals, weights, detail_blend) → world normal
+  NORMAL = mat3(VIEW_MATRIX) · world normal
+light(): Godot's built-in, or Lesson 17's custom_light (F5), reads NORMAL
+shadow lookup: geometric normal (unchanged)
+```
+
+## Scene tree: Lesson 21 (`scenes/lessons/21_halfedge_mesh.tscn`)
+
+```
+HalfedgeMeshLesson (Node3D, src/lessons/halfedge_mesh.gd)
+│     extends src/lessons/detail_normals.gd: all Lesson 01–20 keys; adds
+│     - (halfedge view: off, star / closure / link, + boundary and cuts),
+│     = (pin the selection); writes HUD/MeshLabel; places HUD/Crosshair at
+│     Halfedges.aim; export start_pitch_degrees 8
+├── (same nodes as the Lesson 20 scene)
+├── Halfedges (HalfedgeInspector, src/mesh/halfedge_inspector.gd)
+│     player = Player (excluded from the ray)
+│     targets = [Terrain, Rocks/Boulders, ClimbFace]
+│     start_view 1 (STAR), aim (0.5, 0.36), weld_tolerance 1e-5
+│     internal child: HalfedgeDraw (top-level MeshInstance3D, ImmediateMesh;
+│       one surface with depth test, one without for the topology view)
+└── HUD / Label, RockLabel (hidden at start), LightLabel (bottom left),
+      MeshLabel (top right, shown with the view and LightLabel),
+      Crosshair (CrosshairMark, src/mesh/crosshair_mark.gd)
+```
+
+Lesson 21 data flow (decision 0021):
+
+```
+Halfedges._physics_process() (view on, not pinned):
+  ray: camera → viewport point aim, Player excluded
+  collider → parent chain → one of targets → its internal MeshInstance3D
+  cache[instance] stale? (instance.mesh is another object)
+     Mesh.surface_get_arrays() → IndexedTriangles → MeshWeld.weld()
+     → HalfedgeMesh.build(): faces, twins (one sort), fans (split),
+       boundary halfedges, vertex halfedges, components (union-find),
+       boundary loops, χ and genus per component
+     → vertex buckets (cell 2 × mean edge)
+  hit (instance space) → nearest vertex in 27 buckets
+  _redraw() on change of view, HalfedgeMesh or vertex: St(v) orange,
+                       Lk(v) cyan bands, vertex diamond;
+                       topology view: boundary loops yellow, cuts red
+root._update_hud(): HUD/MeshLabel ← Halfedges.describe()
+                    (build time: the picked HalfedgeMesh's own)
+```
+
+## Halfedge mesh interface (Lessons 21–24)
+
+`HalfedgeMesh` (`src/mesh/halfedge_mesh.gd`) is the shared data structure of the DDG phase. Lessons 22–24 read these names and add their own classes beside it; they do not change it (decision 0021).
+
+| Need | Names |
+|---|---|
+| Build | `HalfedgeMesh.from_mesh(mesh, surface = 0, weld_tolerance = 1e-5)`, `from_triangles(triangles, weld_tolerance)`, `build(positions, indices)`; `HalfedgeInspector.mesh_for(node)` (cached per mesh instance) |
+| Arrays | per halfedge `twin`, `next`, `origin`, `edge`, `face` (−1 on a boundary loop); `vertex_halfedge` (boundary halfedge on the boundary, −1 for an isolated vertex), `face_halfedge` (= 3f), `edge_halfedge`; `positions` (writable; connectivity fixed) |
+| Counts | `vertex_count()`, `edge_count()`, `face_count()`, `halfedge_count()` (= 2E), `component_count()`, `euler_characteristic()` |
+| Traversal | `tip(h)`, `prev(h)`, `outgoing_halfedges(v)` (next of twin: counterclockwise seen from the front; boundary halfedge first), `valence(v)`, `vertex_neighbors(v)`, `vertex_faces(v)`, `face_halfedges(f)`, `face_vertices(f)` (input order), `face_neighbors(f)`, `edge_vertices(e)`, `edge_faces(e)` |
+| Star, link | `star(v)`, `link(v)`, `closed_star(v)` → `SimplexSet` (`vertices`, `edges`, `faces`) |
+| Boundary | `is_boundary_halfedge(h)`, `is_boundary_edge(e)`, `is_boundary_vertex(v)`, `boundary_loops` (Array of PackedInt32Array of halfedges in `next` order), `loop_component` |
+| Topology | `components` (`Component`: `vertices`, `edges`, `faces`, `boundary_loops`, `euler_characteristic`, `genus` (−1 without faces), `is_closed()`), `vertex_component`, `face_component` |
+| Provenance, report | `input_vertex` (v → input vertex; identity below the input count, split copies after it), `input_face`, `non_manifold_edges`, `inconsistent_edges` (Vector2i of input vertices), `non_manifold_vertices`, `degenerate_faces`, `isolated_vertices`, `input_euler_characteristic`, `is_manifold_input()` |
+| Checks | `validate()` (empty when every local invariant holds; not a proof that the mesh describes its input), `memory_bytes()`, `to_triangles()`, `build_milliseconds` |
+
+Measured (Apple M1 Pro, headless): build 28 ms (pile, 8500 triangles), 56 ms (climbing face, 16 980), 108 ms (terrain, 32 768); 0.77, 1.53, 2.97 MB. Topology: climbing face one closed sphere (χ 2); terrain one disk (χ 1, b 1, loop of 512); pile input χ −17 (2 pieces), 8 cut edges (4 triangles each) and 33 split vertices at the floor of the split boulder's cleft, after the cut χ −8 in 3 components (2, −5, −5; b 0, 7, 7; genus 0).
+
+## Scene tree: Lesson 22 (`scenes/lessons/22_discrete_curvature.tscn`)
+
+```
+DiscreteCurvatureLesson (Node3D, src/lessons/discrete_curvature.gd)
+│     extends src/lessons/halfedge_mesh.gd: all Lesson 01–21 keys; adds
+│     ` (curvature map: K, H, k1, k2, off), F12 (source: discrete,
+│     implicit, |difference|); writes HUD/CurvatureLabel and the color bar;
+│     shows the crosshair while the map is on
+├── (same nodes as the Lesson 21 scene; Halfedges.start_view 0)
+├── Curvature (CurvatureMap, src/mesh/curvature_map.gd)
+│     inspector = Halfedges, targets = [Rocks/Boulders, ClimbFace]
+│     start_quantity 1 (K), area_rule MIXED, range_quantile 0.95,
+│     shared_range false, shaded false
+│     internal children: CurvatureBoulders, CurvatureClimbFace (top-level
+│       MeshInstance3D overlays with ARRAY_COLOR)
+└── HUD / Label, RockLabel (hidden), LightLabel, MeshLabel, Crosshair,
+      CurvatureLabel (top right; below MeshLabel while that is shown),
+      CurvatureBar (TextureRect: the current colormap)
+```
+
+Lesson 22 data flow (decision 0022):
+
+```
+Curvature._process() (map on):
+  per target: HalfedgeInspector.mesh_instance_of(target); new Mesh object?
+     HalfedgeInspector.mesh_for(target)        (Lesson 21 cache)
+     → DiscreteCurvature.compute(halfedges, area_rule):
+         faces: corner angles (atan2), cotangents, areas, outward normals,
+                barycentric and mixed area shares, area-gradient terms
+         edges: w = ½ (cot α + cot β)
+         vertices: defect 2π − Θ (π − Θ on the boundary), K = d / A,
+                   H = ∇A · N / 2A, k1, k2 (clamped); NAN on the boundary
+  ranges: 95 % quantile of |value| per rock (or shared)
+  quantity / source changed → overlay ArrayMesh = rock's positions, normals,
+     indices + ARRAY_COLOR (Colormap.diverging / sequential); overlay shown,
+     rock's own MeshInstance3D hidden (map off: the reverse)
+Curvature._physics_process(): inspector view off → Halfedges.pick()
+root._update_hud(): HUD/CurvatureLabel ← Curvature.describe()
+     (vertex under the crosshair: discrete value, CurvatureMesher's
+      implicit value; Σ defect against 2πχ per rock)
+```
+
+## Discrete curvature interface (Lessons 22–24)
+
+`DiscreteCurvature` (`src/mesh/discrete_curvature.gd`) reads a `HalfedgeMesh` and does not change it. Lessons 23–24 read these names.
+
+| Need | Names |
+|---|---|
+| Build | `DiscreteCurvature.compute(halfedges, area_rule = MIXED)`; `CurvatureMap.curvature_for(node)` (the scene's rocks) |
+| Per corner (face halfedge h = 3f + c) | `corner_angles` |
+| Per halfedge | `opposite_cotans` (0 on boundary halfedges) |
+| Per edge | `edge_weights` (½ (cot α + cot β); one term on a boundary edge; can be negative) |
+| Per face | `face_areas`, `face_normals` (unit, outward) |
+| Per vertex | `angle_sums`, `angle_defects`, `barycentric_areas`, `mixed_areas`, `vertex_areas` (of `area_rule`), `area_gradients` (∇A = 2HNA), `vertex_normals` (vector area), `gaussian`, `mean`, `k1`, `k2` (NAN on boundary vertices and vertices without area) |
+| Totals | `total_angle_defect`, `total_area`, `gauss_bonnet_target()`, `gauss_bonnet_error()`, `component_angle_defect(c)`, `obtuse_faces`, `negative_weights`, `degenerate_faces`, `clamped_vertices`, `interior_count()`, `compute_milliseconds` |
+| Queries | `weight_between(a, b)`, static `principal_curvatures(h, k)` → `PackedFloat64Array` [k1, k2] |
+
+All arrays are 64-bit (`PackedFloat64Array`) except the `Vector3` arrays. Measured on the scene (headless, Apple M1 Pro): compute 100 ms (climbing face), 50 ms (pile); Gauss–Bonnet error 2.0 × 10⁻¹² and 1.2 × 10⁻¹²; obtuse faces 50.6 % and 47.4 %; negative weights 16.3 % and 17.5 % of the edges.
+
+## Scene tree: Lesson 23 (`scenes/lessons/23_laplacian_and_flow.tscn`)
+
+```
+LaplacianAndFlowLesson (Node3D, src/lessons/laplacian_and_flow.gd)
+│     extends src/lessons/discrete_curvature.gd: all Lesson 01–22 keys; adds
+│     Return (one implicit flow step; Shift+Return one explicit step),
+│     Backspace (reset the copy); puts Weathered on the terrain; turns the
+│     camera toward the two piles; writes HUD/FlowLabel
+├── (same nodes as the Lesson 22 scene; Curvature.start_quantity 0 (off);
+│     Player at (5, ·, 20.5), north of the piles)
+├── Weathered (WeatheredRock, src/mesh/weathered_rock.gd) at (14, terrain, 23)
+│     source = Rocks/Boulders, inspector = Halfedges,
+│     material = data/rocks/detail_rock_material.tres
+│     step_size 0.01 m², start_steps 5, restore VOLUME, keep_base true,
+│     boundary NEUMANN, area_rule MIXED, tolerance 1e-8, preconditioned,
+│     threaded, divergence_limit 1 m, estimate_bound, build_collision
+│     internal children: MeshInstance3D (flowed triangles, source CUSTOM0),
+│       StaticBody3D / CollisionShape3D (ConcavePolygonShape3D trimesh)
+└── HUD / Label, RockLabel (hidden), LightLabel, MeshLabel, Crosshair,
+      CurvatureLabel, CurvatureBar,
+      FlowLabel (top left; shown with LightLabel, F7)
+```
+
+Lesson 23 data flow (decision 0023):
+
+```
+Weathered._process() (main thread):
+  task finished? → _finish_step(): report, λ_max; _apply()
+  source shows a new Mesh object? → _start():
+     HalfedgeInspector.mesh_for(Boulders)            (Lesson 21 cache)
+     → MeanCurvatureFlow.new(halfedges): copy sharing connectivity,
+       own positions; 64-bit x, y, z
+     queue: λ_max estimate, then start_steps implicit steps
+  reset pending → flow.reset(); _apply()
+  queued step → _run(): exports copied into the flow;
+     WorkerThreadPool.add_task(_work)
+_work() (worker thread):
+  flow.step(h, scheme):
+     DiscreteCurvature.compute(copy)                  (Lesson 22)
+     CotanLaplacian.build(): triplets per edge → SparseMatrix L; M = areas
+     implicit: M − hL (Dirichlet / no-area rows → identity);
+               per coordinate ConjugateGradient.solve((M − hL), h L f) → d
+     explicit: d = h M⁻¹ L f
+     largest move > divergence_limit → undone
+     restore: s = ∛(V0 / V) about the centroid; keep_base shift
+_apply() (main thread): ArrayMesh (positions, area-weighted normals,
+     CUSTOM0 via input_vertex, indices in face order) → MeshInstance3D;
+     create_trimesh_shape() → CollisionShape3D
+root._update_hud(): HUD/FlowLabel ← Weathered.describe()
+```
+
+## Laplacian and solver interface (Lessons 23–24)
+
+These classes read a `HalfedgeMesh` and a `DiscreteCurvature` and change neither.
+
+| Need | Names |
+|---|---|
+| Storage | `SparseMatrix`: `size`, `row_starts`, `columns`, `values` (CSR, 64-bit); `SparseMatrix.Triplets` (`add(row, column, value)`, `count()`); static `from_triplets(n, triplets)` (duplicates summed, every diagonal stored); `multiply(x)`, `get_entry(i, j)`, `diagonal()`, `row_sum(i)`, `nonzero_count()`, `asymmetry()`, `quadratic_form(x)`, `scaled_plus_diagonal(scale, d)` (D + scale · A, same pattern), `memory_bytes()` |
+| Solve | `ConjugateGradient.solve(A, b, x0 = [], tolerance = 1e-8, max_iterations = 1000, preconditioned = true)` → `Result` (`x`, `iterations`, `residual` (relative), `converged`, `history`, `milliseconds`); A symmetric positive definite |
+| Laplacian | `CotanLaplacian.build(curvature)`, `from_mesh(halfedges, rule = MIXED)`; `matrix` (L, (L u)_i = Σ w_ij (u_j − u_i), negative semi-definite), `masses` (M_ii = vertex area), `on_boundary`, `boundary_count()`, `apply(u)` (L u), `pointwise(u)` (M⁻¹ L u), `solve_poisson(rho, boundary = NEUMANN, g = [], tolerance = 1e-10, max_iterations = 5000)` (Δφ = ρ as L φ = M ρ; Neumann: mean of ρ removed, φ mean 0; Dirichlet: φ = g on the boundary), `largest_eigenvalue(iterations = 300)` (λ_max of −M⁻¹L), enum `Boundary` {NEUMANN, DIRICHLET} |
+| Flow | `MeanCurvatureFlow.new(halfedges)`; `step(h, scheme = IMPLICIT)` → `StepReport`; `reset()`; settings `area_rule`, `boundary`, `restore` (`Restore` {NONE, VOLUME}), `keep_base`, `tolerance`, `max_iterations`, `preconditioned`, `divergence_limit`; state `x`, `y`, `z`, `mesh` (copy with own positions), `source`, `time`, `steps`, `initial_volume`, `initial_lowest`, `laplacian`, `last`; `enclosed_volume()`, `centroid()`, `lowest()`, `surface_area()`, `mean_radius()`, `positions()`, `normals()` |
+
+Measured (headless, Apple M1 Pro): pile 29 766 nonzeros, product 1.3 ms, assembly 42–44 ms, λ_max 1.23 × 10⁵ /m²; climbing face 59 432 nonzeros, product 2.6–2.7 ms, λ_max 2.72 × 10⁶ /m². One implicit step of h = 0.01 m²: pile 0.5–1.0 s, face 1.7–1.8 s.
+
+## Scene tree: Lesson 24 (`scenes/lessons/24_flow_on_surfaces.tscn`)
+
+```
+FlowOnSurfacesLesson (Node3D, src/lessons/flow_on_surfaces.gd)
+│     extends src/lessons/laplacian_and_flow.gd: all Lesson 01–23 keys; adds
+│     Space (next view), Shift+Space (water at the crosshair); turns the
+│     camera south from the summit; hides HUD/FlowLabel; writes
+│     HUD/WaterLabel; export start_pitch_degrees −28
+├── (same nodes as the Lesson 23 scene; Player at (0.5, ·, 4), on the mound)
+├── SurfaceFlow (SurfaceFlow, src/water/surface_flow.gd)
+│     terrain = Terrain, rocks = [Rocks/Boulders, ClimbFace],
+│     inspector = Halfedges; vertices_per_side 129, seed_spacing 4,
+│     ten springs (z 9 to 23), three rock_springs (perched stone, split
+│     boulder, climbing face), five wind_points / wind_vectors, wind_radius
+│     6, design_vertices_per_side 33, flow_map_size 128, max_slope 1
+│     internal top-level children: Flow_paths (ribbons), Flow_seed_lines
+│       (line list), Flow_terrain_arrows, Flow_rock_arrows, Flow_sinks,
+│       Flow_wind, Flow_wind_marks, Flow_exact, Flow_coexact (MultiMesh)
+└── HUD / Label, RockLabel (hidden), LightLabel, MeshLabel, Crosshair,
+      CurvatureLabel, CurvatureBar, FlowLabel (hidden by the root),
+      WaterLabel (top left; shown with LightLabel, F7)
+```
+
+Lesson 24 data flow (decision 0024):
+
+```
+SurfaceFlow._process() (main thread): every rock shows a mesh?
+  _start(): height field, Terrain transform, rock transforms and names,
+            rock HalfedgeMeshes from HalfedgeInspector.mesh_for() (Lesson 21)
+  WorkerThreadPool.add_task(_work)
+_work() (worker thread):
+  HeightFieldMesh.build(field, 128, 129) → FaceGeometry → TangentField.downhill
+     planar_gradients() against HeightField.gradient() (Lesson 01)
+  FlowAccumulation (steepest lower neighbor, Kahn order); CriticalPoints
+  FlowMap.build(): per texel locate() → interpolated −∇h and upstream area
+  census: StreamlineTracer.from_point() for a 32 × 32 grid of seeds
+  rocks: FaceGeometry, −∇_S (world y), CriticalPoints, a tracer whose stop
+     callable ends at the ground or on a downward face
+  springs: trace_terrain(), trace_rock() (continued over the terrain)
+  wind: HeightFieldMesh(33) → CotanLaplacian (Lesson 23) → FieldDesign
+     (three Dirichlet solves) → HodgeDecomposition (two solves with −L, CG)
+_finish() (main thread): ImageTexture, ribbons, MultiMesh arrows, lines,
+  markers; _show_view()
+root: Space → cycle_view(); Shift+Space → drop_water() (Halfedges.pick());
+  _update_hud(): HUD/WaterLabel ← SurfaceFlow.describe()
+```
+
+## Vector field interface (Lessons 24–27)
+
+The classes of Lesson 24 read a `HalfedgeMesh` (and a `CotanLaplacian` where a solve is needed) and change neither. Lesson 25 reads the flow map; Lesson 27 can design its wind with `FieldDesign`.
+
+| Need | Names |
+|---|---|
+| Geometry | `FaceGeometry.compute(halfedges)`: `areas`, `normals`, `centroids`, `hat_gradient(f, c)`, `vertex_normals`, `vertex_areas`; `gradient(u)`, `rotated(X)`, `divergence(X)`, `curl(X)`, `inner_product(X, Y)`, `barycentric(f, p)`, `point(f, b)` |
+| Storage | `TangentField.on_faces / on_vertices / on_edges`, `downhill(geo, u)`; `to_faces()`, `to_vertices()`, `to_edges()`, `sample(f, b)` |
+| Forms | `DiscreteForms.d0`, `d1`, `d0_transpose`, `d1_transpose`, `edge_sign`, `star0/1/2` |
+| Terrain | `HeightFieldMesh.build(field, size, n)`, `locate(x, z)`, `nearest_vertex(x, z)`, `planar_gradients()`, `vertex_average()`, `heights` |
+| Paths | `StreamlineTracer.new(geo, face_vectors)`, `from_point(f, b)`, `from_vertex(v)`, `stop`, `max_steps`; `CriticalPoints.classify(mesh, h)` |
+| Decomposition, design | `HodgeDecomposition.decompose(geo, cotan, X)` (`exact`, `coexact`, `remainder`, `alpha`, `psi`, `shares()`), `solve_stiffness()`; `FieldDesign.smoothest(geo, cotan, centers, vectors, radius)` |
+| Water | `SurfaceFlow.flow_map` (Image), `flow_map_texture`, `max_slope`, `terrain_mesh`, `planar_vertices`, `accumulation` (`upstream`, `sinks`, `outlets`), `sink_counts`, `water_paths`, `trace_terrain(p)`; encoding: header of `src/water/flow_map.gd` |
+
+Measured (headless, Apple M1 Pro): the scene's computation 1.2 s on the worker thread (terrain field 0.35 s, accumulation and flow map 0.15 s, census of 1024 seeds 0.08 s, rocks 0.17–0.19 s, springs 0.01 s, wind design and decomposition 0.45 s), meshes 22–24 ms on the main thread. Terrain mesh gradient against Lesson 01: mean 0.034, largest 0.072 at 1 m, first order. Terrain: 80 minima, 83 maxima, 160 saddles; 944 of 1024 seeds end in 79 sinks, 80 leave the map. Wind: exact 74.9 %, co-exact 25.0 %, remainder 0.12 %.
+
+## Scene tree: Lesson 25 (`scenes/lessons/25_flowing_water.tscn`)
+
+```
+FlowingWaterLesson (Node3D, src/lessons/flowing_water.gd)
+│     extends src/lessons/flow_on_surfaces.gd: all Lesson 01–24 keys; adds
+│     Page Up (next water view), Page Down (next technique); turns the
+│     camera toward look_at_xz (10, −38.5); writes HUD/StreamLabel;
+│     export start_pitch_degrees −12
+├── Terrain           field = data/terrain/valley_height_field.tres
+│                     (ValleyHeightField: a valley north of the mound)
+├── (same nodes as the Lesson 24 scene; Player at (22, ·, −33.5), on the
+│    stream's south bank)
+├── Emitters/Water    SoundEmitter id 3, kind stream, amp 0.5, marker
+│                     hidden; moved by WaterAudio
+├── SurfaceFlow       as in Lesson 24, start_view OFF, first spring
+│                     (62, −43) at the valley's head → water_paths[0]
+├── StreamStones      CurvatureMesher: data/rocks/stream_stones.tres (three
+│                     tors), detail rock material, cell 0.1 m, at
+│                     (19.35, −0.15, −37.59)
+├── Stream            StreamSurface (src/water/stream_surface.gd):
+│                     surface_flow, terrain, rocks [StreamStones], material
+│                     data/water/stream_water_material.tres
+│     internal top-level child: Stream_surface (MeshInstance3D, the
+│       Terrain's transform, a copy of the material)
+├── WaterAudio        WaterAudioReporter: stream, listener = the camera,
+│                     emitter = Emitters/Water
+└── HUD / ... (Lesson 24's labels), StreamLabel (below WaterLabel; shown
+      with LightLabel, F7)
+```
+
+Lesson 25 data flow (decision 0025):
+
+```
+SurfaceFlow (Lesson 24) ready ──▶ StreamSurface._start() (main thread):
+  path = water_paths[0] (Terrain pieces, Terrain coordinates); stones'
+  SdfShape and transforms
+  WorkerThreadPool: _work()
+    StreamChannel.build(path, field, terrain_mesh, accumulation.upstream)
+      resample + smooth → bed, upstream area, depth 0.02 a^0.4, level
+      (never rising), Manning speed, bank search
+    FoamField: 0.5 m grid over the wet area; velocity U t̂, wet weight,
+      stone distance (SdfShape.evaluate at the level), div u, u · ∇|u|,
+      source
+  _finish() (main thread): build_mesh() (UV2.x = depth), channel map
+    RGBA8, foam map RG8, material uniforms
+  every 1/15 s: WorkerThreadPool step: Advection.step_scalars() + decay,
+    rise → foam_texture.update()
+stream_water.gdshader: channel map → u; two phases of ripple_normal at
+  p − u (phase − ½) T; foam map × ripple crests; depth from UV2; Fresnel;
+  Lesson 17 light()
+WaterAudioReporter (physics tick): StreamSurface.nearest_water(camera) →
+  Emitters/Water position (SpatialAudioReporter sends its /emitter/pos);
+  /env/water speed flow foam distance at 10 Hz → sclang OSCdef(\envWater)
+  → \stream synth (25_water.scd)
+```
+
 ## Modules
 
 | Module | Files | Provides | Used by | Lesson |
@@ -666,6 +1099,64 @@ Mode BUILT_IN:   the original material, no light(): Godot's Lambert + GGX
 | Shading switch | `src/render/shading_switch.gd` | `ShadingSwitch` (Node): signal `mode_changed`; enums `Mode` {BUILT_IN, LAMBERT, WRAP, OREN_NAYAR, GGX}, `Term` {ALL, DIFFUSE, SPECULAR}, `MODE_NAMES`, `TERM_NAMES`; exports `light_include`, `targets` (nodes with a cheap `material` setter: `Terrain`, `SdfMesher`), `start_mode`; vars `mode`, `term`, `originals`, `lit_materials`; `set_mode()` (copies base uniforms to the next material), `cycle_mode()`, `cycle_term()`, `material_for()` | Lesson 17 scene | 17 |
 | Shading gallery | `src/render/shading_gallery.gd` | `ShadingGallery` (`@tool` Node3D): exports `light_include`, `rock_shape`, `rock_material`, `rock_cell_size` 0.06, `tile_field`, `tile_material`, `tile_size` 2.4, `tile_vertices` 49, `spacing` 2.7, `plinth_depth` 0.3 (below the lowest terrain point), `ground`, `label_height` 1.7; inner class `Column` (`mode`, `root`, `tile`, `plinth`, `rock`, `label`, `tile_material`, `rock_material`); vars `columns`, `rock_mesh`, `build_milliseconds`; `rebuild()`, `column_position(i)`, `row_height()`, `plinth_height(i)`, `set_term(term)` | Lesson 17 scene | 17 |
 | Lesson 17 root | `src/lessons/writing_light.gd` | F5 (`cycle_shading_model`), F6 (`cycle_light_term`), F7 (`toggle_lesson_hud`); export `start_pitch_degrees`; camera toward `Gallery`; `HUD/LightLabel` (mode, term, sun elevation, N·L and N·V under the player, π f cos θ_l of the four models from `Brdf`) | `scenes/lessons/17_writing_light.tscn` | 17 |
+| Light preset | `src/render/light_preset.gd` | `LightPreset` Resource: enum `Gi` {NONE, SDFGI, VOXEL_GI}, `GI_NAMES`, `MODE_NAMES`, `FILTER_NAMES`; exports `title`; sun shadow `shadows_enabled` true, `shadow_mode` PSSM 4, `split_1` 0.1, `split_2` 0.2, `split_3` 0.5, `max_distance` 120, `blend_splits` false, `bias` 0.1, `normal_bias` 2.0, `angular_distance_degrees` 0; renderer `atlas_size` 4096, `filter_quality` 2; GI `ssao`, `ssil`, `gi`; defaults = the Lesson 17 scene; `summary()`, `cascade_ends()` (split_k × max_distance), `cascade_texels()` | `LightPresetSwitch`, `tools/godot/light_perf.gd` | 18 |
+| Light preset switch | `src/render/light_preset_switch.gd` | `LightPresetSwitch` (Node): signal `preset_changed(index)`; exports `sun`, `world_environment`, `voxel_gi`, `presets`, `start_preset` 0, `sdfgi_conflicts`, `bias_steps` [(0, 0), (3, 0), (0.1, 8)]; vars `index`, `bias_step` (−1: the preset's own), `voxel_baked`, `voxel_bake_milliseconds`, `conflicts_freed`; `current()`, `apply(i)`, `cycle()`, `cycle_bias()`, `effective_bias()`, `bake_voxel_gi()` (skipped without a `RenderingDevice`), `free_sdfgi_conflicts()`, `describe()` | Lesson 18 scene | 18 |
+| Lesson 18 root | `src/lessons/shadows_and_gi.gd` | F8 (`cycle_light_preset`), F9 (`cycle_shadow_bias`); two lines appended to `HUD/LightLabel`: preset, bias, render info of the shadow and main passes (`RenderingServer.viewport_get_render_info()`), smoothed frame time | `scenes/lessons/18_shadows_and_gi.tscn` | 18 |
+| Lighting measurement | `tools/light_perf.sh`, `tools/godot/light_perf.gd` | Windowed SceneTree script: four fixed views, every preset, interleaved rounds; frame-time percentiles, CPU render time, render info, probes `face`, `gap`, `edge` (`edge_numbers()`) | developer (Lesson 18 table) | 18 |
+| Solar position | `src/sky/solar_position.gd` | `SolarPosition` (static): `AXIAL_TILT_DEGREES`, `RADIANS_PER_HOUR`; `declination(day)`, `hour_angle(hour)`, `hour_from_angle()`, `direction(lat, δ, H)` (unit vector toward the sun; +x east, −z north), `elevation()` (law of cosines, 64-bit), `azimuth(dir)` (clockwise from north), `noon_elevation()`, `sunset_hour_angle()` (0 polar night, π polar day), `sunrise_hour()`, `sunset_hour()` | `DayCycle`, `sky_and_time_of_day.gd` (HUD), tests | 19 |
+| Atmosphere | `src/sky/atmosphere.gd` | `Atmosphere` Resource (every setter emits `changed`): exports `planet_radius_km` 6360, `atmosphere_height_km` 60, `wavelengths_nm` (680, 550, 440), `rayleigh_scattering_green` 0.0135 /km, `rayleigh_scale_height_km` 8, `mie_scattering` 0.004 /km, `mie_albedo` 0.9, `mie_scale_height_km` 1.2, `mie_g` 0.8, `mie_phase` (enum `MiePhase` HENYEY_GREENSTEIN, CORNETTE_SHANKS), `ground_albedo` 0.3, `observer_altitude_km` 0; `rayleigh_scattering()` (1/λ⁴), `mie_extinction()`, `top_radius_km()`, densities, `extinction_at(h)`; static `rayleigh_phase()`, `henyey_greenstein()`, `cornette_shanks()`, `distance_to_exit()`, `distance_to_ground()`; `mie_phase_value()`, `height_along()`, `optical_depth_to_space(r, μ, steps)`, `transmittance_to_space()`, `transmittance_toward(elevation, steps)`, `sky_radiance(view, light, view_steps, light_steps)` (CPU copy of the shader, per unit irradiance), `shader_parameters()` | `DayCycle`, tests, measurements | 19 |
+| Sky shader | `shaders/sky/atmosphere.gdshader` | `shader_type sky`, `render_mode use_half_res_pass`: single scattering of sun and moon (Rayleigh, Mie, exponential densities, ray-marched transmittance), ground below the horizon, discs at full resolution only; uniforms: the `Atmosphere` parameters, `sun_direction`, `sun_energy`, `sun_color`, `sun_angular_radius`, the same for the moon, `view_samples` 16, `light_samples` 8, `use_half_res` true, `night_radiance` (weighted by 1 − smoothstep(−0.1, 0.1, `sun_direction.y`)), `sky_energy`; `sun_color` and `moon_color` linear | `data/sky/atmosphere_sky_material.tres` (`sky_energy` 2, `night_radiance` (0.024, 0.036, 0.072)) | 19 |
+| Hollow fog shader | `shaders/sky/hollow_fog.gdshader` | `shader_type fog`: `DENSITY` = `density` × exp(−(y − `floor_height`) / `scale_height`) × edge fade (`SDF`, `edge_meters`) × two octaves of drifting value noise (`noise_scale_meters`, `noise_amount`, `wind`); `ALBEDO` = `albedo` | `data/sky/hollow_fog_material.tres` on `HollowFog` (`FogVolume`) | 19 |
+| Day cycle | `src/sky/day_cycle.gd` | `DayCycle` (Node): enum `Body` {SUN, MOON}, `BODY_NAMES`; exports `light`, `atmosphere`, `sky_material`, `latitude_degrees` 34, `day_of_year` 274, `hour` 15.56, `time_scales` [0, 60, 600, 3600], `time_scale_index` 1, `scrub_hours_per_second` 2, `sun_energy` 1, `sun_color`, `moon_energy` 0.12, `moon_color` (0.7, 0.8, 1), `disc_radius_degrees` 0.265, `transmittance_steps` 64; vars `key_body`, `sun_direction`, `moon_direction`, `sun_elevation`, `moon_elevation`, `sun_transmittance`, `moon_transmittance`, `update_microseconds`; `time_scale()`, `cycle_time_scale()`, `advance(real_seconds)`, `scrub(direction, real_seconds)`, `set_hour()`, `latitude()`, `declination()`, `sunrise_hour()`, `sunset_hour()`, static `disc_fraction()`, `update()`, `light_color()` (linear; the light receives it through `linear_to_srgb()`), `light_energy()`, `key_direction()`; sky uniforms written only when changed (`_set_uniform()`) | Lesson 19 scene | 19 |
+| Lesson 19 root | `src/lessons/sky_and_time_of_day.gd` | / (`cycle_time_scale`), , and . held (`scrub_time_back`, `scrub_time_forward`), F10 (`cycle_sky_model`), ; (`toggle_volumetric_fog`); export `sky_materials`, var `sky_index`, `cycle_sky()`, `SKY_NAMES`; two lines appended to `HUD/LightLabel` | `scenes/lessons/19_sky_and_time_of_day.tscn` | 19 |
+| Sky and fog measurement | `tools/sky_perf.sh`, `tools/godot/sky_perf.gd` | Windowed SceneTree script after `light_perf.gd`: three fixed views (sky, hollow, start), twelve configurations (three skies, sample counts, full-resolution pass, moving sun, four fog setups), interleaved rounds; frame-time percentiles | developer (Lesson 19 table) | 19 |
+| Detail shaders | `shaders/detail/rock_detail.gdshader`, `shaders/detail/detail_noise.gdshaderinc`, `shaders/detail/triplanar_normals.gdshaderinc` | `rock_detail.gdshader`: Lesson 09's color rules and uniforms (identical declarations) plus triplanar detail normals written to `NORMAL`; uniforms `detail_source` (0 none, 1 procedural analytic, 2 procedural finite differences, 3 baked texture; default 1), `detail_blend` (0 swizzle, 1 UDN, 2 whiteout, 3 RNM; default 2), `detail_view` (0 lit, 1 normal, 2 weights, 3 height, 4 octaves, 5 tilt, 6 finite-difference error), `detail_sharpness` 4, `detail_weight_offset` 0.2, `detail_view_degrees` 30, `detail_normal_texture`, `detail_texture_meters` 3.2. `detail_noise.gdshaderinc`: `detail_lowbias32()`, `detail_hash()`, `detail_corner_gradient()`, `detail_gradient_noise()` (value and gradient, quintic blend), `detail_octave_fade()`, `detail_fbm()`, `detail_fbm_value()`, `detail_fbm_finite()`; uniforms `detail_height_meters` 0.05, `detail_scale_meters` 0.8, `detail_octaves` 6, `detail_gain` 0.6, `detail_period_cells` 0, `detail_fd_step_meters` 0.002, `detail_filter` true, `detail_fade_start_pixels` 2, `detail_fade_end_pixels` 4. `triplanar_normals.gdshaderinc`: `triplanar_weights(n, k, offset)`, `height_normal()`, `unpack_normal()`, `reoriented_blend()`, `blend_one()`, `triplanar_blend()` | `data/rocks/detail_rock_material.tres`; Lesson 17's `LitShader` appends `light()` | 20 |
+| Normal-map swatch shader | `shaders/detail/normal_map_swatch.gdshader` | UV-mapped normal map through `NORMAL_MAP` / `NORMAL_MAP_DEPTH`; uniforms `normal_texture`, `uv_scale` (4, 2), `flip_green`, `normal_depth` 1, `albedo` | `data/debug/swatch_normal_map_material.tres`, `swatch_normal_map_flipped_material.tres` | 20 |
+| Tangent frames | `src/render/tangent_frame.gd` | `TangentFrame` (static): `triangle_derivatives(p0, p1, p2, uv0, uv1, uv2)` → [dP/du, dP/dv]; `orthonormal_tangent(n, dp_du, dp_dv)` → Vector4 (T, w) in Godot's convention (w = +1 when (N × T) points to −dP/dv); `binormal(n, tangent)` = (N × T) w; `mesh_tangents(positions, normals, uvs, indices)` (layout of `Mesh.ARRAY_TANGENT`); `tbn(n, tangent)` → Basis(T, B, N); `to_world()`, `to_tangent()` (inverse) | tests | 20 |
+| Normal detail (CPU) | `src/render/normal_detail.gd` | `NormalDetail` (static): enum `Blend` {SWIZZLE, UDN, WHITEOUT, REORIENTED}, `BLEND_NAMES`; class `Params` (`height_meters` 0.05, `scale_meters` 0.8, `octaves` 6, `gain` 0.6, `period_cells` 0); `multiply_32()`, `lowbias32()`, `corner_hash()`, `corner_gradient()`, `gradient_noise(x, y, seed, period)` → PackedFloat64Array [n, dn/dx, dn/dy], `octave_fade()`, `fbm(qx, qy, params, footprint)` → [h, dh/dqx, dh/dqy, octaves], `height_normal()`, `triplanar_weights(n, k, offset)`, `pack_normal()`, `unpack_normal()`, `reoriented()`, `blend_one()`, `triplanar_blend()`, `world_normal(p, n, params, blend, sharpness, offset)`; CPU copies of the detail shaders (64-bit) | `DetailNormalSwitch` (names), tests | 20 |
+| Detail normal switch | `src/render/detail_normal_switch.gd` | `DetailNormalSwitch` (Node): enums `Source` {NONE, ANALYTIC, FINITE, TEXTURE}, `View` {LIT, NORMAL, WEIGHTS, HEIGHT, OCTAVES, TILT, FD_ERROR}, `SOURCE_NAMES`, `VIEW_NAMES`; exports `material`, `shading` (ShadingSwitch), `gallery` (ShadingGallery), `source` (ANALYTIC), `blend` (WHITEOUT), `view` (LIT), `filter` (true); `materials()` (the material, its lit copy, the gallery's copies), `apply()` (deferred once in `_ready()`), `cycle_source()`, `cycle_blend()`, `cycle_view()`, `toggle_filter()`, `describe()` | Lesson 20 scene | 20 |
+| Lesson 20 root | `src/lessons/detail_normals.gd` | [ (`cycle_detail_source`), ] (`cycle_detail_blend`), ' (`cycle_detail_view`), \ (`toggle_detail_filter`); places `Swatches` children on the terrain; camera toward `ClimbFace`; one line appended to `HUD/LightLabel` | `scenes/lessons/20_detail_normals.tscn` | 20 |
+| Normal-map baker | `tools/bake_normal_map.py` | Python, standard library: the hash, gradient noise and fBm of `detail_noise.gdshaderinc` with a lattice period (pattern `fbm`), or spherical caps (pattern `domes`); writes an 8-bit RGB PNG (zlib, struct) in Godot's NORMAL_MAP convention (`--convention directx` flips green) | `game/assets/textures/tex_granite_detail_normal.png`, `tex_dome_test_normal.png` | 20 |
+| Indexed triangles | `src/mesh/indexed_triangles.gd` | `IndexedTriangles` (RefCounted): `positions`, `indices`; static `from_arrays(arrays)` (no index array → 0, 1, 2, …), `from_mesh(mesh, surface)`; `triangle_count()`, `to_arrays()` | `MeshWeld`, `HalfedgeMesh`, `MeshPrimitives`, tests | 21 |
+| Mesh weld | `src/mesh/mesh_weld.gd` | `MeshWeld` (static): `weld(triangles, tolerance = 1e-5) -> Result` (`triangles`, `remap` input → welded, `merged`); positions rounded to a grid of the tolerance, a Dictionary per rounded point; triangles kept in order (collapsed ones dropped later by `HalfedgeMesh`) | `HalfedgeMesh.from_triangles()`, tests | 21 |
+| Halfedge mesh | `src/mesh/halfedge_mesh.gd` | `HalfedgeMesh` (RefCounted): parallel `PackedInt32Array`s per halfedge, vertex, face, edge; `build()` in eight steps, linear apart from one sort (twins by one sort of 64-bit keys; non-manifold edges cut, multi-fan vertices split, both reported); queries, star / link / closed star, components, boundary loops, χ and genus per component, `validate()`. Full interface: section "Halfedge mesh interface" | `HalfedgeInspector`, tests; Lessons 22–24 | 21 |
+| Mesh primitives | `src/mesh/mesh_primitives.gd` | `MeshPrimitives` (static): `tetrahedron(s)`, `cube(s)`, `torus(rings, sides, major, minor)`, `grid(columns, rows, spacing)` as `IndexedTriangles` with shared vertices, clockwise seen from outside (front +y for the grid) | tests | 21 |
+| Halfedge inspector | `src/mesh/halfedge_inspector.gd` | `HalfedgeInspector` (Node3D): enum `View` {OFF, STAR, TOPOLOGY}, `VIEW_NAMES`; exports `player`, `targets`, `start_view`, `aim` (viewport fraction of the pick ray), `reach` 40, `weld_tolerance` 1e-5, `link_band` 0.22, `lift` 0.004, five colors; vars `view`, `pinned`, `target`, `mesh_instance`, `mesh`, `vertex`, `build_milliseconds`, `pick_microseconds`; `cycle_view()`, `toggle_pin()`, `pick()`, `mesh_for(node)`, static `mesh_instance_of(node)`, `describe()`; cache keyed by `MeshInstance3D`, rebuilt when its `Mesh` object changes | Lesson 21 root | 21 |
+| Crosshair mark | `src/mesh/crosshair_mark.gd` | `CrosshairMark` (Control): four ticks around an open center; exports `gap`, `tick_length`, `width`, `color`, `outline` | Lesson 21 scene | 21 |
+| Discrete curvature | `src/mesh/discrete_curvature.gd` | `DiscreteCurvature` (RefCounted): enum `AreaRule` {BARYCENTRIC, MIXED}; static `compute(halfedges, rule)`; per corner, halfedge, edge, face and vertex arrays (section "Discrete curvature interface"); 64-bit arithmetic from 32-bit positions; defect 2π − Θ inside, π − Θ on the boundary; H = ∇A · N / 2A (H > 0 on a sphere with outward normals); totals and counts | `CurvatureMap`, tests, Lessons 23–24 | 22 |
+| Curvature shapes | `src/mesh/curvature_shapes.gd` | `CurvatureShapes` (static): `icosphere(subdivisions = 3, radius = 1)` (V = 10 · 4ⁿ + 2, clockwise from outside), `torus_angle(p, major)` (tube angle of a `MeshPrimitives.torus()` point) | tests, `tools/godot/curvature_convergence.gd` | 22 |
+| Colormap | `src/render/colormap.gd` | `Colormap` (static): `diverging(t)` (t in [−1, 1]; Moreland's cool, neutral, warm interpolated in CIELAB), `sequential(t)` (five viridis samples in CIELAB), 256-entry tables; `percentile(values, q)`, `robust_limit(values, q)` (finite values only); `srgb_to_lab()`, `lab_to_srgb()`; constants `COOL`, `NEUTRAL`, `WARM`, `VIRIDIS` | `CurvatureMap`, tests | 22 |
+| Curvature map | `src/mesh/curvature_map.gd` | `CurvatureMap` (Node3D): enums `Quantity` {OFF, GAUSSIAN, MEAN, MAX_PRINCIPAL, MIN_PRINCIPAL}, `Source` {DISCRETE, IMPLICIT, DIFFERENCE}; exports `inspector`, `targets`, `start_quantity`, `area_rule`, `range_quantile` 0.95, `shared_range` false, `shaded` false, `no_value_color`; vars `quantity`, `source`, `compute_milliseconds`; inner class `Entry` (target, instance, source_mesh, halfedges, curvature, overlay, mesh_vertices, limits, difference_limits); `cycle_quantity()`, `cycle_source()`, `value()`, `discrete_value()`, `implicit_value()`, `color_of(entry, x)`, `entry_for()`, `curvature_for()`, `overlay_for()`, `legend_image()`, `describe()`; overlays as internal top-level children; hides each target's own `MeshInstance3D` while on | Lesson 22 root | 22 |
+| Lesson 22 root | `src/lessons/discrete_curvature.gd` | ` (`cycle_curvature_map`), F12 (`cycle_curvature_source`); `HUD/CurvatureLabel` ← `Curvature.describe()`, `HUD/CurvatureBar` ← `legend_image()` (shown with the map and `HUD/LightLabel`, moved below `HUD/MeshLabel` while that is shown); crosshair shown while the map is on | `scenes/lessons/22_discrete_curvature.tscn` | 22 |
+| Sparse matrix | `src/mesh/sparse_matrix.gd` | `SparseMatrix` (RefCounted): compressed sparse rows with 64-bit values; inner class `Triplets`; `from_triplets()`, `multiply()`, queries and `scaled_plus_diagonal()` (section "Laplacian and solver interface") | `CotanLaplacian`, `MeanCurvatureFlow`, `ConjugateGradient`, tests | 23 |
+| Conjugate gradients | `src/mesh/conjugate_gradient.gd` | `ConjugateGradient` (static `solve()`): CG with optional Jacobi preconditioner, relative-residual stop, `Result` with the residual history | `CotanLaplacian`, `MeanCurvatureFlow`, tests | 23 |
+| Cotan Laplacian | `src/mesh/cotan_laplacian.gd` | `CotanLaplacian` (RefCounted): L from `DiscreteCurvature.edge_weights` (four triplets per edge), M from `vertex_areas`; enum `Boundary` {NEUMANN, DIRICHLET}, `BOUNDARY_NAMES`; `apply()`, `pointwise()`, `solve_poisson()`, `largest_eigenvalue()` | `MeanCurvatureFlow`, `WeatheredRock`, tests, `tools/godot/laplacian_flow.gd` | 23 |
+| Mean curvature flow | `src/mesh/mean_curvature_flow.gd` | `MeanCurvatureFlow` (RefCounted): enums `Scheme` {IMPLICIT, EXPLICIT}, `Restore` {NONE, VOLUME}; inner class `StepReport` (iterations, residuals, converged, times, volumes, scale, shift, displacements, finite); `step()`, `reset()`, measurements; flows a copy of the `HalfedgeMesh` (shared connectivity, own positions) | `WeatheredRock`, tests, tool | 23 |
+| Weathered rock | `src/mesh/weathered_rock.gd` | `WeatheredRock` (Node3D): exports `source`, `inspector`, `material`, `step_size` 0.01, `start_steps` 5, `restore` VOLUME, `keep_base` true, `boundary`, `area_rule`, `tolerance` 1e-8, `preconditioned`, `threaded`, `divergence_limit` 1, `estimate_bound`, `build_collision`; vars `flow`, `busy`, `queued`, `reports`, `last_report`, `largest_eigenvalue`, `explicit_bound`, `bound_milliseconds`, `mesh_milliseconds`, `collision_milliseconds`, `initial_area`, `area`, `undone_steps`; `step(scheme)`, `reset()`, `is_idle()`, `mesh_instance()`, `collision_shape()`, `describe()`; steps on a `WorkerThreadPool` task; internal `MeshInstance3D` and `StaticBody3D` with a trimesh of the flowed triangles | Lesson 23 root | 23 |
+| Lesson 23 root | `src/lessons/laplacian_and_flow.gd` | Return (`step_flow`; with Shift an explicit step), Backspace (`reset_flow`); `Weathered` placed on the terrain; camera turned toward the two piles; `HUD/FlowLabel` ← `Weathered.describe()` (shown with `HUD/LightLabel`) | `scenes/lessons/23_laplacian_and_flow.tscn` | 23 |
+| Face geometry | `src/mesh/face_geometry.gd` | `FaceGeometry` (RefCounted): static `compute(halfedges)`; per face `areas` (64-bit), `normals` (outward), `centroids`, hat gradients `hat_x`/`hat_y`/`hat_z` (64-bit, index 3f + c); `vertex_normals`, `vertex_areas` (barycentric), `total_area`; `hat_gradient(f, c)`, `gradient(u)`, `rotated(X)` (n × X), `gradient_rhs(X)` (Σ A_f X_f · ∇φ_i), `rotated_rhs(X)`, `divergence(X)`, `curl(X)`, `inner_product(X, Y)`, `barycentric(f, p)`, `point(f, b)` | `TangentField`, `HodgeDecomposition`, `FieldDesign`, `StreamlineTracer`, `FlowAccumulation`, `SurfaceFlow`, tests | 24 |
+| Tangent field | `src/mesh/tangent_field.gd` | `TangentField` (RefCounted): enum `Storage` {FACE, VERTEX, EDGE}, `STORAGE_NAMES`; `geometry`, `storage`, `vectors` (FACE, VERTEX), `values` (EDGE, 64-bit 1-form along `edge_halfedge`); static `on_faces()`, `on_vertices()`, `on_edges()`, `downhill(geo, u)` (−∇u per face); `to_faces()` (EDGE: Whitney at the barycenter), `to_vertices()`, `to_edges()`, `sample(f, b)`, `vector_count()` | `HodgeDecomposition`, `FieldDesign`, `SurfaceFlow`, tests | 24 |
+| Discrete forms | `src/mesh/discrete_forms.gd` | `DiscreteForms` (static): `edge_sign(mesh, h)`, `d0`, `d1`, `d0_transpose`, `d1_transpose` (loops, no matrices), `star0/1/2(curvature)`, `weighted_product()`, `multiply()` | `TangentField`, `HodgeDecomposition`, tests | 24 |
+| Height field mesh | `src/mesh/height_field_mesh.gd` | `HeightFieldMesh` (RefCounted): static `build(field, size = 128, n = 129)` (the Terrain's grid and triangles, no weld); `field`, `size_meters`, `vertices_per_side`, `spacing`, `halfedges`, `heights` (64-bit); `locate(x, z)` → [face, barycentric] (face −1 outside), `nearest_vertex()`, `planar_gradients()` (∂h/∂x, ∂h/∂z per face), `vertex_average()`, `analytic_error()` | `SurfaceFlow`, `FlowMap`, tools, tests | 24 |
+| Streamline tracer | `src/mesh/streamline_tracer.gd` | `StreamlineTracer` (RefCounted): enum `Reason` {SINK, BOUNDARY, FLAT, STEPS, CYCLE, STOPPED}, `REASON_NAMES`; inner `Streamline` (`points`, `normals`, `reason`, `end_vertex`, `end_face`, `stop_code`, `length`, `steps`, `end_point()`); `_init(geometry, face_vectors)`, `max_steps` 5000, `min_speed` 1e-9, `stop` (Callable(point, face) → int, nonzero stops); `from_point(f, b)`, `from_vertex(v)` | `SurfaceFlow`, tools, tests | 24 |
+| Critical points | `src/mesh/critical_points.gd` | `CriticalPoints` (static): `classify(mesh, h)` → `Census` (`index` per vertex, `minima`, `maxima`, `saddles`, `saddle_multiplicity`, `index_sum`, `boundary_vertices`); `is_lower(h, a, b)` (ties by index) | `SurfaceFlow`, `FlowAccumulation`, tools, tests | 24 |
+| Hodge decomposition | `src/mesh/hodge_decomposition.gd` | `HodgeDecomposition` (RefCounted): static `decompose(geo, cotan, face_field, tolerance = 1e-10, max_iterations = 5000)`; `field`, `exact`, `coexact`, `remainder`, `alpha`, `psi` (0 on the boundary), `exact_solve`, `coexact_solve`, norms and the three inner products, `milliseconds`; `shares()`, `largest_overlap()`, `recomposition_error()`; static `exact_potential_of_form(cotan, omega)`, `solve_stiffness(cotan, b, fixed, values, tolerance, max_iterations)` | `SurfaceFlow`, `FieldDesign`, tools, tests | 24 |
+| Field design | `src/mesh/field_design.gd` | `FieldDesign` (static): `smoothest(geo, cotan, centers, vectors, radius, tolerance, max_iterations)` → `Result` (`field` VERTEX, `constrained`, `disk_sizes`, `iterations`, `converged`, `milliseconds`); componentwise harmonic, fixed on disks, projected | `SurfaceFlow`, tools, tests | 24 |
+| Field display | `src/mesh/field_display.gd` | `FieldDisplay` (static): `arrow_mesh()`, `arrows(points, directions, normals, lengths, colors)` → MultiMesh, `ribbons(lines, normals, width, lift)`, `polylines(lines, normals, colors, lift)`, `markers(points, sizes, colors)` → MultiMesh, `material(color, per_instance)` | `SurfaceFlow` | 24 |
+| Flow accumulation | `src/water/flow_accumulation.gd` | `FlowAccumulation` (RefCounted): static `compute(geo, heights)`; `downstream` (steepest lower neighbor or −1), `upstream` (m²), `sinks` (interior), `outlets` (boundary), `milliseconds`; Kahn order | `SurfaceFlow`, `FlowMap`, tools, tests | 24 |
+| Flow map | `src/water/flow_map.gd` | `FlowMap` (static): `ZERO_BYTE` 128, `SCALE` 127; `encode_component()`, `decode_component()`, `encode_velocity(v, max_slope)`, `decode_velocity()`, `velocity_at(image, i, j, max_slope)`, `build(terrain, planar_vertices, upstream, size, max_slope)` → RGBA8 Image (RG −∇h, B log accumulated area, A 255; layout and encoding in the header) | `SurfaceFlow`, `tools/godot/bake_flow_map.gd`, Lesson 25 | 24 |
+| Surface flow | `src/water/surface_flow.gd` | `SurfaceFlow` (Node3D): enum `View` {PATHS, ARROWS, SEEDS, WIND, HODGE, OFF}, `VIEW_NAMES`, stop codes `GROUND`, `DETACH`; exports `terrain`, `rocks`, `inspector`, `start_view`, `vertices_per_side` 129, `springs`, `rock_springs`, `seed_spacing` 4, `detach_normal_y` −0.2, `max_user_paths` 8, `flow_map_size` 128, `max_slope` 1, `baked_flow_map`, `design_vertices_per_side` 33, `wind_points`, `wind_vectors`, `wind_radius` 6, `path_width` 0.5, `path_lift` 0.12, `arrow_spacing` 2, `threaded`; inner `WaterPath`, `RockEntry`; vars `view`, `busy`, `computed`, `compute_milliseconds`, `timings`, `terrain_mesh`, `terrain_geometry`, `terrain_field`, `planar_faces`, `planar_vertices`, `gradient_error`, `terrain_census`, `accumulation`, `flow_map`, `flow_map_texture`, `terrain_tracer`, `seed_lines`, `sink_counts`, `reason_counts`, `rock_entries`, `water_paths`, `design_mesh`, `design_geometry`, `design`, `wind_faces`, `hodge`; `cycle_view()`, `is_ready()`, `trace_terrain(p)`, `trace_rock(entry, v)`, `drop_water()`, `display_node(key)`, `describe()`; one `WorkerThreadPool` task; joins the group `computes_after_start` (const `COMPUTES_AFTER_START`), for which `tools/godot/capture.gd` waits | Lesson 24 root, tools, Lesson 25 | 24 |
+| Lesson 24 root | `src/lessons/flow_on_surfaces.gd` | Space (`cycle_flow_view`; with Shift `drop_water()`); camera turned south from the summit; Lesson 23's `HUD/FlowLabel` hidden; `HUD/WaterLabel` ← `SurfaceFlow.describe()` (shown with `HUD/LightLabel`) | `scenes/lessons/24_flow_on_surfaces.tscn` | 24 |
+| Valley height field | `src/terrain/valley_height_field.gd`, `data/terrain/valley_height_field.tres` | `ValleyHeightField` (extends `HeightField`): exports `valley_half_width` 12 (0: the base field), `valley_center_z` −42, `meander_amplitude` 5, `meander_wavelength` 64, `meander_phase` 0, `floor_height` −0.9, `floor_slope` 0.05, `floor_step_height` 0.05, `floor_step_wavelength` 16; `axis_z(x)`, `axis_point(x)`, `floor_at(x)`, `floor_slope_at(x)`, `valley_weight(p)`; `height()`, `gradient()` override with `super()` | `Terrain` of the Lesson 25 scene only | 25 |
+| Flow phases | `src/water/flow_phases.gd` | `FlowPhases` (static): `phase(t, T, offset)`, `weights(t, T)` → Vector2 (w0, w1), `carried_time(phase, T)`, `sample_point(p, u, phase, T)`, `contrast(w)`, `stretch(phase, T, gradient)`, `longest_period(limit, gradient)`; CPU copy of the shader's formulas | tests, `tools/godot/flowing_water.gd` | 25 |
+| Advection | `src/water/advection.gd` | `Advection` (static): enum `Backtrace` {EULER, MIDPOINT}, `BACKTRACE_NAMES`; `courant(speed, dt, dx)`, `substeps(max_speed, dt, dx, max_courant)`, `departure(p, dt, velocity: Callable, backtrace)`, `sample_scalar()`, `sample_vector()` (bilinear, clamped), `step_coordinates(X, size, origin, dx, velocity, dt, backtrace)` (slope-1 extension outside), `step_scalars(values, size, dx, velocities, dt, backtrace, outside_value, mask)`; grid node (i, j) at origin + (i, j) dx, row-major | `FoamField`, tests, tool | 25 |
+| Stream channel | `src/water/stream_channel.gd` | `StreamChannel` (RefCounted): inner `Settings` (spacing 1, smoothing_passes 12, accumulation_radius 1.5, depth_coefficient 0.02, depth_exponent 0.4, min_depth 0.08, max_depth 0.6, manning_n 0.07, min_speed 0.05, max_speed 2.5, level_smoothing 3, max_half_width 6), `Nearest` (index, fraction, arc, offset (+ left of the flow), point, distance); static `build(points, field, terrain_mesh, upstream, settings)`; per sample `centers`, `tangents`, `normals` (left), `arc`, `bed`, `upstream`, `depth`, `level` (never rising), `slope`, `speed`, `half_left`, `half_right`; `raised`, `build_milliseconds`; `nearest(p)`, `value_at()`, `velocity_at()`, `wet_half_width()`, `bank_distance()`, `sample_count()`, `length()`; static `resample()`, `smooth()`, `manning_speed()`, `hydraulic_depth()`. Terrain coordinates | `StreamSurface`, `FoamField`, tests, tool | 25 |
+| Foam field | `src/water/foam_field.gd` | `FoamField` (RefCounted): static `build(channel, cell, blend_meters, max_speed, stones)` (stones: [SdfShape, Transform3D to shape space, distance scale]); `origin`, `spacing`, `size`; per node `velocities`, `wet`, `mask`, `divergence`, `acceleration`, `rock_distance`, `source`, `foam`; settings `convergence_threshold` 0.1 / `scale` 0.15, `acceleration_threshold` 0.17 / `scale` 0.25, `rock_meters` 0.6, `decay_seconds` 2.5, `rise_seconds` 1, `backtrace`, `max_courant` 1; `update_derivatives()`, `refresh_sources()`, `step(dt)`, `channel_image()` (RGBA8: RG velocity in `FlowMap` bytes with range `max_speed`, B wet, A stone distance / rock_meters), `foam_bytes()` (RG8: density, source), `foam_at(p)`, `total_foam()`, `node_position()`, `grid_coordinates()` | `StreamSurface`, tests, tool | 25 |
+| Stream surface | `src/water/stream_surface.gd` | `StreamSurface` (Node3D): enums `WaterView` {LIT, FLOW, PHASES, STRETCH, FOAM, DEPTH}, `Technique` {TWO_PHASES, ONE_PHASE, STILL, SHEET_FLOW}, `VIEW_NAMES`, `TECHNIQUE_NAMES`; exports `surface_flow`, `terrain`, `path_index` 0, `material`, `rocks` (SdfMesher), `start_view`, `start_technique`, the channel settings, `cross_vertices` 11, `bank_margin` 0.6, foam `foam_cell` 0.5, `foam_step_hz` 15, `max_courant` 1, `backtrace` MIDPOINT, `foam_decay_seconds` 2.5, `foam_rise_seconds` 1, thresholds and scales, `rock_foam_meters` 0.6, `threaded`; vars `channel`, `foam`, `mesh_instance`, `water_material` (copy), `channel_texture`, `foam_texture`, `computed`, `busy`, `compute_milliseconds`, `mesh_milliseconds`, `foam_step_microseconds`, `foam_uploads`; `is_ready()`, `cycle_view()`, `cycle_technique()`, `build_mesh()`, `nearest_water(world p)` → {point, speed, flow, foam, distance, depth}, `total_foam()`, `describe()`; joins `computes_after_start` | Lesson 25 root, `WaterAudioReporter`, `tools/godot/capture.gd` | 25 |
+| Stream water shader | `shaders/water/stream_water.gdshader`, `data/water/stream_water_material.tres`, `assets/textures/tex_water_ripple_normal.png` | Uniforms `water_view` 0–5, `flow_technique` 0–3, `flow_period` 1.2, `ripple_tile_meters` 2, `ripple_strength` 1, `preserve_contrast`, `ripple_normal`, `channel_map`, `foam_map`, `stream_origin`, `stream_extent`, `stream_texels`, `channel_max_speed`, `sheet_flow_map`, `sheet_max_slope`, `terrain_extent`, `sheet_speed_per_slope` 10, `absorption` 2.5, `water_color`, `edge_fade_meters` 0.12, `water_roughness` 0.05, `water_specular` 0.354, `foam_color`, `foam_strength` 1.4, `foam_crest_slope` 0.12, `rock_ring` 0.35; includes `custom_light.gdshaderinc` (material: `light_model` 3, `light_f0` 0.02); lookups in the mesh's (Terrain) coordinates | `StreamSurface` (a copy) | 25 |
+| Water audio reporter | `src/audio/water_audio_reporter.gd` | `WaterAudioReporter` (Node): `ADDRESS` "/env/water"; exports `stream`, `listener`, `emitter`, `send_rate_hz` 10; vars `sender`, `last_state`, `sends`; static `message_for(state)` → [address, [speed, flow, foam, distance]] | Lesson 25 scene | 25 |
+| Lesson 25 root | `src/lessons/flowing_water.gd` | Page Up (`cycle_water_view`), Page Down (`cycle_water_technique`); camera toward `look_at_xz`; `HUD/StreamLabel` ← `Stream.describe()` + the last `/env/water` values, placed below `WaterLabel` | `scenes/lessons/25_flowing_water.tscn` | 25 |
+| Lesson 21 root | `src/lessons/halfedge_mesh.gd` | - (`cycle_halfedge_view`), = (`toggle_halfedge_pin`); `HUD/MeshLabel` ← `Halfedges.describe()` (shown with the view and `HUD/LightLabel`); `HUD/Crosshair` placed at `Halfedges.aim` | `scenes/lessons/21_halfedge_mesh.tscn` | 21 |
 | Lesson 03 root | `src/lessons/painting_the_ground.gd` | Paint view, contour, tonemapper, and fog keys; ColorStrip placement; export `ramp_tower` (placed at ground height when set); HUD lines | `scenes/lessons/03_painting_the_ground.tscn` | 03 |
 
 ## Input actions (`project.godot`)
@@ -715,6 +1206,25 @@ Mode BUILT_IN:   the original material, no light(): Godot's Lambert + GGX
 | `cycle_shading_model` | F5 | — | `writing_light.gd` (`ShadingSwitch.cycle_mode()`: built-in, Lambert, wrap, Oren–Nayar, GGX on Terrain, Rocks/Boulders, ClimbFace) |
 | `cycle_light_term` | F6 | — | `writing_light.gd` (`ShadingSwitch.cycle_term()` and `ShadingGallery.set_term()`: diffuse + specular, diffuse only, specular only) |
 | `toggle_lesson_hud` | F7 | — | `writing_light.gd` (`HUD/LightLabel` or the labels of Lessons 01–16) |
+| `cycle_light_preset` | F8 | — | `shadows_and_gi.gd` (`LightPresetSwitch.cycle()`: the 15 presets of `data/lighting/`) |
+| `cycle_shadow_bias` | F9 | — | `shadows_and_gi.gd` (`LightPresetSwitch.cycle_bias()`: the preset's own bias, then (0, 0), (3, 0), (0.1, 8)) |
+| `cycle_time_scale` | / | — | `sky_and_time_of_day.gd` (`DayCycle.cycle_time_scale()`: stopped, ×60, ×600, ×3600) |
+| `scrub_time_back`, `scrub_time_forward` | , and . (held) | — | `sky_and_time_of_day.gd` (polled every frame: `DayCycle.scrub()` at 2 hours per second) |
+| `cycle_sky_model` | F10 | — | `sky_and_time_of_day.gd` (`cycle_sky()`: atmosphere shader, `PhysicalSkyMaterial`, the Lesson 18 `ProceduralSkyMaterial`) |
+| `toggle_volumetric_fog` | ; | — | `sky_and_time_of_day.gd` (`Environment.volumetric_fog_enabled`) |
+| `cycle_detail_source` | [ | — | `detail_normals.gd` (`DetailNormalSwitch.cycle_source()`: none, procedural analytic, procedural finite differences, baked texture) |
+| `cycle_detail_blend` | ] | — | `detail_normals.gd` (`DetailNormalSwitch.cycle_blend()`: swizzle, UDN, whiteout, reoriented) |
+| `cycle_detail_view` | ' | — | `detail_normals.gd` (`DetailNormalSwitch.cycle_view()`: lit, detail normal, weights, height, octaves, tilt, finite-difference error) |
+| `toggle_detail_filter` | \ | — | `detail_normals.gd` (`DetailNormalSwitch.toggle_filter()`: octave fading, or the texture's mipmaps, on and off) |
+| `cycle_halfedge_view` | - | — | `halfedge_mesh.gd` (`HalfedgeInspector.cycle_view()`: off, star / closure / link, the same plus boundary loops and cut edges) |
+| `toggle_halfedge_pin` | = | — | `halfedge_mesh.gd` (`HalfedgeInspector.toggle_pin()`: keep the selection, stop picking) |
+| `cycle_curvature_map` | ` (physical key left of 1) | — | `discrete_curvature.gd` (`CurvatureMap.cycle_quantity()`: K, H, k1, k2, off) |
+| `cycle_curvature_source` | F12 | — | `discrete_curvature.gd` (`CurvatureMap.cycle_source()`: discrete, implicit (Lesson 09), absolute difference) |
+| `step_flow` | Return | — | `laplacian_and_flow.gd` (`WeatheredRock.step()`: one implicit flow step; with Shift held, one explicit step) |
+| `reset_flow` | Backspace | — | `laplacian_and_flow.gd` (`WeatheredRock.reset()`: the copy back to the unflowed mesh) |
+| `cycle_flow_view` | Space (Shift+Space: water at the crosshair, read from the event) | — | `flow_on_surfaces.gd` (`SurfaceFlow.cycle_view()`: water paths, −∇h arrows, seed census, designed wind, its exact and co-exact parts, off; with Shift `SurfaceFlow.drop_water()`) |
+| `cycle_water_view` | Page Up | — | `flowing_water.gd` (`StreamSurface.cycle_view()`: lit, flow, phase weights, stretch checkers, foam, depth) |
+| `cycle_water_technique` | Page Down | — | `flowing_water.gd` (`StreamSurface.cycle_technique()`: two phases, one phase, still, two phases on Lesson 24's sheet flow) |
 
 `player.gd` reads the move actions twice from Lesson 02 on: `Input.get_vector(..., 0.0)` for the raw stick (no deadzone), and either the built-in radial deadzone (0.15, the action deadzone) or `StickResponse.apply()` for the shaped stick.
 
@@ -740,7 +1250,15 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 | `scenes/lessons/14_analog_stances.tscn` | 14 | Lesson 13 scene plus `Stance` (`StanceController`): weight shift from the triggers and the stick, crouch, four smoothing rules; the player has the Lesson 02 `StickResponse`; keys 4–9. |
 | `scenes/lessons/15_climbing.tscn` | 15 | Lesson 14 scene with `Player` from `scenes/climbing_player.tscn`, `BalanceMonitor` as `ClimbBalanceMonitor`, and two new nodes: `ClimbFace` (`ClimbableRock`: `climbing_face.tres` meshed, 67 holds found, 59 above the terrain) and `Climb` (`ClimbController`); keys 0, F1, F2; triggers reach while climbing. |
 | `scenes/lessons/16_crawling_and_scrambling.tscn` | 16 | Lesson 15 scene with `Player` from `scenes/crawling_player.tscn` (three collision shapes), `Stance` as `PostureController` (standing, crouched, crawling, scrambling), `BalanceMonitor` as `CrawlBalanceMonitor`, and three new nodes: `CrawlGap` (a passage 0.9 m high), `Slab` (a `RampTower` with a 48° ramp) and `Crawl` (`CrawlController`: four-point static gait); keys F3, F4; scrambling starts by itself. |
-| `scenes/lessons/17_writing_light.tscn` | 17 | Lesson 16 scene with the player at (14.2, 42) and three new nodes: `Gallery` (`ShadingGallery`: five columns of rippled ground tile, plinth and rock, one per shading mode, labelled) and `Shading` (`ShadingSwitch`: terrain, boulder pile and climbing face between Godot's built-in light and four custom `light()` models), `HUD/LightLabel`; keys F5, F6, F7. `run/main_scene` points here. |
+| `scenes/lessons/17_writing_light.tscn` | 17 | Lesson 16 scene with the player at (14.2, 42) and three new nodes: `Gallery` (`ShadingGallery`: five columns of rippled ground tile, plinth and rock, one per shading mode, labelled) and `Shading` (`ShadingSwitch`: terrain, boulder pile and climbing face between Godot's built-in light and four custom `light()` models), `HUD/LightLabel`; keys F5, F6, F7. |
+| `scenes/lessons/18_shadows_and_gi.tscn` | 18 | Lesson 17 scene plus `VoxelGI` (unbaked box over the play area) and `Lighting` (`LightPresetSwitch` with 15 presets of shadow layout, filter and GI); keys F8, F9; the raymarched `Formations` are freed by the first SDFGI preset. |
+| `scenes/lessons/19_sky_and_time_of_day.tscn` | 19 | Lesson 18 scene with the sky of `atmosphere.gdshader` (single scattering), fog colored by the sky and thicker low down, volumetric fog, and two new nodes: `DayCycle` (the clock: sun position, sun or moon on the `Sun` light, sky uniforms) and `HollowFog` (a `FogVolume` in the hollow before the climbing face); keys /, , and ., F10, ;. |
+| `scenes/lessons/20_detail_normals.tscn` | 20 | Lesson 19 scene with the boulders, the climbing face and the gallery rocks in `detail_rock_material.tres` (procedural normal detail by triplanar projection), the day cycle stopped at 17:30 on 21 June (a grazing sun on the climbing face), the player in the hollow, and two new nodes: `Swatches` (three spheres: a UV normal map, the same with green flipped, the triplanar detail) and `DetailSwitch` (`DetailNormalSwitch`); keys [ ] ' \. |
+| `scenes/lessons/21_halfedge_mesh.tscn` | 21 | Lesson 20 scene plus `Halfedges` (`HalfedgeInspector`: a pick ray through a crosshair above the screen center, a cached `HalfedgeMesh` of the Terrain, the Boulders or the ClimbFace, the star, closure and link of the nearest vertex drawn on the rock, boundary loops and cut edges through the rock), `HUD/MeshLabel` (V, E, F, χ, genus, boundary loops per component) and `HUD/Crosshair`; camera pitch 8° at the start; keys - and =. |
+| `scenes/lessons/22_discrete_curvature.tscn` | 22 | Lesson 21 scene with `Halfedges` starting off, plus `Curvature` (`CurvatureMap`: the boulders and the climbing face colored by their discrete K, H, k1 or k2 from `DiscreteCurvature` on the Lesson 21 halfedge meshes, or by Lesson 09's implicit values, or by the difference), `HUD/CurvatureLabel` (discrete and implicit values under the crosshair, Gauss–Bonnet per rock) and `HUD/CurvatureBar`; keys ` and F12. |
+| `scenes/lessons/23_laplacian_and_flow.tscn` | 23 | Lesson 22 scene with `Curvature` starting off and the player north of the piles, plus `Weathered` (`WeatheredRock`: a copy of the boulder pile beside the original at (14, 23), rounded by five implicit mean curvature flow steps on a worker thread, volume restored, base kept, trimesh collision of the flowed triangles) and `HUD/FlowLabel` (steps, CG iterations and residuals, times, volume, area, the explicit bound); keys Return (Shift+Return) and Backspace. |
+| `scenes/lessons/24_flow_on_surfaces.tscn` | 24 | Lesson 23 scene with the player on top of the mound (camera pitched 28° down, looking south) and Lesson 23's `FlowLabel` hidden, plus `SurfaceFlow` (−∇h on the terrain, sampled from Lesson 01's height field into a `HalfedgeMesh`, and on the boulders and the climbing face; water paths from ten terrain springs and three rock springs, rock paths continued over the terrain; a census of 1024 seeds and their sinks; the flow map for Lesson 25; a wind field designed from five arrows on a 33 × 33 grid and its Hodge decomposition) and `HUD/WaterLabel`; keys Space (six views) and Shift+Space (water at the crosshair). |
+| `scenes/lessons/25_flowing_water.tscn` | 25 | Lesson 24 scene with the Terrain on `valley_height_field.tres` (a meandering valley north of the mound), the player on the stream's south bank (camera pitched 12° down, looking west), Lesson 24's view off and a first spring at (62, −43), plus `StreamStones` (three tors in the stream), `Stream` (`StreamSurface`: the channel along water path 0, its mesh, the two-phase flow-map shader, foam carried by semi-Lagrangian steps), `Emitters/Water` and `WaterAudio` (`/env/water`), `HUD/StreamLabel`; keys Page Up (six views) and Page Down (four techniques). `run/main_scene` points here. |
 
 `run/main_scene` in `game/project.godot` points to the newest lesson scene.
 
@@ -770,8 +1288,26 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 | `tests/test_16_crawl_math.gd` | `CrawlController.swing_progress()`: one limb in the air for swing fraction 0.2 and 0.25, two for 0.3, each limb swinging its fraction; `lift_in()` over 50 cycles of random steps: 200 lifts in the lateral sequence, half-open interval; `support_margin()` of four contacts and of each triangle against an edge formula (2000 points), four-contact margin never below a triangle's, the crossing of the diagonals at margin 0 against all four triangles; `plane_normal()`; the lean d tan θ, clamped, vertical projection back on the base point; `kneeling_leg()` bone lengths and knee error; `PostureController.shape_of()`, `mode_of()` |
 | `tests/test_16_crawl_scene.gd` | Lesson 16 scene (real-time physics, about 40 s): node types and wiring, `Crawl` after `Player`; roof 0.9 m above a floor at the highest terrain point; under the roof the stand and crouch shapes do not fit, the crawl shape fits along and not across; standing and crouched the body stops at the roof; crawling it passes, with three or four contacts, planted limbs within 0.06 m and no unstable lift on every tick, the drawn body inside the crawl shape (height, width, length) and, once lowered, inside the crouch shape; stand, 4 and F3 refused under the roof ("no headroom"); sideways stick turns at most to the P2 limit, the stick along the passage turns the body back to the axis, planted limbs within 0.06 m and no unstable lift for the rest of the passage; the upright body does not climb the slab, the scrambling body reaches the top (at most one unstable lift) and stands; F3, 0 ("not upright"), F4; one `/body/posture` per change; `toggle_crawl` on F3 and Guide (the only action on Guide), `toggle_crawl_debug` on F4, the Lesson 02 and 14 tick-rate bindings, T and 9; key 4 on the climbing face crouches without a posture change, and after the climb the posture is crouched; Lesson 15 scene has no crawling (`run/main_scene` check moved to `test_17_light_scene.gd`) |
 | `tests/test_17_brdf.gd` | `Brdf` by numerical integration: Lambert directional albedo 1 (and 0.4 for ρ 0.4) at four view angles; wrap (1 + 2w)/(1 + w) over the hemisphere and 1 + w over the sphere; Oren–Nayar σ = 0 equals Lambert, reciprocity, albedo ≤ 1 and falling with σ; GGX D normalized for α 0.02–1; ∫ max(0, v·h) D = (1 + Λ) cos θ_v; G2 ≥ G1 G1; GGX specular albedo ≤ 1, 1 − ln 2 at α = 1, grid equals importance sampling; reciprocity; Schlick end values |
-| `tests/test_17_light_scene.gd` | `LitShader` on the Lesson 03 and 09 shaders (base code + include, compiles with base and 5 light uniforms, cached, `copy_parameters()`); Lesson 17 scene: switch targets, start on the originals, F5 through four lit modes and back, both rocks share one lit material, Tab's `debug_view` survives switches, the Slab keeps the original; F6 on every lit material; F7; gallery columns, labels, materials (column 0: copies of the originals, untouched by Tab), shared rock mesh, one row height, terrain below every tile and above every plinth bottom; F5–F7 bindings, Lesson 15–16 input-map checks, `run/main_scene`; Lesson 16 scene has no Shading or Gallery |
+| `tests/test_17_light_scene.gd` | `LitShader` on the Lesson 03 and 09 shaders (base code + include, compiles with base and 5 light uniforms, cached, `copy_parameters()`); Lesson 17 scene: switch targets, start on the originals, F5 through four lit modes and back, both rocks share one lit material, Tab's `debug_view` survives switches, the Slab keeps the original; F6 on every lit material; F7; gallery columns, labels, materials (column 0: copies of the originals, untouched by Tab), shared rock mesh, one row height, terrain below every tile and above every plinth bottom; F5–F7 bindings, Lesson 15–16 input-map checks (`run/main_scene` check moved to `test_18_light_presets.gd`); Lesson 16 scene has no Shading or Gallery |
 | `tests/test_17_light_pixels.gd` | Windowed only (headless: skipped). Linear readback of a float `SubViewport`: `LIGHT_COLOR` = π × energy, diffuse × ALBEDO afterward, specular unchanged, default diffuse = `diffuse_lambert` = custom Lambert; each custom model equals `Brdf.reflected()` on 24 tilted quads at roughness 0.5 and 0.92 |
+| `tests/test_18_light_presets.gd` | `LightPreset` defaults equal the Lesson 17 Sun, project settings and Environment; `cascade_ends()` and `cascade_texels()` for PSSM 4, PSSM 2, orthogonal; `summary()`; 15 preset files with distinct titles, preset 0 equal to the defaults, every other differing (printed), one without sun shadow; scene: `Lighting` wiring, `VoxelGI` without data and hidden, start on preset 0 with the Lesson 17 Sun, three formations; F8 through all presets and around, each applied to Sun, Environment, VoxelGI; VoxelGI not baked headless; first SDFGI preset frees the three formations; atlas project setting untouched; F9 steps and survives F8; HUD names the preset; F8, F9 keyboard only, the Lesson 15–17 bindings (`run/main_scene` check moved to `test_19_day_cycle_scene.gd`); Lesson 17 scene has no `Lighting` or `VoxelGI` |
+| `tests/test_19_solar_position.gd` | `SolarPosition`: unit direction and asin(direction.y) = law of cosines (2000 random cases); noon elevation = 90° − \|φ − δ\| on 119 pairs, a noon sun below the horizon, noon azimuth south or north; sunrise and sunset = 12 ∓ acos(−tan φ tan δ)/15°, elevation 0 there, above the horizon only between them (3348 samples), 12 h at the equator and the equinox, polar day and night, morning east and afternoon west; declination at solstices and equinoxes; the `DayCycle` defaults within 0.5° of the Lesson 18 Sun |
+| `tests/test_19_scattering.gd` | Phase functions by a midpoint sum over θ (20 000 steps, × 2π for φ): Rayleigh, Henyey–Greenstein (g 0, 0.5, 0.8, 0.9, −0.5; mean cosine g), Cornette–Shanks integrate to 1, Cornette–Shanks at g 0 = Rayleigh; Rayleigh ratios (550/λ)⁴; ray exits and ground hits against closed forms (eye 2 m up); zenith transmittance = closed form (2000 and 64 steps), monotone in zenith angle, red > green > blue, 0 below the horizon, higher for a higher eye; thin-atmosphere zenith radiance = β H P; blue zenith at noon, red horizon at a low sun; both shaders compile, `shader_parameters()` names are uniforms |
+| `tests/test_19_day_cycle_scene.gd` | Lesson 19 scene: `DayCycle` wiring, Atmosphere parameters in the material, `HollowFog`, Environment fog settings; start within 0.5° of the Lesson 18 Sun, CPU light color sRGB-encoded; `advance()` per time scale, / wraps, `scrub()` across midnight, , and . held; a day in 3.75-minute steps: body shown, direction, color (sRGB-encoded), energy, sky uniforms, switch jump < 0.01 (bisected), light dark (luminance < 10⁻³) only at the two switches; F10 through three skies; ; toggles volumetric fog; F8 after the clock moved, the clock keeps the preset's shadow settings; HUD; input map (new keys keyboard only and unshared, F8–F9, Lesson 15–17 bindings); Lesson 18 scene keeps its `ProceduralSkyMaterial` (`run/main_scene` check moved to `test_20_detail_scene.gd`) |
+| `tests/test_20_tangent_frames.gd` | `TangentFrame`: `triangle_derivatives()` recovers dP/du, dP/dv of 200 affine maps, zero for a degenerate uv triangle; 500 random frames orthonormal; w = +1 unmirrored, −1 mirrored, as `SurfaceTool.generate_tangents()`; binormal toward −dP/dv; `mesh_tangents()` on a `SphereMesh` against its own tangents and against `generate_tangents()` (same w at every vertex off the poles; median and largest angle); change of basis round trip, transpose = inverse for orthonormal frames, not for a sheared one; `PlaneMesh` frame maps red and green to the rendered normals |
+| `tests/test_20_normal_detail.gd` | `NormalDetail`: `multiply_32()`, `lowbias32()` bit spread; gradient noise 0 at corners with the corner gradient as slope, analytic gradient = central differences (2000 points), continuity across cell walls; fBm gradient = central differences (500 points), period repeats, octave count by footprint (1, 5, 30 cm → 6, 3, 1); triplanar weights (10 000 normals, offsets 0–0.55): ≥ 0, sum 1, 0 where \|n_i\| ≤ offset, = `PaintMath` at offset 0; RNM = Quaternion(z, base) · d and unit length; flat detail returns the base; axis-facing surfaces: swizzle, whiteout, RNM exact, UDN flatter; baked PNG = CPU copy at 400 pixels (within the 8-bit rounding); pack/unpack round trip; shaders compile, Lesson 09 uniforms with the same declarations, `LitShader` appends 5 uniforms |
+| `tests/test_20_detail_scene.gd` | Lesson 20 scene: detail material on Boulders, ClimbFace, gallery and triplanar swatch; Lesson 17 original and lit copy; `DetailSwitch` reaches 7 materials; UV swatches (flip_green false, true); DayCycle stopped at 17:30 on day 172, sun 18.8°, N·L > 0.2 on the face; swatches rest on the terrain; [ ] ' \ on every material, also after F5 (lit copy shown); HUD line; input map (new keys keyboard only and unshared, Lesson 15–19 bindings); Lesson 19 scene keeps the weathered material (`run/main_scene` check moved to `test_21_halfedge_scene.gd`) |
+| `tests/test_20_normal_map_pixels.gd` | Windowed only (headless: skipped). Float readback: `NORMAL_MAP` (0.5, 0.5, 1) → up; red → +x (TANGENT, +u); green → −z (BINORMAL, top of the image); blue ignored; TANGENT +x and BINORMAL −z in `fragment()`; `TangentFrame.tbn()` reproduces them; GPU `detail_fbm()` = `NormalDetail.fbm()` on 4096 points with and without a period |
+| `tests/test_21_halfedge_mesh.gd` | `HalfedgeMesh` on `MeshPrimitives`: tetrahedron, cube (χ 2), tori 24 × 12 and 5 × 3 (χ 0, genus 1), grid 4 × 3 (χ 1, one loop of 14), annulus (χ 0, loops 4 and 12), two tetrahedra (two components); on every mesh `validate()` empty, twin(twin(h)) = h, face cycles of length 3, valences sum to 2E; rotation counterclockwise from the front (+2π); star / link / closed star at interior and boundary vertices; edge, face and neighbor queries; `to_triangles()`, `memory_bytes()`; non-manifold input reported and repaired: an edge in three triangles, a bowtie, opposite orientations, a Möbius band (one inconsistent edge, cut into a disk), a degenerate triangle, isolated vertices; `MeshWeld` on `BoxMesh` (24 → 8 vertices) and `SphereMesh` (an open disk before, a closed sphere after, 128 pole triangles dropped) |
+| `tests/test_22_discrete_curvature.gd` | `DiscreteCurvature`: Gauss–Bonnet to 10⁻⁹ on the icosphere, torus 48 × 24, cube, flat grids (regular and jittered), a hemisphere with boundary, a sphere and a torus in one mesh (per component); icosphere K within 1 %, H within 0.1 % (mixed areas), barycentric worst K above 10 % at the valence-5 vertices; torus K and H RMS against the closed form, signs, obtuse and negative-weight counts; cube corner defects π/2; flat interior K = H = 0 and ∇A = 0, boundary defects; cotan weights 0.40625, −0.53125, 0.5 against a hand computation; mixed area of an obtuse triangle; cotan formula = central differences of the total area, outward; clamp of k1, k2, returned in 64-bit; `Colormap` ends, clamping, monotone L*, CIELAB round trip, percentiles skipping NAN and INF |
+| `tests/test_22_curvature_scene.gd` | Lesson 22 scene: `Curvature` wiring, start on K, `Halfedges` off; overlays shown with the rocks' vertex counts, colors and transforms, internal children, rocks' own mesh instances hidden; end, neutral and no-value colors; the pile's boundary vertices dark gray; ranges per rock and shared; Gauss–Bonnet on ClimbFace (4π) and Boulders (−16π, per component); pick with the halfedge view off, implicit value = the `CurvatureMesher`'s, discrete value = `gaussian`; HUD; ` through K, H, k1, k2, off (rock meshes restored, label, bar, crosshair hidden) and back; F12 through three sources (sequential map for the difference); `area_rule` recomputes; HUD below `MeshLabel` with -; input map (new keys keyboard only and unshared, Lesson 15–21 bindings); the Lesson 21 scene has no `Curvature` and starts in the star view (the `run/main_scene` check moved to `test_23_flow_scene.gd`) |
+| `tests/test_23_laplacian_flow.gd` | `SparseMatrix`: CSR layout of the header example from shuffled triplets, duplicates summed, every diagonal stored, product, `scaled_plus_diagonal()`; `CotanLaplacian` on icosphere, torus 24 × 12 and a grid: symmetric, rows sum to 0, uᵀLu < 0 for random u, L · x = −(Lesson 22's ∂A/∂x); L of a linear function 0 at interior vertices of a jittered flat grid (not at boundary vertices); CG on the 50 × 50 matrix (2, −1) with and without Jacobi (≤ n iterations, true residual), b = 0, M − 0.01 L of the icosphere; Dirichlet Poisson u = x² + z² on a grid, Neumann Δφ = z on icospheres 2–4 (error falls); sphere flow follows r' = r³/(r² + 2h) and r² = 1 − 4t with a gap that halves with h; `largest_eigenvalue()` on the icosphere n = 1 equals a dense solver's 18.1771 (an alternating start misses that mode); explicit steps at 3h* roughen a jittered sphere, implicit steps smooth it; at 10h*, three implicit steps (t = 0.19 < 0.25) follow the recursion to 1e-3 while three explicit steps throw a vertex past 1.5 r0; volume restoration, `keep_base`, source untouched, `reset()`, Dirichlet vertices fixed |
+| `tests/test_23_flow_scene.gd` | Lesson 23 scene: `Weathered` wiring and placement on the terrain, `Curvature` off, `HUD/FlowLabel`; five start steps on the worker thread while frames run, the λ_max task before the first step, all CG solves converged, explicit bound between 10⁻⁶ and 10⁻⁴; the copy's vertices, `CUSTOM0`, restored volume and base, smaller area; Boulders mesh and its `HalfedgeMesh` unchanged; trimesh faces at the flowed corners, a ray onto the copy's top; climbing face holds; Return, Shift+Return (explicit step, then an undone one), Backspace; HUD; input map (Return and Backspace keyboard only and unshared, Lesson 15–22 bindings); the Lesson 22 scene has no `Weathered` and starts on K (the `run/main_scene` check moved to `test_24_flow_scene.gd`) |
+| `tests/test_24_surface_fields.gd` | `FaceGeometry`: hat gradients sum to 0, unit step along each altitude, the gradient of a linear function exact on a jittered flat grid and on the icosphere (tangential part), outward normals; `DiscreteForms`: d1 d0 = 0, d0ᵀ ⋆1 d0 = −L, `gradient_rhs` and `rotated_rhs` of ∇w and J∇w equal −L w; `TangentField`: FACE → EDGE of ∇w is d0 w, Whitney EDGE → FACE of d0 w is ∇w, a constant field through VERTEX and EDGE; `HodgeDecomposition`: on a torus 48 × 24, e_θ/ρ all remainder, ∇α0 + J∇ψ0 + ½h0 returned with orthogonal parts and recomposed, DDG's 1-form system returns α0; −∇h on a disk all exact; a sampled field on the icosphere n = 3 leaves a remainder below 10⁻³; `StreamlineTracer`: cone and bowl paths end at the center vertex, tilted plane at the low boundary, flat plane FLAT, a V-shaped valley slides along its floor; `CriticalPoints` on the icosphere (Σ 2) and a tilted torus (Σ 0); `FlowAccumulation` on the bowl; `FlowMap` round trip, zero byte, clamping, a tilted plane, the blue channel; `FieldDesign` constant, kept constraints, tangent on the icosphere |
+| `tests/test_24_flow_scene.gd` | Lesson 24 scene: `SurfaceFlow` wiring, `HUD/WaterLabel`, first view; the computation on a worker thread; the water mesh equals the Terrain's vertices; gradient against Lesson 01 (mean < 0.05, largest < 0.1); census of 1024 seeds (sink or boundary), sinks are minima, accumulation sinks are the minima and basins plus outlets hold the whole area; one path per spring, terrain pieces within 5 cm of Lesson 01's h, rock springs leave the rock and continue over the terrain; Σ index = χ on closed rock components; flow map 128² RGBA8 decoding to −∇h; wind decomposition orthogonal with three nonzero shares; ribbons, 4096 arrows, Space through six views, Shift+Space drops water; HUD with `FlowLabel` hidden; input map (Space keyboard only and unshared, Lesson 15–23 bindings); the Lesson 23 scene has no `SurfaceFlow` (its `run/main_scene` check moved to `test_25_water_scene.gd`) |
+| `tests/test_25_water_math.gd` | `Advection`: uniform flow exact at C = 0.8 and 4.6; rotation over half a turn first order (Euler, ratio 2.04) and second order (midpoint, 3.98); a spike moved one cell at C = 1; blob blur equal to L Δx (1 − C); no new maxima; `substeps()`; `FlowPhases`: weights sum to 1, zero at each copy's reset, the hidden jump of u T, contrast 1/√2, the period bound; `ValleyHeightField`: gradient against central differences (1 cm), Lesson 01's field outside the band and at half width 0, h = f on the axis, f' > 0; `StreamChannel`: zigzag removed by one pass, resampling, Manning, depth, level never rising, `nearest()` offsets and sides; `FoamField`: div and u · ∇\|u\| of linear fields, decay, channel image bytes; `/env/water` = 36 bytes, ",ffff", big-endian floats, clamping |
+| `tests/test_25_water_scene.gd` | Lesson 25 scene: Terrain on `ValleyHeightField`, `Stream`/`StreamStones`/`Emitters/Water`/`WaterAudio` wiring, first spring and Lesson 24 view off; the stream on a worker thread after `SurfaceFlow`; path 0 to the boundary (> 120 m); mesh rows one per sample, centerline within 1.5 m of the streamline, flat at the level, all triangles facing up; material copy with channel, foam and sheet maps; Page Up / Page Down cycle; foam uploads; emitter on the nearest water, `/env/water` at 10 Hz; HUD; input map (Page Up, Page Down keyboard only and unshared; Lesson 15–24 bindings); `run/main_scene`; the Lesson 24 scene keeps `sandbox_height_field.tres` and has no `Stream` |
+| `tests/test_21_halfedge_scene.gd` | Lesson 21 scene (physics frames): `Halfedges` wiring; the start pick on ClimbFace equals the nearest vertex to the ray hit; ClimbFace one closed manifold component (χ 2, genus 0), cached; Boulders input χ −17, 8 cut edges with split ends, E and χ after the cut from the counts before, 2 − b − χ even and ≥ 0 per component; Terrain one disk with a 512-edge loop; - cycles the views (label and crosshair hidden when off), = pins and releases; the HUD's build time is the picked mesh's own (the terrain built last); input map with the bindings of Lessons 15–20; the Lesson 20 scene has no `Halfedges` (the `run/main_scene` check moved to `test_22_curvature_scene.gd`) |
 | `tests/test_10_raymarch_scene.gd` | Lesson 10 scene: three `RaymarchVolume` with generated `sdf_map`, proxy covering `bounds()`, `step_scale` = 1 / L, placed at terrain height + scene offset; P, X, Z; Lesson 09 scene has no `Formations` |
 | `tests/test_09_curvature_scene.gd` | Lesson 09 scene: `CurvatureMesher` with the weathering material; one H, K, normal per vertex; `CUSTOM0` RGBA float equals (H, K, k1, k2); unit gradient normals, mean angle to trilinear normals below 5°; median H in 0.2–2 /m, some K < 0; I switches normals, U cycles `curvature_view`; Lesson 08 scene keeps a plain `SdfMesher` |
 | `tests/test_06_listener_math.gd` | `ListenerMath.spherical()` ahead, right, left, behind, overhead (azimuth 0 at the pole), (1, 1, −1); turned and moved listener; `direction_azimuth()` ignores position; three turns unwrap to 6π with steps below π; 179°, −179° → 181°; `wind_strength_at()` clamps |
@@ -839,7 +1375,7 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 ## Known limits (Lesson 08)
 
 - The mesh is rebuilt on the main thread: about 0.92 s (GPU pass 1) or 1.28 s (CPU) for the boulder pile at 0.15 m, mostly sampling in GDScript (decision 0009; Lesson 08 E4).
-- Surface nets rounds creases and drops features thinner than one cell. Where stones of a union touch, the mesh can be nonmanifold (8 edges at 0.15 m); 22 triangles at 0.15 m face against their vertex normals.
+- Surface nets rounds creases and drops features thinner than one cell. Where surfaces of a union come within about a cell of each other, the mesh can be nonmanifold (8 edges at 0.15 m, all at the floor of the split boulder's cleft: Lesson 21 O4); 22 triangles at 0.15 m face against their vertex normals.
 - Headless runs have no `RenderingDevice`; the GPU path and the GPU–CPU comparison run only in windowed runs (`tools/mesher_compare.sh`, `test_08_surface_nets.gd` without `--headless`).
 - Footsteps on the boulders are classified by the terrain material under them, not as rock.
 - R and J have no gamepad binding; no gamepad button is free.
@@ -933,3 +1469,103 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 - Lit shaders are generated at run time (and in the editor, by the `@tool` gallery); the shader editor cannot show the generated code. A base shader that defines `light()` is refused.
 - `VIEW` is computed from the pixel's position relative to the camera, also for an orthographic camera; measurements with an orthographic camera need the camera far away (the pixel test uses 2000 m).
 - F5, F6, F7 have no gamepad binding; no standard gamepad button is free.
+
+## Known limits (Lesson 18)
+
+- The atlas size and the filter quality set by a preset are renderer-wide (`RenderingServer.directional_shadow_atlas_set_size()`, `directional_soft_shadow_filter_set_quality()`): they last for every viewport until another preset sets them, and the project file keeps 4096 and soft low.
+- The first SDFGI preset frees `Formations/PileNear`, `PileFar` and `TorField` for the rest of the session (Godot 4.6.2 on Metal: six "depthAttachmentPixelFormat is not valid and shader writes to depth" errors and three "Invalid Task ID" errors when they stay). Key Z then toggles an empty node.
+- `VoxelGI` is baked once per session, on the first VoxelGI preset (336–365 ms at subdiv 128; 245 ms at 64, 773 ms at 256), from the generated meshes; nothing is baked headless. Geometry that moves afterward does not update the voxels.
+- LightmapGI is not a preset: `LightmapGI` has no `bake()` in ClassDB, and the generated meshes have no UV2 (Lesson 18 E6, E7).
+- `RenderingServer.viewport_get_measured_render_time_gpu()` and the `RenderingDevice` timestamps read 0 on Metal; `tools/light_perf.sh` measures frame time with the GPU made the bottleneck (3840 × 2160 offscreen). Its start view gives medians with p05–p95 within 0.7 ms; the lighter views spread up to 10.5 ms at p95 and serve the probes only.
+- The quality probes are screen values after AgX tonemapping, comparable between presets of one run, not radiometric quantities. The `face` probe varies with image size (59.6 at 3840 × 2160, 60.3 at 1920 × 1080).
+- `shadow_bias` is not in meters, and its value in meters differs per cascade: measured on a wall test with the 65° camera of the harness and the player, 1.06 m per unit in the first cascade and 3.57 m in the third (24–60 m). The measurements fit bias × (D + p) / 50, D the diameter of the cascade's bounding sphere (Lesson 18 P1) and p `directional_shadow_pancake_size` (20 m), so the meters per unit change with the split distances, the maximum distance, the pancake size and the camera's field of view (1.28 m in the third cascade of a 12° camera; Lesson 18 answer O3). Acne disappears between 0.02 and 0.05 (normal bias 0); bias 1 and above detaches shadows from their casters.
+- F8 and F9 have no gamepad binding; no standard gamepad button is free. F10, F11 and F12 were the free function keys (Lesson 19 takes F10).
+
+## Known limits (Lesson 19)
+
+- Single scattering only: the sky lacks the light scattered twice or more, so it is darker than `PhysicalSkyMaterial` at the zenith and turns black in deep twilight. The scene's material multiplies the scattered light by `sky_energy` 2 and adds a `night_radiance` that fades in as the sun goes from +5.7° to −5.7°; both are aesthetic choices, not physics.
+- The moon stands low in twilight, so the scene is darkest around 18:00 (start view mean (14, 15, 16) at 1280 × 720 against (32, 34, 34) at midnight, with the night floor; (7, 7, 7) at 18:20 without it). Judge night readability at 18:00–18:20 and 05:40–06:00.
+- `DirectionalLight3D.light_color` is decoded from sRGB by Godot; `DayCycle` encodes its linear color with `linear_to_srgb()`. Code that sets a light's color from a computed (linear) value must do the same.
+- HUD line 2 (Lesson 17) reads the elevation of the `Sun` light, which shows the moon at night ("sun 60° above the horizon" at 00:00 while line 7 gives the sun at −60.1°).
+- The view ray is sampled in equal steps; near the horizon, where the density is concentrated near the eye, 16 view samples err by up to 18 % in luminance against a 512/128-sample reference (README section 3.4).
+- The sky shader's half-resolution pass costs 5.7–5.8 ms at 3840 × 2160 (Apple M1 Pro) in every view, also where terrain covers most of the sky; at full resolution it costs 0.7 ms with a strip of sky and 19.0 ms with the sky filling the view (README section 3.6). `use_half_res` false is cheaper for ground-level views.
+- Solar time only: no longitude offset, no equation of time, no refraction; the moon is a full moon opposite the sun (no phases, no orbit tilt).
+- One light shows the sun or the moon; with the light switched to the moon, `PhysicalSkyMaterial` draws its scattering for the moon's direction and energy.
+- The presets' bias steps (Lesson 18) assume the 27° sun; low suns lengthen the shadow-map texels on the ground and need more bias.
+- The DayCycle is not a `@tool` script: the editor shows the sky with the material's stored uniforms (sun at the zenith), not the scene's hour.
+- Volumetric fog reaches 64 m from the camera (`volumetric_fog_length`) at about 64 cells across the screen; the hollow's fog is coarse at its edges and appears only within that range.
+- The new keys (/ , . F10 ;) have no gamepad binding; no standard gamepad button is free. F11 and F12 were the free function keys (Lesson 22 takes F12); macOS assigns F11 to Show Desktop by default.
+
+## Known limits (Lesson 20)
+
+- The detail changes shading only. Silhouettes, collision, the shadow map and the shadow lookup (normal bias along the geometric normal) belong to the mesh: the bumps cast no shadows, not even on themselves, and a bump facing the sun inside a cast shadow stays dark.
+- The detail is projected in world space: a rock that moves slides through it. Object-space projection would follow the rock (Lesson 20 exercise).
+- The triplanar result is not the exact normal of a displaced surface: on flat patches of random orientation, whiteout (the default) errs by 0.57° on average (95th percentile 1.64°), UDN by 0.67°, RNM by 1.09°, the plain swizzle by 23.8° (CPU measurement, README section 3.3).
+- The octave fade and the texture's mipmaps both flatten the normal at a distance (RMS tilt 12.4° at 1.6 m, 5.9° at 39 m); the lost slope is not moved into `ROUGHNESS`.
+- The baked map tiles every 3.2 m (period 4 at 0.8 m) and holds 6.25 mm per texel; close up it is softer than the procedural detail, and the finest octave (2.5 cm) spans 4 texels. After rebaking, Godot must reimport the PNG (the editor does so when it regains focus; `godot --headless --import` otherwise) before the game shows the new map.
+- Only the boulder pile, the climbing face, the gallery rocks and one swatch use the detail; the terrain, the box courses, the raymarched formations (Lesson 10) and the body do not.
+- The GPU timers read 0 on Metal; the cost table (README section 3.6) is frame time at 3840 × 2160.
+- The new keys ([ ] ' \) have no gamepad binding; no standard gamepad button is free. F11 and F12 remained the free function keys (Lesson 22 takes F12).
+
+## Known limits (Lesson 21)
+
+- Triangles only. Polygon faces and polygon boundary loops other than holes are not represented; surface-nets quads arrive split.
+- Only oriented surfaces with boundary are represented. Non-manifold edges and edges of opposite orientation are cut (each side becomes boundary), vertices with several fans are split; the per-component χ and genus describe the cut surface. A Möbius band becomes a disk.
+- A cut surface can have two edges between the same two vertices (boundary loops of length 2 on the pile); code that looks up an edge by its two vertices must allow for it.
+- `MeshWeld` rounds to a grid: two points closer than the tolerance on either side of a rounding boundary stay apart (Lesson 21 exercise E2). After a weld, vertex indices no longer match the `ArrayMesh`; the rock and terrain meshes need no weld.
+- `validate()` checks local invariants only. A build that pairs the wrong halfedges can satisfy them and still describe another surface (README T3); the tests compare counts with values derived on paper.
+- The first pick of a mesh builds its halfedge mesh in the physics tick: about 0.04 s for the pile, 0.07 s for the climbing face, 0.14 s for the terrain (surface arrays, weld, build, buckets). Later picks cost about 0.05 ms. Changing `weld_tolerance` at run time does not rebuild a cached mesh.
+- The pick ray passes through `aim`, above the screen center, because the third-person camera's center ray passes through the player's head. Meshes without a collider in `targets` (the gallery rocks, the swatches, the box courses) cannot be picked.
+- No geometry: lengths, angles, areas and normals of the halfedge mesh are left to Lesson 22.
+- The new keys (- =) have no gamepad binding; no standard gamepad button is free. F11, F12 and ` remained free after Lesson 21 (Lesson 22 takes F12 and `).
+
+## Known limits (Lesson 22)
+
+- Pointwise discrete K and H do not converge on surface-nets meshes: on a sphere of radius 1 the median error of K stays between 53 % and 82 % from 0.2 to 0.025 m cells (H 23–39 %), and single vertices of tiny area reach errors of 10⁵. Irregular vertices (valence 4, 8, 10) carry most of it. Sums over regions are exact (Gauss–Bonnet to 10⁻¹¹ on every mesh measured).
+- The K map of the boulders is dominated by irregular vertices: the 95 % quantile of the discrete |K| is 26.8 /m² against 2.38 /m² for Lesson 09's values. For H the ratio is smaller (3.97 against 1.63 /m).
+- On rounded edges narrower than two cells the discrete H is spread over a wider band with a lower peak (climbing face edges, radius 0.12 m at 0.08 m cells: median 2.54 /m against 4.17 /m).
+- 16–18 % of the cotan weights are negative on the rock meshes (most near zero, on the diagonals of the split surface-nets quads). Lesson 23's Laplacian inherits them.
+- Boundary vertices (the pile's 32 cut vertices) have no K, H, k1, k2; their defect counts in Gauss–Bonnet.
+- Vertex colors are interpolated as colors, not as values (Lesson 22 exercise E7): between a red and a blue vertex they blend through purples that are not on the colormap. Colors are 8 bits per channel in the mesh.
+- The first frame of the scene computes curvature for both rocks (about 150 ms headless) after the Lesson 21 halfedge builds. The terrain is not colored (336 ms if computed).
+- While the map is on, the rocks' own materials (Lessons 09, 17, 20 keys) are hidden; they act again when the map is off.
+- The new keys (` F12) have no gamepad binding. F11 is the last free function key (macOS assigns it to Show Desktop); no standard gamepad button is free.
+
+## Known limits (Lesson 23)
+
+- One implicit step takes 0.5 to 1.0 s on the pile and 1.7 to 1.8 s on the climbing face in GDScript (headless, Apple M1 Pro); steps run on a `WorkerThreadPool` task, one at a time. The mesh and trimesh rebuild after a step (about 10 ms and 8 ms) runs on the main thread.
+- CG iterations and λ_max grow as the flow proceeds (57 to 131 iterations and 1.23 × 10⁵ to 1.6 × 10⁷ /m² over ten steps of the pile): the flow flattens triangles into slivers. No remeshing (exercise E9).
+- The explicit step bound 2/λ_max is 1.63 × 10⁻⁵ m² on the pile and 7.35 × 10⁻⁷ m² on the climbing face, set by a few sliver triangles. An explicit step of 0.01 m² throws single vertices out (up to 0.28 m); `divergence_limit` (1 m) undoes the next one.
+- Negative cotan weights (16–18 % of the edges) break the discrete maximum principle for short steps: a unit heat source gives negative values (down to −0.004 on the pile, −0.013 on the face) at h = 10⁻⁴, none at 10⁻².
+- Volume is restored for the whole pile with one scale about its centroid; the three components exchange volume (exercise E4).
+- The copy keeps the source's `CUSTOM0`: its weathering colors are those of the unflowed rock (Lesson 22 exercise E6 would recompute them from the flowed mesh).
+- Climbing stays on the unflowed climbing face: Lesson 15's holds come from the SDF. The copy has trimesh collision only. Lesson 17's shading key (F5) changes the original pile, not the copy; Lesson 20's detail keys change both (shared material).
+- The new keys (Return, Backspace) have no gamepad binding; no standard gamepad button is free. Shift+Return is read from the `step_flow` event, not from its own action.
+
+## Known limits (Lesson 24)
+
+- `SurfaceFlow` computes once, when the scene starts: a changed export or a rock mesh rebuilt during the run (key J, Lesson 08) takes effect at the next run. The rocks' fields use the meshes as they are at the start; Lesson 23's weathered copy is not a target.
+- The terrain's ripples hold 80 local minima: water from the springs runs 1 to 16 m and stops in a pit. No pit fills and overflows (exercise E5); the flow map's alpha channel is unused.
+- Streamlines follow the piecewise constant face field: a path changes direction only at edges and slides along valley edges; it is steepest descent on the triangles, not the smooth surface's. A path that circles a sink ever closer is cut at `max_steps` (5000); none does in the scene.
+- Rock water stops at the ground or on a face whose world normal has y < −0.2 and continues from the point straight below it on the terrain; the fall itself is not drawn, and water dripping onto another rock lands on the terrain instead.
+- The remainder of the decomposition is the harmonic part plus a discretization remainder (2F numbers against 2V − 2 + 2g); it shrinks with the mesh (0.12 % of the wind at 33 vertices per side) but is not zero on a disk or a sphere. DDG's co-exact system (⋆1⁻¹) is not implemented: on the terrain 15.7 % of the cotan weights are negative and some are near 0.
+- `FieldDesign` is smooth in a fixed frame of R³ and fits the terrain, whose tangent planes differ from the horizontal by at most 41°; on a curved rock it would need connections (DDG §8.3–8.4; exercise E8). Single-vertex constraints lose their influence under refinement; disks of `wind_radius` do not.
+- The wind field is not yet used by anything (Lesson 27).
+- A PNG for `baked_flow_map` does not record `max_slope` or the terrain size; it must be baked (`tools/bake_flow_map.sh`) with the node's `max_slope` and the Terrain's `size_meters`, or the decoded slopes are scaled. Nothing checks this.
+- The ribbons are drawn on the mesh the water uses: at `vertices_per_side` other than 129 they can cut into the drawn Terrain.
+- In the Lesson 24 scene Lesson 23's `FlowLabel` is hidden (the weathered copy still flows).
+- Space was bound here (keyboard only). The free keys left after Lesson 24 were F11 (macOS Show Desktop), Delete, Home, End, Page Up, Page Down, Insert, the keypad and modifier combinations; Lesson 25 took Page Up and Page Down. No standard gamepad button is free.
+
+## Known limits (Lesson 25)
+
+- The stream exists only in the Lesson 25 scene, on `valley_height_field.tres`. Outside the valley band the terrain is Lesson 01's, and its pits still hold Lesson 24's water without a surface (pit filling is Lesson 24 exercise E5).
+- `StreamSurface` and `SurfaceFlow` compute once at the start; material values are copied at the start (the node works on a copy).
+- The channel is one-dimensional: the level is flat across each sample and never rises downstream; at 3 samples it was lifted to keep the minimum depth. The width follows the valley's fixed shape, not the discharge.
+- The water's velocity ignores the stones (it passes under them); foam rings and trails mark them. Lesson 25 exercise E3 deflects the flow.
+- The two-phase shader stretches the ripples by up to (T/2) ‖∇u‖ = 0.20 at T = 1.2 s; on Lesson 24's sheet flow (technique 3) by up to 1.8.
+- Foam is stepped at 15 Hz on a worker thread (about 5 ms per step in GDScript) and uploaded as an RG8 texture of 0.5 m texels; its numerical blur along the flow follows L Δx (1 − C).
+- Depth fade uses the per-vertex depth (11 vertices across), interpolated linearly; absorption is one coefficient for all colors, blended with ALPHA (no screen texture).
+- The stones' mesh (cell 0.1 m) is built on the CPU in headless runs (1.3 s), with pass 1 on the GPU in windowed runs.
+- `/env/water` sends the nearest water to the camera, not to the player's ears; with Lesson 06's L key the listener switches, and both reporters follow the node they were given (WaterAudio keeps the camera).
+- Page Up and Page Down are bound (keyboard only). Free keys left: F11 (macOS Show Desktop), Delete, Home, End, Insert, the keypad, modifier combinations; no standard gamepad button is free.
+

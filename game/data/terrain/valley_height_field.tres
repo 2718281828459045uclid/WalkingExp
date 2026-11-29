@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ValleyHeightField" format=3]
+
+[ext_resource type="Script" path="res://src/terrain/valley_height_field.gd" id="1_valley"]
+
+[resource]
+script = ExtResource("1_valley")
+tilt = Vector2(0.04, -0.02)
+mound_height = 12.0
+mound_radius = 22.0
+ripple_amplitude = 1.4
+ripple_wavelength = Vector2(23, 17)
+valley_half_width = 12.0
+valley_center_z = -42.0
+meander_amplitude = 5.0
+meander_wavelength = 64.0
+meander_phase = 0.0
+floor_height = -0.9
+floor_slope = 0.05
+floor_step_height = 0.05
+floor_step_wavelength = 16.0

@@ -146,7 +146,7 @@ Make each change, run, observe, and revert.
 - **R1.** Lesson 09 takes normals as ∇f / ‖∇f‖ from the field. This lesson's normals come from the trilinear interpolant of the grid, and O5's folded triangles carry them. Where on the pile would the two kinds of normal differ most, and which would you trust on a crease?
 - **R2.** Sampling takes about 70 % of a GPU rebuild. Lesson 10 evaluates SDFs on the GPU. If sampling moved there, what would remain on the CPU, and how much of the 920 ms would be left? What has to exist twice, and how would `test_08_surface_nets.gd`'s comparison extend to it?
 - **R3.** `FootstepReporter` (Lesson 05) asks the terrain's material which surface lies under the feet. On the boulder it still reports grass, dirt or rock of the ground below. How would the reporter learn that the foot stands on the mesh, and which signal would decide: the collision object under the ray, or f at the feet?
-- **R4.** DDG §2.3 calls a mesh nonmanifold where three or more triangles meet at an edge. The pile's mesh has such edges where stones touch (O5 answer). Lesson 21 builds a halfedge mesh, which assumes a manifold surface. Which repair would you choose: separate meshes per stone (E6), a smooth union instead of a union, or a mesh repair step?
+- **R4.** DDG §2.3 calls a mesh nonmanifold where three or more triangles meet at an edge. The pile's mesh has such edges at the floor of the split boulder's cleft (P5 answer). Lesson 21 builds a halfedge mesh, which assumes a manifold surface. Which repair would you choose: separate meshes per stone (E6), a smooth union instead of a union, or a mesh repair step?
 - **R5.** The capsule stands on triangles; Lesson 15 climbs on the field. For a hand reaching for a hold, which is cheaper and which is more accurate: a ray against the trimesh, or f and ∇f at the hand?
 
 ## 8. Answers
@@ -180,7 +180,7 @@ A sign change on an edge means the edge's two ends differ; each of the four cell
 
 <details><summary>P5</summary>
 
-Two separate closed stones would give 2 + 2 = 4 (χ adds over components), three would give 6. Measured, the pile at h = 0.15 gives V = 4225, E = 12 742, F = 8500, χ = −17, two connected pieces, and 8 edges shared by more than two triangles. Where two stones touch, the grid cannot separate them and the surfaces fuse; at some places they fuse through a single edge or vertex (nonmanifold, DDG §2.3), elsewhere through small tunnels that count as handles. 2 − 2g does not apply to a nonmanifold mesh. The value changes with h: χ = 4 at 0.5 m, 1 at 0.3 m, −17 at 0.15 m, 5 at 0.1 m (three pieces). The sphere gives χ = 2 at every h tested (0.4 to 0.05).
+Two separate closed stones would give 2 + 2 = 4 (χ adds over components), three would give 6. Measured, the pile at h = 0.15 gives V = 4225, E = 12 742, F = 8500, χ = −17, two connected pieces, and 8 edges shared by more than two triangles. Where two surfaces come closer than about a cell, the grid cannot separate them and they fuse. The tor and the perched stone fuse into one closed surface. The two halves of the split boulder, which the cleft separates down to its floor, fuse at the floor through single edges and vertices (nonmanifold, DDG §2.3); Lesson 21 (O4) locates all 8 edges there. 2 − 2g does not apply to a nonmanifold mesh. The value changes with h: χ = 4 at 0.5 m, 1 at 0.3 m, −17 at 0.15 m, 5 at 0.1 m (three pieces). The sphere gives χ = 2 at every h tested (0.4 to 0.05).
 </details>
 
 <details><summary>P6</summary>

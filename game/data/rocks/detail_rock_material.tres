@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/detail/rock_detail.gdshader" id="1_detail"]
+[ext_resource type="Texture2D" path="res://assets/textures/tex_granite_detail_normal.png" id="2_map"]
+
+[resource]
+shader = ExtResource("1_detail")
+shader_parameter/detail_source = 1
+shader_parameter/detail_blend = 2
+shader_parameter/detail_normal_texture = ExtResource("2_map")

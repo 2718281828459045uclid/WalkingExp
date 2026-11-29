@@ -19,5 +19,5 @@ Lesson 08 turns the zero set of an `SdfShape` (decision 0008) into a render mesh
 
 - Rebuilding the boulder pile at 0.15 m takes about 0.92 s with the GPU pass and 1.28 s without (measured, Lesson 08 O3); sampling is about 650 ms of either. The rebuild runs on the main thread and freezes the game (Lesson 08 E4).
 - GPU and CPU tables agree on every vertex cell; positions differ by at most about 1 µm (Lesson 08 O6).
-- Where two stones of a union touch, the mesh can be nonmanifold (8 edges at 0.15 m) and its Euler characteristic varies with the cell size. Lesson 21's halfedge structure will need separate meshes per stone or a repair step.
+- Where surfaces of a union come within about a cell of each other, the mesh can be nonmanifold (8 edges at 0.15 m) and its Euler characteristic varies with the cell size. Lesson 21's halfedge structure will need separate meshes per stone or a repair step. (Lesson 21 measured the location: all 8 edges lie at the floor of the split boulder's cleft, where its two halves touch; decision 0021 repairs by cutting.)
 - Features thinner than one cell disappear; creases are rounded (Lesson 08 E2 for dual contouring).

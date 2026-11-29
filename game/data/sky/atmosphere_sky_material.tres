@@ -1,0 +1,8 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/sky/atmosphere.gdshader" id="1_sky"]
+
+[resource]
+shader = ExtResource("1_sky")
+shader_parameter/sky_energy = 2.0
+shader_parameter/night_radiance = Vector3(0.024, 0.036, 0.072)

@@ -147,7 +147,7 @@ Restore each change after the observation.
 - **R2.** The latency L delays every step. Lessons 12–13 move the feet with IK; the foot will visibly touch the ground at a known time. Where else could that delay go so that sound and picture meet? (Consider audio output buffers, the render pipeline's frame delay, and P7's thresholds.)
 - **R3.** The gait clock invents strikes from distance. Lesson 12 will detect real foot contacts from the leg solver. Which parts of `FootstepReporter` survive that change, and which are replaced? What should the message look like so SuperCollider needs no change?
 - **R4.** The classifier is a second copy of the shader's rules. Name two other ways to give CPU code the same answer (consider reading back a rendered image, or generating both the shader code and the GDScript from one description). What does each cost?
-- **R5.** `/foot/step` sends three weights. Lesson 07 adds boulders made of signed distance fields, and Lesson 21 adds water. How should the message grow: more weights, a material id, or a separate address per material family? Consider the receiver that joins late (Lesson 04 O3) and the SynthDefs that must exist for each.
+- **R5.** `/foot/step` sends three weights. Lesson 07 adds boulders made of signed distance fields, and Lesson 25 adds water. How should the message grow: more weights, a material id, or a separate address per material family? Consider the receiver that joins late (Lesson 04 O3) and the SynthDefs that must exist for each.
 
 ## 8. Answers
 

@@ -1,0 +1,30 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/water/stream_water.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/textures/tex_water_ripple_normal.png" id="2_ripple"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/water_view = 0
+shader_parameter/flow_technique = 0
+shader_parameter/flow_period = 1.2
+shader_parameter/ripple_tile_meters = 2.0
+shader_parameter/ripple_strength = 1.0
+shader_parameter/preserve_contrast = true
+shader_parameter/ripple_normal = ExtResource("2_ripple")
+shader_parameter/channel_max_speed = 2.5
+shader_parameter/sheet_max_slope = 1.0
+shader_parameter/terrain_extent = 128.0
+shader_parameter/sheet_speed_per_slope = 10.0
+shader_parameter/absorption = 2.5
+shader_parameter/water_color = Color(0.05, 0.12, 0.11, 1)
+shader_parameter/edge_fade_meters = 0.12
+shader_parameter/water_roughness = 0.05
+shader_parameter/water_specular = 0.354
+shader_parameter/foam_color = Color(0.86, 0.88, 0.86, 1)
+shader_parameter/foam_strength = 1.4
+shader_parameter/foam_crest_slope = 0.12
+shader_parameter/rock_ring = 0.35
+shader_parameter/light_model = 3
+shader_parameter/light_f0 = 0.02

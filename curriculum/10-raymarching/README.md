@@ -154,7 +154,7 @@ Make each change, run, observe, and revert.
 
 - **R1.** A raymarched rock has no triangles and no collision. Lesson 15 needs the player's hands to touch rock. Which queries can a physics engine ask of a triangle mesh that sphere tracing answers directly from f, and which can it not?
 - **R2.** The weathering rule now runs per pixel. Decision 0010 computed curvature per vertex on the CPU. Which choice would you keep for a rock the player stands beside, and which for one 60 m away? What does each cost when the rock moves?
-- **R3.** Sphere tracing is safe because f / L never exceeds the distance (Lesson 07 P7, DDG §4.6.3). Lesson 20 adds normal-mapped detail and Lesson 07's `SdfDisplace` already adds noise. Each displacement raises L, so the march slows everywhere, also far from the detail. How could the march use a small L far from the surface and the large one only near it?
+- **R3.** Sphere tracing is safe because f / L never exceeds the distance (Lesson 07 P7, DDG §4.6.3). Lesson 07's `SdfDisplace` adds noise to f, and finer relief added to f the same way would be steeper still. Each displacement raises L, so the march slows everywhere, also far from the detail. How could the march use a small L far from the surface and the large one only near it? (Lesson 20 draws its fine relief by bending normals instead; that leaves f and L unchanged.)
 - **R4.** The `.tres` tree is now the source of three consumers: the slices, the mesher and the shader. A fourth one, sound, could use f: an echo from a rock face, or wind noise that depends on the distance to the nearest rock. Which number would you send over OSC, at which rate, and which GDScript call would compute it?
 
 ## 8. Answers

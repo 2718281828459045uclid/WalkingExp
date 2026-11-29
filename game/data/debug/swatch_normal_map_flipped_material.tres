@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/detail/normal_map_swatch.gdshader" id="1_swatch"]
+[ext_resource type="Texture2D" path="res://assets/textures/tex_dome_test_normal.png" id="2_domes"]
+
+[resource]
+shader = ExtResource("1_swatch")
+shader_parameter/normal_texture = ExtResource("2_domes")
+shader_parameter/flip_green = true

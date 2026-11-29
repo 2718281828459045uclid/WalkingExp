@@ -8,8 +8,9 @@ extends "res://src/lessons/writing_light.gd"
 ##              with the presets of data/lighting/
 ## This script adds:
 ##   F8   next lighting preset (shadow layout, filter, GI)
-##   F9   next shadow bias: the preset's own, none, depth bias only,
-##        normal bias only (the acne and peter-panning study)
+##   F9   next shadow bias: the preset's own, none (0, 0), large depth
+##        bias (3, 0), large normal bias (0.1, 8) (the acne and
+##        peter-panning study)
 ## and two lines on HUD/LightLabel: the preset, the bias, the number of
 ## draw calls and triangles the shadow pass and the main pass rendered in
 ## the last frame, and the frame time.

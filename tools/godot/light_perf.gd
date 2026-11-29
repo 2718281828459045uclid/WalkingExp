@@ -12,29 +12,38 @@ extends SceneTree
 ## spreads over all presets instead of falling on one. At the end it
 ## prints, per view and preset:
 ##   - median, 5th and 95th percentile of the frame time (all rounds)
+##   - median CPU render time (viewport_get_measured_render_time_cpu())
 ##   - draw calls and triangles of the shadow pass and of the main pass
 ##   - the quality probes of the view (from an image of the last round,
 ##     saved to the output dir when one is given)
 ##
 ## Q: Why frame time and not GPU time?
-## A: viewport_get_measured_render_time_gpu() returns 0 on Godot 4.6's
-##    Metal backend (Lesson 10; the script prints it again). With vsync
-##    off, a frame takes as long as the slower of CPU and GPU.
+## A: The renderer's own timing query, viewport_get_measured_render_time_gpu()
+##    (switched on with viewport_set_measure_render_time()), returns 0 on
+##    Godot 4.6.2's Metal backend, as do the RenderingDevice timestamps it
+##    is built on (Lesson 10; measured again in Lesson 18; the script
+##    prints the value). The CPU half of the query works: it is the time
+##    the CPU spent recording the viewport's draw commands, printed as
+##    "cpu". With vsync off, a frame takes as long as the slower of CPU
+##    and GPU.
 ##
 ## Q: Then how does the frame time show the GPU's work?
 ## A: By making the GPU the slower of the two, in two steps.
 ##    1. The scene's scripts and physics are stopped once the scene is
-##       built (process_mode DISABLED): the CPU's share is then small and
-##       the same for every preset.
+##       built (_freeze_scene(): collision objects set to KEEP_ACTIVE, then
+##       process_mode DISABLED): the CPU's share is then small and the
+##       same for every preset.
 ##    2. The views are drawn into an offscreen SubViewport of `width` x
-##       (width * 9 / 16) pixels (default 2560 x 1440, the pixel count of
-##       a 1280 x 720 window on a display with two pixels per point); the
-##       window itself draws no 3D, only that image scaled down.
-##    Measured in Lesson 18: with the scene running and drawn in the
-##    1280 x 720 window, frame times of one preset spread from 2 to 9 ms
-##    and the medians of the presets did not separate; offscreen at
-##    2560 x 1440 the 5th and 95th percentiles lie within 0.4 ms of the
-##    median.
+##       (width * 9 / 16) pixels (default 3840 x 2160); the window itself
+##       draws no 3D, only that image scaled down.
+##    Measured in Lesson 18: offscreen at 1280 x 720 and at 2560 x 1440 the
+##    frame times of the cheaper presets spread widely (medians 1.7-5 ms,
+##    95th percentiles up to 17.5 ms), for a reason not established here
+##    (a GPU that lowers its clock when it has little to do is one
+##    candidate). At 3840 x 2160, in the start view, the 5th and 95th
+##    percentiles lie within 0.7 ms of the median; in the lighter views
+##    the spread of the cheaper presets widens again (README section
+##    3.8), so costs are compared in the start view.
 ##
 ## Q: What are the quality probes?
 ## A: Numbers read from the image at points whose world position is known:
@@ -74,7 +83,7 @@ var _viewport: SubViewport
 var _camera: Camera3D
 var _frames := 300
 var _rounds := 3
-var _width := 2560
+var _width := 3840
 var _out_dir := ""
 ## Each job: [view index, preset index, round].
 var _jobs: Array = []
@@ -83,6 +92,8 @@ var _frame := 0
 var _last_usec := 0
 ## "view/preset" -> Array of frame times (ms), all rounds.
 var _times := {}
+## "view/preset" -> Array of the viewport's measured CPU render times (ms).
+var _cpu_times := {}
 ## "view/preset" -> [shadow draws, shadow tris, main draws, main tris].
 var _render_info := {}
 ## "view/preset" -> {probe name: value}; edge: Array of nine profiles.
@@ -115,6 +126,7 @@ func _initialize() -> void:
 	_viewport.size = Vector2i(_width, _width * 9 / 16)
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(_viewport)
+	RenderingServer.viewport_set_measure_render_time(_viewport.get_viewport_rid(), true)
 	_camera = Camera3D.new()
 	_camera.fov = 65.0
 	_viewport.add_child(_camera)
@@ -140,7 +152,7 @@ func _process(_delta: float) -> bool:
 	if _job < 0:
 		_frame += 1
 		if _frame == 30:
-			_scene.process_mode = Node.PROCESS_MODE_DISABLED
+			_freeze_scene()
 			root.disable_3d = true
 			_next_job()
 		_last_usec = now
@@ -148,6 +160,7 @@ func _process(_delta: float) -> bool:
 	_frame += 1
 	if _frame > WARMUP:
 		(_times[_key(_jobs[_job])] as Array).append((now - _last_usec) / 1000.0)
+		(_cpu_times[_key(_jobs[_job])] as Array).append(RenderingServer.viewport_get_measured_render_time_cpu(_viewport.get_viewport_rid()))
 	_last_usec = now
 	if _frame == WARMUP + _frames:
 		_finish_job()
@@ -157,6 +170,19 @@ func _process(_delta: float) -> bool:
 			return true
 		_next_job()
 	return false
+
+
+## Q: How are the scene's scripts and physics stopped without losing the
+##    physics rays of the probes?
+## A: process_mode DISABLED stops every script and body, but a disabled
+##    CollisionObject3D also leaves the physics space by default
+##    (disable_mode REMOVE), and the probes' rays would then hit nothing.
+##    Each collision object is first set to KEEP_ACTIVE: it stays in the
+##    space, and since nothing moves it, it stays where it is.
+func _freeze_scene() -> void:
+	for node in _scene.find_children("*", "CollisionObject3D", true, false):
+		(node as CollisionObject3D).disable_mode = CollisionObject3D.DISABLE_MODE_KEEP_ACTIVE
+	_scene.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _key(job: Array) -> String:
@@ -169,6 +195,7 @@ func _next_job() -> void:
 	var job: Array = _jobs[_job]
 	if not _times.has(_key(job)):
 		_times[_key(job)] = []
+		_cpu_times[_key(job)] = []
 	if _lighting.index != job[1]:
 		_lighting.apply(job[1])
 	var view: Array = VIEWS[job[0]]
@@ -377,12 +404,14 @@ func _report() -> void:
 	for v in VIEWS.size():
 		var view: Array = VIEWS[v]
 		print("")
-		print("view %s (frame time in ms; draw calls and triangles of the shadow pass and the main pass)" % view[0])
-		print("%-3s %-16s %7s %7s %7s %6s %8s %6s %8s %s" % ["#", "preset", "p05", "median", "p95", "sh.dc", "sh.tris", "dc", "tris", "probes"])
+		print("view %s (frame time in ms; median CPU render time in ms; draw calls and triangles of the shadow pass and the main pass)" % view[0])
+		print("%-3s %-16s %7s %7s %7s %6s %6s %8s %6s %8s %s" % ["#", "preset", "p05", "median", "p95", "cpu", "sh.dc", "sh.tris", "dc", "tris", "probes"])
 		for p in _lighting.presets.size():
 			var key := "%s/%d" % [view[0], p]
 			var times := PackedFloat32Array(_times[key])
 			times.sort()
+			var cpu := PackedFloat32Array(_cpu_times[key])
+			cpu.sort()
 			var info: Array = _render_info[key]
 			var probe_text := PackedStringArray()
 			var probes: Dictionary = _probes.get(key, {})
@@ -398,4 +427,4 @@ func _report() -> void:
 					widths.append(numbers.x)
 					contrasts.append(numbers.y)
 				probe_text.append("edge %.1f cm, contrast %.2f" % [_median(widths), _median(contrasts)])
-			print("%-3d %-16s %7.3f %7.3f %7.3f %6d %8d %6d %8d %s" % [p, _lighting.presets[p].title, _percentile(times, 0.05), _percentile(times, 0.5), _percentile(times, 0.95), info[0], info[1], info[2], info[3], "  ".join(probe_text)])
+			print("%-3d %-16s %7.3f %7.3f %7.3f %6.3f %6d %8d %6d %8d %s" % [p, _lighting.presets[p].title, _percentile(times, 0.05), _percentile(times, 0.5), _percentile(times, 0.95), _percentile(cpu, 0.5), info[0], info[1], info[2], info[3], "  ".join(probe_text)])

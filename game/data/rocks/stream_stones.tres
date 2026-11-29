@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SdfUnion" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://src/sdf/sdf_union.gd" id="1_union"]
+[ext_resource type="Script" path="res://src/sdf/sdf_transform.gd" id="2_transform"]
+[ext_resource type="Script" path="res://src/sdf/sdf_shape.gd" id="3_shape"]
+[ext_resource type="Resource" path="res://data/rocks/tor_boulder.tres" id="4_tor"]
+
+[sub_resource type="Resource" id="Resource_upstream"]
+script = ExtResource("2_transform")
+shape = ExtResource("4_tor")
+translation = Vector3(2.9, 0, -1)
+rotation_degrees = Vector3(0, 35, 0)
+scale = 0.45
+
+[sub_resource type="Resource" id="Resource_middle"]
+script = ExtResource("2_transform")
+shape = ExtResource("4_tor")
+translation = Vector3(0, 0, 0.7)
+rotation_degrees = Vector3(0, 110, 0)
+scale = 0.35
+
+[sub_resource type="Resource" id="Resource_downstream"]
+script = ExtResource("2_transform")
+shape = ExtResource("4_tor")
+translation = Vector3(-3, 0, 0.1)
+rotation_degrees = Vector3(0, -50, 0)
+scale = 0.4
+
+[resource]
+script = ExtResource("1_union")
+shapes = Array[ExtResource("3_shape")]([SubResource("Resource_upstream"), SubResource("Resource_middle"), SubResource("Resource_downstream")])

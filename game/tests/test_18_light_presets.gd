@@ -17,8 +17,9 @@ extends SceneTree
 ##      wraps around; F9 steps the bias override and the override
 ##      survives F8; the project setting of the atlas size is unchanged;
 ##      the HUD names the preset.
-##   4. Input map: F8, F9 keyboard only; the Lesson 15-17 bindings;
-##      run/main_scene; the Lesson 17 scene has no Lighting or VoxelGI.
+##   4. Input map: F8, F9 keyboard only; the Lesson 15-17 bindings; the
+##      Lesson 17 scene has no Lighting or VoxelGI. (The run/main_scene
+##      check moved to test_19_day_cycle_scene.gd.)
 ## Run: Godot --headless --path game -s res://tests/test_18_light_presets.gd
 
 const SCENE := "res://scenes/lessons/18_shadows_and_gi.tscn"
@@ -183,7 +184,6 @@ func _check_input_map() -> void:
 	_expect(guide_actions == [&"toggle_crawl"], "Guide carries one action: %s" % [guide_actions])
 	_expect(_has_key(&"cycle_tick_rate", KEY_T) and _has_button(&"cycle_tick_rate", JOY_BUTTON_DPAD_UP), "cycle_tick_rate on T and D-pad up (Lesson 02)")
 	_expect(_has_key(&"cycle_stance_tick_rate", KEY_9) and not _has_key(&"cycle_tick_rate", KEY_9), "cycle_stance_tick_rate on 9 (Lesson 14)")
-	_expect(ProjectSettings.get_setting("application/run/main_scene") == SCENE, "run/main_scene")
 	var old: Node = (load(OLD_SCENE) as PackedScene).instantiate()
 	_expect(old.get_node_or_null("Lighting") == null and old.get_node_or_null("VoxelGI") == null, "Lesson 17 scene has no Lighting or VoxelGI")
 	old.free()

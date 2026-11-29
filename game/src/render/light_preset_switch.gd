@@ -167,11 +167,11 @@ func _apply_bias() -> void:
 
 ## Q: Which nodes conflict with SDFGI, and why free them?
 ## A: The raymarched formations of Lesson 10. Their shaders write DEPTH.
-##    When SDFGI is switched on, Godot 4.6.2 on Metal builds a pipeline of
-##    every loaded spatial shader for SDFGI's passes, which have no depth
-##    buffer, and refuses those shaders ("depthAttachmentPixelFormat is
-##    not valid and shader writes to depth"), once per formation, with
-##    more errors when the game quits. Hiding or detaching the nodes does
+##    When SDFGI is switched on, Godot 4.6.2 on Metal fails to build a
+##    pipeline for those shaders ("depthAttachmentPixelFormat is not valid
+##    and shader writes to depth": a pass without a depth buffer meets a
+##    shader that writes depth), twice per formation, with more errors
+##    when the game quits. Hiding or detaching the nodes does
 ##    not help (measured); only freeing their shaders does. SDFGI could
 ##    not see the formations anyway: it voxelizes meshes, and a formation's
 ##    mesh is its bounding box.

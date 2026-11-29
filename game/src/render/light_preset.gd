@@ -93,8 +93,9 @@ func summary() -> String:
 
 ## Q: Why compute cascade ends here instead of reading them from Godot?
 ## A: The engine keeps them internal. These are the distances along the
-##    view direction at which each map ends, the quantities Predict P3
-##    works with: split_k × max_distance, and max_distance for the last.
+##    view direction at which each map ends, the quantities Predict P1
+##    (texel size) and P2 (blur_factor) work with: split_k × max_distance,
+##    and max_distance for the last.
 func cascade_ends() -> PackedFloat32Array:
 	match shadow_mode:
 		DirectionalLight3D.SHADOW_ORTHOGONAL:
@@ -104,9 +105,15 @@ func cascade_ends() -> PackedFloat32Array:
 	return PackedFloat32Array([split_1 * max_distance, split_2 * max_distance, split_3 * max_distance, max_distance])
 
 
-## The side length in texels of one cascade's square in the atlas: the
-## whole atlas for orthogonal, half of it for PSSM 2 and PSSM 4 (the
-## atlas is cut into two halves or four quadrants).
+## The side, in texels, of one cascade's map in the atlas, as the model of
+## README Predict P1 takes it: the whole atlas for orthogonal, a quadrant
+## (atlas / 2 on a side) for PSSM 4.
+##
+## Q: What about PSSM 2, whose two halves are not squares?
+## A: Each half is atlas x atlas / 2 texels. The model needs one side and
+##    takes the shorter, atlas / 2. That is an assumption of the model, not
+##    the engine's layout, which a script cannot read; the measured PSSM 2
+##    edges are narrower than it predicts (README answer P1 e).
 func cascade_texels() -> int:
 	if shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL:
 		return atlas_size
