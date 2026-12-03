@@ -1,6 +1,9 @@
 # WalkingExp
 
-A traversal sandbox for learning game development: procedural terrain and rock built from geometry, a body that walks, crawls, climbs, and balances under analog control, and diegetic audio synthesized in SuperCollider. Goals and constraints: `plan.md`. Sequence of work: `ROADMAP.md`.
+O Robot God, make me a Course of Obstacles, all Fun and Games, to walk, to crawl, to listen and see — 
+Speak in your infernal Tongue if you must, and fell Trees in Forests invisible,
+for learn I must so that I may yield something someone somewhere will play,
+the Game of Geometry, differential yet chunk'd, which is to say, Music by yet another Name.
 
 ## Directory map
 
