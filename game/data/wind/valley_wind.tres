@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WindField" format=3]
+
+[ext_resource type="Script" path="res://src/wind/wind_field.gd" id="1_field"]
+
+[resource]
+script = ExtResource("1_field")
+velocity = Vector2(2, 0.2)
+design_weight = 1.0
+gust_amount = 0.2
+wavelength_min = 4.0
+wavelength_max = 48.0
+spread_degrees = 35.0
+drift = 0.15
+seed = 27

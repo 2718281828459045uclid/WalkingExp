@@ -20,7 +20,7 @@ SuperCollider runs as a separate process. Godot sends OSC messages over UDP to s
  └──────────────────────────────┘          └──────────────────────────────┘
 ```
 
-Message classes (addresses are provisional; Lesson 04 fixed `/player/state x y z speed ground` and `/player/ground name`, decision 0005):
+Message classes (addresses are provisional; Lesson 04 fixed `/player/state x y z speed ground` and `/player/ground name`, decision 0005; Lesson 27 fixed `/env/wind speed gust foliage edge` (speed the mean |U|; the direction in `/wind az`), decision 0027; Lesson 28 fixed `/music/controls intensity density tension register mode traversal` and `/music/traversal name` toward sclang, and on the return channel `/music/beat bar beat beats_per_bar tempo lead` with `/music/bar bar chord mode` in time-tagged bundles, decision 0028; Lesson 29 fixed `/env/zone id weight name` (one bundle with every zone, 10 per second) and `/mix/voice sample` toward sclang, and `/mix/ready zones samples` once per second on the return channel, decision 0029; Lesson 33 fixed `/mix/level name level` (master, voice or music, an offset in dB; on change and again on each `/mix/ready`) and `/game/pause paused` (1 when the pause menu opens, 0 when it closes) toward sclang, decision 0033):
 
 | Class | Rate | Example address and arguments |
 |---|---|---|
@@ -42,4 +42,4 @@ Mitigation: OSC bundles with timetags. Godot stamps each event with its simulati
 - Sound design happens in SuperCollider with live coding. Changes require no game restart.
 - During development the game depends on a running SuperCollider instance. The OSC sender must tolerate its absence without errors.
 - Distribution: bundling scsynth with a game brings GPL obligations. Outside the scope of a learning project; recorded here for later reference.
-- Ableton Live produces samples, impulse responses, and stems. Exported files go to `game/assets/audio/` (decision 0004).
+- Ableton Live produces samples, impulse responses, and stems. Exported files go to `game/assets/audio/` (decision 0004). Lesson 29's impulse responses and voice sample are rendered offline by scsynth (`tools/mix_assets.sh`) into `game/assets/audio/ir/` and `game/assets/audio/samples/`; recordings from Live replace them there (decision 0029).

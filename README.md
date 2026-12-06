@@ -1,9 +1,11 @@
-# WalkingExp
+# This is whence?
 
 O Robot God, make me a Course of Obstacles, all Fun and Games, to walk, to crawl, to listen and see — 
 Speak in your infernal Tongue if you must, and fell Trees in Forests invisible,
 for learn I must so that I may yield something someone somewhere will play,
 the Game of Geometry, differential yet chunk'd, which is to say, Music by yet another Name.
+
+December 5, 2026 — most of a first pass of 33 "lessons" have been barfed by AI on a big man's dime.  One, I, will read and appraise them, then perhaps tuck them away and get to work, for real.
 
 ## Directory map
 
@@ -33,7 +35,7 @@ WalkingExp/
 └── tools/                  check.sh, render_check.sh, Python utilities
 ```
 
-How the parts control each other:
+How the parts interrelate:
 
 - `game/scenes/sandbox.tscn` (Lessons 00–01) contains a `Terrain` node and an instance of `scenes/player.tscn`. Each later lesson has its own scene in `game/scenes/lessons/`, built from the same parts; the newest one is the main scene (`run/main_scene` in `project.godot`).
 - `Terrain` (`src/terrain/terrain.gd`) samples a `HeightField` (`src/terrain/height_field.gd`) whose values are stored in a `.tres` file that the scene assigns: `data/terrain/sandbox_height_field.tres` in `sandbox.tscn`, `data/terrain/steep_height_field.tres` in the Lesson 02 scene. It colors the result with `data/terrain/terrain_material.tres`, which wraps `shaders/terrain.gdshader`.
@@ -44,6 +46,8 @@ How the parts control each other:
 - From Lesson 07 onward, `game/src/sdf/` holds signed distance functions as trees of Resources; boulders are `.tres` files in `game/data/rocks/`, drawn as plane cuts by `SdfSlice` nodes (decision 0008). Lesson 08 meshes them (`SdfMesher`, decision 0009); Lesson 09 adds field normals and curvature per vertex (`CurvatureMesher`, decision 0010). Lesson 10 draws them without a mesh by sphere tracing in a fragment shader whose `sdf_map()` is generated from the same `.tres` tree (`RaymarchVolume`, `SdfGlsl`, decision 0011).
 - From Lesson 11 onward, `game/src/body/` holds the procedural body: a `Skeleton3D` built in code from `BodyProportions` (`game/data/body/`), drawn with capsules on `BoneAttachment3D` nodes, posed by a placeholder `WalkCycle` and following the Lesson 00 capsule (`BodyPlayer`, decision 0002 stage 2).
 - Lesson 12: `FootRig` (a `BodyRig` subclass in `scenes/grounded_player.tscn`) places the feet with one ray per swinging foot and bends the legs with a hand-written two-bone IK solver (`TwoBoneIk`), or with Godot's `TwoBoneIK3D` for comparison; the pelvis height follows from the feet. Each plant emits `foot_planted`, and `PlantFootstepReporter` (a `FootstepReporter` subclass) sends `/foot/step` from it (decision 0002 stage 3, decision 0012).
+
+- Lesson 33, the last lesson: `scenes/lessons/33_minimal_ui.tscn` is the integrated world of the course (every lesson's nodes, built by addition from the Lesson 32 scene) with one `Theme` (`data/ui/walkingexp_theme.tres`, written by `tools/ui_theme.sh`), a pause menu, and a settings screen for the analog response curves, the look and the audio levels, saved in `user://settings.cfg` (decision 0033).
 
 ## Running
 
@@ -73,6 +77,7 @@ tools/render_check.sh
 | Cycle terrain view (lit / normals / slope) | Tab | Select / Back |
 | Cycle normal method | N | Y (north button) |
 | Release mouse | Esc (click to recapture) | — |
+| Pause menu (Lesson 33 scene, where Esc and Back no longer release the mouse or cycle the terrain view) | Esc | Back / Select; in the menu B goes back |
 | Cycle physics tick rate 30 / 60 / 144 Hz (Lesson 02 scene) | T | D-pad up |
 | Switch blend rule exponential / linear (Lesson 02 scene) | B | D-pad down |
 | Cycle paint view (Lesson 03 scene and scenes built on it) | V | D-pad left |
@@ -80,6 +85,4 @@ tools/render_check.sh
 | Cycle tonemapper (Lesson 03 scene and scenes built on it) | M | Left shoulder |
 | Toggle fog (Lesson 03 scene and scenes built on it) | F | Right shoulder |
 
-## Where to start
 
-`curriculum/00-environment/README.md`.

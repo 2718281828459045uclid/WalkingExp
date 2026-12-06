@@ -69,7 +69,7 @@ static func stretch(phase_value: float, period: float, largest_gradient: float) 
 
 
 ## The longest period for which no copy stretches by more than the
-## fraction `limit` where u changes by `largest_gradient` (1/s) per meter:
-## (T/2) · |∇u| ≤ limit.
+## fraction `limit` where u changes by `largest_gradient` m/s per meter
+## (a gradient in 1/s): (T/2) · ‖∇u‖ ≤ limit.
 static func longest_period(limit: float, largest_gradient: float) -> float:
 	return 2.0 * limit / maxf(largest_gradient, 1e-9)

@@ -60,7 +60,7 @@ Reading:
 
 Full entries: `docs/references.md`.
 
-No earlier exercise is solved here. Lesson 24 E5 (fill the pits) stays open: this scene avoids the pits with a different terrain, and the pits of Lesson 01's terrain outside the valley still hold their water. Lesson 01 E2 (a Gaussian ridge along a straight line, with its gradient) stays open: the valley measures its offset along z from a curved axis and blends toward a floor profile; the perpendicular distance to a line and its gradient are not written anywhere. Lesson 24 E2 (travel time along a path) stays open: the channel's speed is never integrated along the path. Lesson 06 E5 (a moving source on a flight path, with per-emitter send rates) stays open: the water emitter moves, but its rate is Lesson 06's for all emitters. Lesson 08 E6 (one mesh per stone) stays open: the three stones are one union in one mesher. Only `test_24_flow_scene.gd` changed among earlier files: it hands its `run/main_scene` check to `test_25_water_scene.gd`, and the Lesson 24 README says so.
+No earlier exercise is solved here. Lesson 24 E5 (fill the pits) stays open: this scene avoids the pits with a different terrain, and the pits of Lesson 01's terrain outside the valley still hold their water. Lesson 01 E2 (a Gaussian ridge along a straight line, with its gradient) stays open: the valley measures its offset along z from a curved axis and blends toward a floor profile; the perpendicular distance to a line and its gradient are not written anywhere. Lesson 24 E2 (travel time along a path) stays open: the channel's speed is never integrated along the path. Lesson 06 E5 (a moving source on a flight path, with per-emitter send rates) stays open: the water emitter moves, but its rate is Lesson 06's for all emitters. Lesson 08 E6 (one mesh per stone) stays open: the three stones are one union in one mesher. Among earlier scripts and tests only `test_24_flow_scene.gd` changed: it hands its `run/main_scene` check to `test_25_water_scene.gd`, and the Lesson 24 README says so. Earlier texts changed where this lesson made them stale: decision 0024 and Lesson 24's known limits in `docs/architecture.md` note that Page Up and Page Down are now taken; Lesson 20's section 3.3 no longer calls the scrolling water normals RNM's problem (P4(c)); the header of `tools/godot/capture.gd` names `StreamSurface`.
 
 Earlier questions that point here: Lesson 05 R5 (how `/foot/step` grows when water appears), Lesson 19 R3 (what a water shader needs from the sky), Lesson 20 R2 (which blend fits two scrolled normal maps; this lesson blends slopes, P4(c)), Lesson 23 R4 (which scalar makes water run along a rock) and Lesson 24 R1 (which channels of the flow map scrolling normals and foam need; where ponds go). Reread them before section 3.
 
@@ -85,7 +85,7 @@ Notation: h(x, z) the height of the bed; b the base terrain of Lesson 01; u a ve
 
 ### 3.1 The valley: `valley_height_field.gd`
 
-Read the header: the axis, the offset d, the weight w and the blend. The two Q/A answer P1(a)–(c) in words. `height()` calls `super(p)` (Lesson 01's `height()`) and returns it unchanged outside the band; `gradient()` is the product rule of its Q/A, with w'(d) = −6 d (1 − d²)² and ∇d = (−c'(x), 1) / r. Compare each line with your own derivative, then read how `test_25_water_math.gd` checks it with central differences of 1 cm (section 3.9; Lesson 01 E1 asks why the step matters). `axis_z()`, `floor_at()` and `floor_slope_at()` are the curves c and f and the slope f'. With `valley_half_width` 0 the class is the base `HeightField` exactly (tested).
+Read the header: the axis, the offset d, the weight w and the blend. The two Q/A answer P1(a)–(c) in words. `height()` calls `super(p)` (Lesson 01's `height()`) and returns it unchanged outside the band; `gradient()` is the product rule of its Q/A, with w'(d) = −6 d (1 − d²)² and ∇d = (−c'(x), 1) / r. Compare each line with your own derivative, then read how `test_25_water_math.gd` checks it with central differences of 1 cm (section 3.9; Lesson 01 E1 asks why the step matters). `axis_z()`, `floor_at()` and `floor_slope_at()` are the curves c and f and the slope f'. With `valley_half_width` 0 the class is identical to the base `HeightField` (tested).
 
 The values are in `data/terrain/valley_height_field.tres`: Lesson 01's five values and r = 12 m, z0 = −42 m, A = 5 m, a meander wavelength of 64 m, f0 = −0.9 m, s = 0.05, a = 0.05 m over 16 m. Only the Lesson 25 scene's Terrain uses this file.
 
@@ -108,7 +108,7 @@ Read the header's six steps, then `_build()` step by step:
 5. The surface slope by central differences of the level, and `manning_speed()`.
 6. `bank_distance()`: steps of 0.1 m outward until the bed reaches the level, then 12 bisections.
 
-`nearest()` finds the closest point of the centerline through buckets of 4 m (read the Q/A for a point far from the stream). `value_at()`, `velocity_at()` and `wet_half_width()` read the per-sample arrays at a `Nearest`.
+`nearest()` finds the closest point of the centerline; it is meant to search only the samples in the 3 × 3 buckets of 4 m around the query (read the Q/A for a point far from the stream). In Godot 4.6.2 the buckets stay empty: `_build()` appends through a cast, `(_buckets[key] as PackedInt32Array).append(i)`, and the cast copies the packed array, so the append changes the copy (found and measured in Lesson 26; see the Q/A of `SpaceColonization._hash_add()`). Every query therefore takes the far-point branch and searches all segments: the result is exact, and the cost grows with the number of samples. The code is left as it was measured, so that the timings of this lesson and of Lesson 26 hold. `value_at()`, `velocity_at()` and `wet_half_width()` read the per-sample arrays at a `Nearest`.
 
 ### 3.5 Carrying foam: `advection.gd`, `foam_field.gd`
 
@@ -146,22 +146,22 @@ In `25_water.scd`, block 1 checks that Lesson 06's `~spatialize` exists, then de
 
 `test_25_water_math.gd` checks: uniform flow exact at C = 0.8 and 4.6; the rotation's first and second order; a spike moved one cell at C = 1; the blur of a blob against L Δx (1 − C); no new maxima; substeps; the phase weights (sum, zero at each reset, the hidden jump); the contrast; the period bound; the valley's gradient, the base terrain outside the band, the floor on the axis and falling; the channel's resampling, smoothing, Manning, depth, level, `nearest()` and its sides; divergence and u · ∇|u| of linear fields; decay; the channel image's bytes; the `/env/water` bytes.
 
-`test_25_water_scene.gd` runs the scene: the wiring, the two worker tasks, the path to the west edge, the mesh along the path (every row's centerline point within 1.5 m of the streamline, rows flat at the level, every triangle facing up), the material's textures and uniforms, the keys, the foam's uploads, the emitter on the nearest water, the rate of `/env/water`, the HUD, the input map with the bindings of Lessons 15–24, `run/main_scene`, and the Lesson 24 scene's untouched terrain.
+`test_25_water_scene.gd` runs the scene: the wiring, the two worker tasks, the path to the west edge, the mesh along the path (every row's centerline point within 1.5 m of the streamline, rows flat at the level, every triangle facing up), the material's textures and uniforms, the keys, the foam's uploads (on the worker thread, and on the main thread with `threaded` off), the emitter on the nearest water, the rate of `/env/water`, the HUD, the input map with the bindings of Lessons 15–24, and the Lesson 24 scene's untouched terrain. (It checked `run/main_scene` until Lesson 26 moved that check to `test_26_plants_scene.gd`.)
 
-`tools/flowing_water.sh [valley|advection|phases|channel|foam|tweaks|all]` rebuilds the scene's computation without the scene and prints the numbers of sections 4 and 8 (about 45 s for all). `tools/water_nrt.sh [out.wav]` renders the sound offline.
+`tools/flowing_water.sh [valley|advection|phases|channel|foam|tweaks|all]` rebuilds the scene's computation without the scene and prints the numbers of sections 4 and 8 (about 45 s for all). `tools/water_nrt.sh [out.wav] [seed]` renders the sound offline; the seed fixes the random bubbles, so a second render gives the same samples.
 
 ## 4. Run and observe
 
 Open `scenes/lessons/25_flowing_water.tscn` and press F6. The player stands on the south bank; the camera looks west, upstream of the three stones, toward the low sun (17:30, the day cycle stopped, as in Lesson 20).
 
 - **O1. The start.** Watch `WaterLabel` and `StreamLabel`. How long until the stream appears, and what comes before it? Read Lesson 24's lines: how many minima, sinks and boundary exits now, against Lesson 24's scene (80 minima; 944 seeds in 79 sinks, 80 off the map)? Which water path is 145 m long, and how did it end? Run `tools/flowing_water.sh valley` and compare the margins and curvatures with P1(b).
-- **O2. The reset.** Press **Page Down** once (one phase). Watch one spot of water for ten seconds. What happens once per period, and how long is the period? Press **Page Up** twice (phases) and three more times back to lit while in this technique: which weight stays at 1?
+- **O2. The reset.** Press **Page Down** once (one phase). Watch one spot of water for ten seconds. What happens once per period, and how long is the period? Press **Page Up** twice (phases): which weight stays at 1 in this technique? Then press it four more times, back to lit.
 - **O3. Sheet flow.** Press **Page Down** twice more (sheet flow) and **Page Up** once (flow). Compare the colors with the channel flow (Page Down once more, back to the first technique). Then the stretch view (Page Up twice) under both techniques. Where do the checkers tear, and within how many periods? Compare with P2(a) and P3.
 - **O4. Phases and stretch.** In the first technique, watch the phases view and the stretch view. Do the squares stay square? Run `tools/flowing_water.sh phases`: the largest ‖∇u‖ of the channel flow and of the sheet flow, where the largest lies, the periods they allow (P3(b)), and the RMS slope of a blend (P4).
 - **O5. Foam.** Press **Page Up** to the foam view. Where are the sources (red), where the stones (blue rings), where the trails (white)? How long are the trails behind the stones? Run `tools/flowing_water.sh foam`: the percentiles of div u and u · ∇|u|, the share of nodes with a source, the foam after 1, 5, 10, 20 s, the profile behind the middle stone. Compare with P8.
 - **O6. Advection, measured.** Run `tools/flowing_water.sh advection`. Read the uniform-flow lines: why is the error largest for the smallest step? Read the rotation lines: the error within 5 m of the center against P5(b)–(c), and the error over the whole grid. Read the blob lines against P7.
 - **O7. Rate and cost.** On the HUD, read the foam step's time and the rate. In the foam lines of the tool, compare the profiles behind the stone and the totals at 5, 15 and 60 Hz, with both backtraces. Does the in-game foam depend on the backtrace?
-- **O8. Sound.** Boot the server yourself, run `06_spatial_audio.scd` blocks 1 and 2, then `25_water.scd` blocks 1 and 2, and walk along the stream (upstream: shallow and slow; downstream: deeper). Read the audio line of the HUD. Then run `tools/water_nrt.sh`: how do level, bubbles per second and zero crossings change with speed, flow and foam, and with distance? Compare with P11(d) and P12(b).
+- **O8. Sound.** Boot the server yourself, run `06_spatial_audio.scd` blocks 1 and 2, then `25_water.scd` blocks 1 and 2, and walk along the stream (upstream: shallow and slow; downstream: deeper). Read the audio line of the HUD. Then run `tools/water_nrt.sh`: how do level, bubbles per second and zero crossings change with speed, flow and foam, and with distance? Run it again with another seed (`tools/water_nrt.sh out.wav 3`): which numbers move, and by how much? Compare with P11(d) and P12(b).
 - **O9. Depth and edges.** Press **Page Up** to the depth view and walk to the water's edge. Where are the contours closest together? Back in the lit view, look straight down at the edge and then along the stream at a low angle: where does the bed show, where the sky?
 
 ## 5. Tweak
@@ -172,7 +172,7 @@ Restore each change after the observation. `Stream` and `SurfaceFlow` compute on
 - **T2. No contrast correction.** Turn **Preserve Contrast** off. Watch the lit view at a low angle toward the sun. What pulses, and at which frequency?
 - **T3. A gentler floor.** In `data/terrain/valley_height_field.tres` set **Floor Slope** to 0.04 (only the Lesson 25 scene uses this file). Where does the first spring's water go now? Is there a stream? Compare with P1(d).
 - **T4. Foam rate.** On `Stream`, set **Foam Step Hz** to 60, then to 5. What happens to the step time on the HUD and to the foam behind the stones? Set **Max Courant** to 0.1 at 5 Hz: how many substeps?
-- **T5. Winding.** In `build_mesh()`, change the indices to `[a, b, a + 1, b, b + 1, a + 1]`. Predict, then run, then fly below the water (the editor's free camera, or walk into the valley and look up from under the surface is not possible: use the editor).
+- **T5. Winding.** In `build_mesh()`, change the indices to `[a, b, a + 1, b, b + 1, a + 1]`. Predict, then run. Then look at the surface from below with the editor's free camera; the player cannot go under the water.
 - **T6. Smoother bed, faster water.** On `Stream`, set **Manning N** to 0.035. Read the speed range on the HUD and watch the ripples.
 - **T7. Absorption.** Set **Absorption** in the material to 0, then 10. What does each look like straight down and along the stream?
 - **T8. Backtrace.** On `Stream`, set **Backtrace** to Euler. Can you see a difference? Why (P6)?
@@ -237,7 +237,7 @@ Restore each change after the observation. `Stream` and `SurfaceFlow` compute on
 
 (b) Divide by √(w0² + w1²). Measured on the ripple map with the shader's shift (0.37, 0.61) tile: one copy 0.1229; at w0 = 0.75: 0.0962 without and 0.1217 with the division; at w0 = 0.5: 0.0855 without (0.696 of one copy; the two copies are not quite independent) and 0.1209 with it.
 
-(c) The slope of a blended height is the blend of the slopes (differentiation is linear). The mean of two unit normals is shorter than 1 and points between them in a way that depends on both tilts; renormalized, it is not the normal of any blended height.
+(c) The slope of a blended height is the blend of the slopes (differentiation is linear). The mean of two unit normals is shorter than 1 and points between them in a way that depends on both tilts; renormalized, it is not the normal of any blended height. Lesson 20 R2 asked which blend of its section 3.3 fits. None of them: UDN, whiteout and RNM lay a detail on a base, both at full strength (RNM rotates the detail into the frame of the base normal). The two phases are one pattern at two weights that sum to 1, neither the base of the other; their blend is a weighted mean, and the weighted mean of the slopes is the slope of the weighted mean of the heights. A second pattern laid on top of the flow's ripples, such as wind ripples (R2 of this lesson), would be a detail on a base, and there Lesson 20's blends apply.
 </details>
 
 <details><summary>P5</summary>
@@ -267,25 +267,25 @@ C = |u| / (15 · 0.5): 0.07 at 0.52 m/s, 0.29 at 2.17 m/s. One substep suffices 
 
 <details><summary>P8</summary>
 
-(a) S (1 − F) / t_r = F / t_d gives F = S t_d / (S t_d + t_r) = 2.5 / 3.5 = 0.71.
+(a) S (1 − F) / t_r = F / t_d gives F = S t_d / (S t_d + t_r) = 2.5 / 3.5 = 0.71. `FoamField.step()` takes steps of h: first the decay, F ← k F with k = e^(−h/t_d), then the growth, F ← F + S (1 − F) h / t_r. Its steady value is F = (S h/t_r) / (1 − k + k S h/t_r): for S = 1, 0.765 at 5 Hz, 0.731 at 15 Hz, 0.718 at 60 Hz, approaching 0.714 as h → 0.
 
-(b) F decays as e^(−t / t_d) while it travels U t: the length is U t_d = 3.3 m. Measured behind the middle stone (`foam`): 0.75 at the stone, 0.78 at 1 m, 0.63 at 2 m, 0.56 at 4 m, 0.33 at 6 m, 0.20 at 8 m. The third stone stands 3 m downstream and adds its own foam; from 4 to 8 m the density falls by a factor 2.8, an e-folding length of about 3.9 m. The source region around each stone (the stone plus 0.6 m) keeps adding foam over its length, and the blur of P7 spreads the trail; both lengthen it.
+(b) F decays as e^(−t / t_d) while it travels U t: the length is U t_d = 3.3 m. Measured behind the middle stone (`foam`, at the scene's 15 Hz): 0.55 at the stone, 0.60 at 1 m, 0.48 at 2 m, 0.42 at 4 m, 0.25 at 6 m, 0.15 at 8 m. None reaches the steady value 0.73 of (a): the water carries the foam on while it grows. The third stone stands 3 m downstream and adds its own foam; from 4 to 8 m the density falls by a factor 2.8, an e-folding length of about 3.9 m. The source region around each stone (the stone plus 0.6 m) keeps adding foam over its length, and the blur of P7 spreads the trail; both lengthen it.
 
-(c) With u = U(s) t̂(s): div u = t̂ · ∇U + U div t̂. Near the centerline ∇U is along t̂ with size dU/ds, and the tangents of a bend, extended along the normals, spread like the radii of a circle only at second order in the offset: div u ≈ dU/ds. ∇|u| = ∇U, so u · ∇|u| = U dU/ds. Convergence foam (div u < 0) marks slowing water, acceleration foam (dU/ds > 0) speeding water: the two sources switch on at opposite ends of each riffle. Measured: div u has percentiles −0.183, −0.098, 0.005, 0.100, 0.223 /s (1st, 5th, 50th, 95th, 99th); u · ∇|u| −0.309, 0.005, 0.171, 0.386 m/s² (1st, 50th, 95th, 99th).
+(c) With u = U t̂: div u = t̂ · ∇U + U div t̂. `StreamChannel.velocity_at()` carries t̂ and U unchanged along each normal of the centerline. In a bend of radius R = 1/κ the field t̂ is then tangent to circles about the bend's center, and div t̂ = 0 (in polar coordinates about that center t̂ = θ̂, whose divergence is (1/ρ) ∂(1)/∂θ = 0). At an offset n toward the center, a step ds along the centerline is a step (1 − κ n) ds along the water's path, so t̂ · ∇U = (dU/ds) / (1 − κ n) and div u = (dU/ds) / (1 − κ n): equal to dU/ds on the centerline, with a correction of first order in the offset, κ n (10 % at n = 2 m in a bend of 20 m radius). ∇|u| = ∇U, so u · ∇|u| = U (dU/ds) / (1 − κ n), U dU/ds on the centerline. Convergence foam (div u < 0) marks slowing water, acceleration foam (dU/ds > 0) speeding water: the two sources switch on at opposite ends of each riffle. Measured: div u has percentiles −0.183, −0.098, 0.005, 0.100, 0.223 /s (1st, 5th, 50th, 95th, 99th); u · ∇|u| −0.309, 0.005, 0.171, 0.386 m/s² (1st, 50th, 95th, 99th).
 </details>
 
 <details><summary>P9</summary>
 
 (a) (0.33 / 2.33)² = 0.0201. SPECULAR = √(0.02 / 0.16) = 0.354, the material's `water_specular`.
 
-(b) e^(−2αd / cos θ): 0.259 at 0° and 0.067 at 60° (`tweaks`).
+(b) e^(−2αd / cos θ): 0.259 at 0° and 0.067 at 60° (`tweaks`). This takes the path at the angle in air. The ray bends where it enters the water (Snell: sin θ_w = sin θ / 1.33; θ_w = 40.6° at θ = 60°), so the path in the water is 2d / cos θ_w = 2.63 d, and the transmittance at 60° is 0.169. The shader keeps the air angle (section 3.6, part 6): its water turns opaque toward the horizon sooner than real water, where Fresnel's reflection takes over the pixel (c).
 
 (c) 0.020, 0.051, 0.398, 0.641 at 0°, 60°, 80°, 85°. The alpha decides how much of the pixel is the water's own light. The reflected fraction F belongs to it whatever the depth; without it shallow water at a grazing angle would let the bed through where a real stream mirrors the sky.
 </details>
 
 <details><summary>P10</summary>
 
-(a) 0.02 · 18^0.4 = 0.064 m → clamped to 0.08 m; 0.02 · 2990^0.4 = 0.49 m. Measured: depth from 0.080 to 0.566 m (mean 0.334 m): the averaging and the running minimum of the level lift the outlet's depth above the formula.
+(a) 0.02 · 18^0.4 = 0.064 m → clamped to 0.08 m; 0.02 · 2990^0.4 = 0.49 m. Measured: depth from 0.080 to 0.566 m (mean 0.334 m): the averaging and the running minimum of the level lift the outlet's depth above the formula. Where the smoothed centerline crosses higher ground, the level is raised to keep `min_depth` (section 3.4, step 4): at 3 of 134 samples (`channel`; the HUD's path line).
 
 (b) ½ κ y² = D at y = √(2D/κ): width 2√(2D/κ) ∝ D^0.5 ∝ a^0.2. A river cuts its own bed and widens it as the discharge grows; this valley's shape is fixed by its formula, and the width follows the depth through the fixed curvature. Measured: the wet width divided by 2√(2D/κ) (κ from P1(b)) has a median of 1.01 (10th–90th percentile 0.92–1.09).
 
@@ -296,23 +296,23 @@ C = |u| / (15 · 0.5): 0.07 at 0.52 m/s, 0.29 at 2.17 m/s. One substep suffices 
 
 (a) √(3 · 1.4 · 101 325 / 1000) / 2π = √425.6 / 6.283 = 3.28 m/s. 440 Hz: r = 7.5 mm (6.8 mm with the code's 3.0 m/s).
 
-(b) At speed 0: 3 / 0.006 = 500 Hz to 3 / 0.0008 = 3750 Hz. At 2 m/s the largest radius is 2 mm: 1500 to 3750 Hz. Measured zero crossings of the rendered left channel: about 4000–4200 per second at speed 0, 8960–9220 per second at speed 2 (the rush's noise band also rises with speed).
+(b) At speed 0: 3 / 0.006 = 500 Hz to 3 / 0.0008 = 3750 Hz. At 2 m/s the largest radius is 2 mm: 1500 to 3750 Hz. Measured zero crossings of the rendered left channel: 3940 per second at speed 0 and 9200 at speed 2 (seed 25; 3640–4180 and 8820–9330 over nine seeds; the rush's noise band also rises with speed).
 
 (c) In one time constant 1/β the bubble rings f0 / β = 1 / (π δ) cycles, whatever f0: 8.0 cycles for δ = 0.04.
 
-(d) 15 + 250 = 265 per second. Measured (`tools/water_nrt.sh`, impulses on the third channel, 2.5 s): 11 and 12 per second at speed 0 (expected 15), 278 at speed 1 and flow 1, 508 at speed 2 and flow 1 (expected 515), 529 with foam 1 (expected 565). Dust is a Poisson process; 2.5 s hold a few hundred to a thousand events.
+(d) 15 + 250 = 265 per second. Measured (`tools/water_nrt.sh`, impulses on the third channel over 2.5 s, seed 25): 18 per second at speed 0 (expected 15), 255 at speed 1 and flow 1 (265), 493 at speed 2 and flow 1 (515), 532 with foam 1 (565); over nine seeds 11–18, 255–272, 493–529 and 532–583. Dust is a Poisson process: at 15 per second, 2.5 s hold 37.5 bubbles on average with a standard deviation of √37.5 ≈ 6.1, ±2.4 per second; at 515 per second, ±14 per second.
 </details>
 
 <details><summary>P12</summary>
 
 (a) "/env/water" is 10 characters + a null = 11, padded to 12; ",ffff" + null = 6, padded to 8; four floats 16: 36 bytes (tested). 360 bytes per second, plus the UDP and IP headers.
 
-(b) 20 log₁₀(8 / 2) = 12.0 dB. Measured RMS of `\stream` at 2, 8, 32 m: −31.8, −43.6, −55.8 dB (11.8 and 12.2 dB per factor 4; the air low-pass removes a little more with distance, while the random bubbles differ between the renders).
+(b) 20 log₁₀(8 / 2) = 12.0 dB. Measured RMS of `\stream` at 2, 8, 32 m: −31.9, −44.0, −56.1 dB (seed 25), 12.1 dB per factor 4 at both steps. The three renders start from the same seed and hold the same bubbles; the 0.1 dB beyond the gain's 12.0 dB is Lesson 06's air low-pass, whose cutoff falls from 18.5 kHz at 2 m to 8.8 kHz at 32 m.
 </details>
 
 <details><summary>O1</summary>
 
-Headless: the meshes of the earlier lessons and the stones take the first 6.3 s (the stones 1.3 s on the CPU; windowed runs build pass 1 on the GPU), `SurfaceFlow` computes for 1.4 s and is ready at 7.7 s, and the stream's task takes about 1.3 s more: the stream appears 9.0 s after the start. The longest frame meanwhile is 27 ms headless.
+Headless: the first frame blocks the main thread for about 5.7 s while the meshes of the earlier lessons and the stones are built; the game is frozen until it ends, 6.3 s after the start. The Lesson 24 scene's first frame takes 4.1 s; the stones' mesh (1.3 s on the CPU) is most of the difference. Windowed runs build the stones' pass 1 on the GPU, and the first frame takes about 4.9 s. From then on the frames run while `SurfaceFlow` computes on its worker thread for 1.4 s (ready at 7.7 s) and the stream's task takes about 1.3 s more: the stream appears 9.0 s after the start (8.3 s windowed). After the first two frames the longest frame is 27 ms headless (30 ms windowed), the one in which `SurfaceFlow` hands over its results.
 
 Lesson 24's lines: 69 minima, 78 maxima, 144 saddles; 779 of 1024 seeds in 68 sinks, 245 off the map (most of the valley's seeds leave at the west edge); the first water path is 145 m long and ends at the boundary. The gradient line reads mean 0.0328 and largest 0.1045 against Lesson 01's analytic gradient: the valley's banks curve more than the ripples, and the mesh's first-order error grows with the curvature (Lesson 24 P3(a)). `valley`: margin 1.024–4.556 m, curvature 0.043–0.190 /m.
 </details>
@@ -334,7 +334,7 @@ The squares shear a little and stay readable: the largest stretch is 0.20 and 99
 
 <details><summary>O5</summary>
 
-In the start view the sources sit around the stones (blue rings, 0.6 m), with white trails downstream. The convergence and acceleration sources lie farther downstream, out of view: of the 357 nodes over a threshold, 282 lie between x = −68 and −40 m (the last 25 m of the stream, where the level steepens toward the west edge), 1 near x = −30, 72 between x = −24 and −8 m, and 2 between x = 8 and 16 m. Measured (`foam`): 168 nodes over the convergence threshold, 189 over the acceleration threshold, 90 within 0.6 m of a stone; 447 of 3731 wet nodes (12.0 %) have S > 0. Foam 41.7, 76.1, 78.6, 78.9 m² after 1, 5, 10, 20 s at 15 Hz: steady after about 5 s (two decay times); 5.8 % of the wet nodes above 0.5. Trail behind the middle stone: P8(b).
+In the start view the sources sit around the stones (blue rings, 0.6 m), with white trails downstream. The convergence and acceleration sources lie farther downstream, out of view: of the 357 nodes over a threshold, 282 lie between x = −68 and −40 m (the last 25 m of the stream, where the level steepens toward the west edge), 1 near x = −30, 72 between x = −24 and −8 m, and 2 between x = 8 and 16 m. Measured (`foam`): 168 nodes over the convergence threshold, 189 over the acceleration threshold, 90 within 0.6 m of a stone; 447 of 3731 wet nodes (12.0 %) have S > 0. Foam 25.0, 50.8, 52.8, 53.0 m² after 1, 5, 10, 20 s at 15 Hz (the scene's HUD: 53 m²): steady after about 5 s (two decay times); 2.2 % of the wet nodes above 0.5. Trail behind the middle stone: P8(b).
 </details>
 
 <details><summary>O6</summary>
@@ -344,26 +344,26 @@ Uniform flow: P5(a), rounding. Rotation: P5(b)–(c); the 10 m error over the gr
 
 <details><summary>O7</summary>
 
-The HUD shows 5.2–5.8 ms per step at 15 Hz on a worker thread, one substep. Tool (`foam`), behind the middle stone at 0, 2, 4, 6, 8 m: 0.82, 0.66, 0.58, 0.35, 0.20 at 5 Hz (C = 0.6 at 1.5 m/s); 0.75, 0.63, 0.56, 0.33, 0.20 at 15 Hz (0.2); 0.72, 0.61, 0.55, 0.33, 0.20 at 60 Hz (0.05). Totals after 20 s: 85.4, 78.8, 76.4 m² with Euler and 85.7, 78.9, 76.4 m² with the midpoint rule. The rate changes the foam by about 10 %; the backtrace by less than 0.5 %, because the flow turns little within a step (C ≤ 0.3, bends of 20 m radius).
+The HUD shows 5.5 to 8 ms per step at 15 Hz on a worker thread (median 7.6 ms over 20 s, headless and windowed), one substep. The tool's `foam` line runs the steps back to back and measures 5.2 ms; T4 shows how the step time in the scene changes with the rate. Tool (`foam`), behind the middle stone at 0, 2, 4, 6, 8 m: 0.60, 0.51, 0.44, 0.26, 0.16 at 5 Hz (C = 0.6 at 1.5 m/s); 0.55, 0.48, 0.42, 0.25, 0.15 at 15 Hz (0.2); 0.53, 0.47, 0.41, 0.25, 0.15 at 60 Hz (0.05). Totals after 20 s: 57.0, 52.9, 51.5 m² with Euler and 57.2, 53.0, 51.5 m² with the midpoint rule. The rate changes the total by up to 11 % (5 Hz against 60 Hz); part of it is the split of decay and growth, whose steady value rises with the step (P8(a)). The backtrace changes it by less than 0.4 %, because the flow turns little within a step (C ≤ 0.9 even at 5 Hz, bends of about 20 m radius).
 </details>
 
 <details><summary>O8</summary>
 
-`tools/water_nrt.sh` (probe at 2 m ahead, measured from 2.5 s of each 5 s case):
+`tools/water_nrt.sh` (probe at 2 m ahead, measured from 2.5 s of each 5 s case; seed 25, and the range over nine seeds, 25 and 1–8):
 
-| speed (m/s) | flow | foam | peak (dB) | RMS (dB) | bubbles/s | crossings/s |
-|---|---|---|---|---|---|---|
-| 0 | 0.2 | 0 | −28.8 | −46.7 | 11 | 4220 |
-| 0 | 1.0 | 0 | −26.5 | −43.6 | 12 | 3980 |
-| 0.5 | 0.2 | 0 | −23.4 | −40.1 | 37 | 5720 |
-| 0.5 | 1.0 | 0 | −19.4 | −33.3 | 145 | 4390 |
-| 1 | 0.2 | 0 | −22.8 | −37.8 | 61 | 6910 |
-| 1 | 1.0 | 0 | −19.4 | −30.7 | 278 | 5730 |
-| 2 | 0.2 | 0 | −19.4 | −35.1 | 114 | 8960 |
-| 2 | 1.0 | 0 | −16.1 | −27.1 | 508 | 9220 |
-| 1 | 1.0 | 1 | −17.3 | −28.5 | 529 | 4680 |
+| speed (m/s) | flow | foam | peak (dB) | RMS (dB) | RMS, nine seeds | bubbles/s | nine seeds | expected | crossings/s |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 0.2 | 0 | −24.7 | −42.8 | −44.3 to −40.6 | 18 | 11–18 | 15 | 3940 |
+| 0 | 1.0 | 0 | −24.7 | −42.8 | −44.3 to −40.6 | 18 | 11–18 | 15 | 3940 |
+| 0.5 | 0.2 | 0 | −22.0 | −39.1 | −39.8 to −37.8 | 37 | 37–43 | 40 | 5680 |
+| 0.5 | 1.0 | 0 | −19.8 | −34.0 | −34.0 to −32.9 | 127 | 127–153 | 140 | 4620 |
+| 1 | 0.2 | 0 | −23.8 | −37.2 | −37.6 to −36.9 | 64 | 62–71 | 65 | 6480 |
+| 1 | 1.0 | 0 | −18.0 | −31.4 | −31.4 to −30.5 | 255 | 255–272 | 265 | 6120 |
+| 2 | 0.2 | 0 | −19.1 | −35.4 | −35.4 to −34.9 | 106 | 106–127 | 115 | 9200 |
+| 2 | 1.0 | 0 | −17.6 | −27.3 | −27.3 to −27.0 | 493 | 493–529 | 515 | 9200 |
+| 1 | 1.0 | 1 | −17.9 | −28.6 | −28.6 to −28.1 | 532 | 532–583 | 565 | 4850 |
 
-The level rises by about 16 dB RMS from still, thin water to fast, full water, and the density by a factor of 40; no case clips or holds NaN. `\stream` itself at 2, 8, 32 m: RMS −31.8, −43.6, −55.8 dB (P12(b)). In the game the HUD's audio line at the start reads about 1.07 m/s, flow 0.82, distance 6.6 m.
+At speed 0 the two rows are equal: flow enters the bubble rate and the rush's level only in a product with the speed, and with one seed the two renders draw the same bubbles. The RMS rises by 15.5 dB from still water to fast, full water (speed 2, flow 1; 13.4 to 17.3 dB over the nine seeds), and the density by a factor of 27 (expected 515 / 15 = 34). The sparse cases vary most between seeds: at 15 bubbles per second a few bubbles more or less move the RMS by up to 3.7 dB. No case clips or holds NaN. `\stream` itself at 2, 8, 32 m: RMS −31.9, −44.0, −56.1 dB (P12(b)). In the game the HUD's audio line at the start reads about 1.07 m/s, flow 0.82, distance 6.6 m.
 </details>
 
 <details><summary>O9</summary>
@@ -373,7 +373,7 @@ The contours crowd at the edges, where the bed rises fastest across the stream, 
 
 <details><summary>T1</summary>
 
-At 0.3 s the weights cross-fade 6.7 times per second: the surface shimmers, and slow water moves its ripples only a few centimeters before they fade (P3(d)); the stretch is at most 0.05. At 4.8 s the stretch reaches 0.78 (weighted 0.20): the checkers and the ripples visibly smear in the faster reaches before each fade. 4.8 also divides 3600.
+At 0.3 s the weights cross-fade 6.7 times per second: the surface shimmers, and slow water moves its ripples only a few centimeters before they fade (P3(d)); the stretch is at most 0.05. At 4.8 s the stretch reaches 0.78 (weighted 0.20): the checkers and the ripples smear in the faster reaches before each fade. 4.8 also divides 3600.
 </details>
 
 <details><summary>T2</summary>
@@ -388,7 +388,7 @@ The first spring's water stops in a sink after 24.0 m, at (40, −46); the margi
 
 <details><summary>T4</summary>
 
-At 60 Hz the HUD's step time stays near 5 ms (the cost does not depend on dt), but four times as many steps run per second: the worker thread is busy for about 0.3 s of every second, and the foam is weaker near the stones (0.72 against 0.75 at the middle stone) (O7). At 5 Hz the foam texture changes five times per second, each time by about 0.27 m near the middle stone (1.33 m/s · 0.2 s, half a texel); the shader's ripples still move every frame. With Max Courant 0.1 at 5 Hz, `substeps()` returns ⌈2.5 / 5 / 0.5 / 0.1⌉ = 10.
+At 60 Hz the HUD's step time falls to about 5.7 ms; at 5 Hz it rises to about 16 ms (medians over 20 s, headless; 7.6 ms at 15 Hz). The arithmetic of a step does not depend on dt, and the tool, which runs the steps back to back, measures 5.2 ms; why a worker that waits between steps takes longer for each was not isolated (the processor's clock and caches are candidates). At 60 Hz the worker thread is busy for about 0.3 s of every second, and the foam is weaker near the stones (0.53 against 0.55 at the middle stone; O7). At 5 Hz the foam texture changes five times per second, each time by about 0.27 m near the middle stone (1.33 m/s · 0.2 s, half a texel); the shader's ripples still move every frame. With Max Courant 0.1 at 5 Hz, `substeps()` returns ⌈2.5 / 5 / 0.5 / 0.1⌉ = 10.
 </details>
 
 <details><summary>T5</summary>
@@ -398,7 +398,7 @@ The triangles turn counterclockwise seen from above: the surface faces down and 
 
 <details><summary>T6</summary>
 
-Speeds 1.03–2.50 m/s, 89 of 134 samples clamped at 2.5 m/s (`channel`): the whole stream runs at the cap, and the ripples move about 1.6 times faster; the largest carried distance |u| T / 2 reaches 1.5 m, three quarters of a tile.
+Speeds 1.03–2.50 m/s, 89 of 134 samples clamped at 2.5 m/s (`channel`): two thirds of the stream runs at the cap, the mean rises from 1.40 to 2.28 m/s, and the ripples move about 1.6 times faster; the largest carried distance |u| T / 2 reaches 1.5 m, three quarters of a tile.
 </details>
 
 <details><summary>T7</summary>
@@ -408,5 +408,5 @@ At 0 the water lets the bed through everywhere and only the reflection remains: 
 
 <details><summary>T8</summary>
 
-No visible difference: the foam totals differ by 0.3 m² of 79 (O7). With C ≤ 0.3 and bends of about 20 m radius the departure points of both rules lie within a few millimeters of each other; the midpoint rule pays off when the flow turns within a step (P5(c)).
+No visible difference: at 15 Hz the foam totals differ by 0.1 m² of 53 (52.9 and 53.0 m², O7). With C ≤ 0.3 and bends of about 20 m radius the departure points of both rules lie within a few millimeters of each other; the midpoint rule pays off when the flow turns within a step (P5(c)).
 </details>

@@ -1,0 +1,12 @@
+{
+  "sample_rate": 48000,
+  "format": "WAV, 32-bit float, 2 channels, unit mean energy per channel",
+  "voice_gain_db": -11.1,
+  "voice_send_db": -12,
+  "zones": [
+    {"id": 0, "name": "open_field", "file": "ir_open_field.wav", "rt60": 0.8, "wet_db": -16, "early_db": -3, "predelay": 0.012},
+    {"id": 1, "name": "crawl_gap", "file": "ir_crawl_gap.wav", "rt60": 0.7, "wet_db": -8, "early_db": 0, "predelay": 0.006},
+    {"id": 2, "name": "hollow", "file": "ir_hollow.wav", "rt60": 1.8, "wet_db": -12, "early_db": -8, "predelay": 0.03},
+    {"id": 3, "name": "climbing_face", "file": "ir_climbing_face.wav", "rt60": 1.2, "wet_db": -10, "early_db": -2, "predelay": 0.02}
+  ]
+}

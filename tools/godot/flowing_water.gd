@@ -10,7 +10,8 @@ extends SceneTree
 ##              against the Courant number; the inflow edge (O6)
 ##   phases     the two-phase weights, the contrast of a blend of the ripple
 ##              map, the velocity gradients and the longest period (O4)
-##   channel    the stream's channel: depth, level, speed, widths (O2)
+##   channel    the stream's channel: depth, level, speed, widths (P2(c),
+##              P10, T6)
 ##   foam       foam sources, the foam after 20 s, the cost of a step, the
 ##              blur at the scene's rate (O5, O7)
 ##   tweaks     the numbers of the Tweak answers (T1, T3, T4, T8)

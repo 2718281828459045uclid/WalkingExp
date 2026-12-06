@@ -10,6 +10,9 @@
 # visual results and compute shaders need a windowed run
 # (tools/render_check.sh).
 #
+# Last, tools/editor_check.sh opens a copy of the project in the headless
+# editor and checks that the Lesson 31 editor plugin loads without errors.
+#
 # Usage: tools/check.sh [frames]        (default 120 frames per scene)
 
 set -u
@@ -47,6 +50,10 @@ for test in "$ROOT"/game/tests/test_*.gd; do
   rel="res://${test#"$ROOT"/game/}"
   run "test  $rel" -s "$rel"
 done
+
+if ! "$ROOT/tools/editor_check.sh"; then
+  failures=$((failures + 1))
+fi
 
 echo "---"
 if [ $failures -eq 0 ]; then

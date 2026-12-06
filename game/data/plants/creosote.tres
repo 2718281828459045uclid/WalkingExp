@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="LSystemPlant" format=3]
+
+[ext_resource type="Script" path="res://src/plants/l_system_plant.gd" id="1_i5p2i"]
+
+[resource]
+script = ExtResource("1_i5p2i")
+axiom = "P"
+rules = PackedStringArray("P -> [ &(12) A(0.30, 0.016, 0) ] /(d) [ &(20) A(0.32, 0.016, 0) ] /(d) [ &(27) A(0.30, 0.015, 0) ] /(d) [ &(34) A(0.28, 0.015, 0) ] /(d) [ &(41) A(0.27, 0.014, 0) ] /(d) [ &(17) A(0.31, 0.016, 0) ] /(d) [ &(38) A(0.26, 0.014, 0) ]", "A(l, w, k) : k < 4 ->(0.55) !(w) F(l) /(d) [ &(b) A(l * 0.8, w * 0.7, k + 1) ] A(l * 0.92, w * c, k + 1)", "A(l, w, k) : k < 4 ->(0.45) !(w) F(l) [ ^(55) L(0.07) ] /(d) A(l * 0.95, w * c, k + 1)", "A(l, w, k) : k >= 4 -> !(w) F(l) K", "K -> [ &(45) L ] /(120) [ &(45) L ] /(120) [ &(45) L ]")
+constants = {
+"b": 32.0,
+"c": 0.86,
+"d": 137.5
+}
+generations = 7
+radius = 0.016
+segment_taper = 0.9
+tropism = Vector3(0, 1, 0)
+tropism_strength = 0.08
+leaf_size = 0.13
+bark_color = Color(0.3, 0.25, 0.19, 1)
+leaf_color = Color(0.2, 0.27, 0.1, 1)
+sides = PackedInt32Array(5, 3)
+leaf_strides = PackedInt32Array(1, 2)
+seed = 7

@@ -1,0 +1,38 @@
+# 0033. One Theme built by a script and saved as a resource; a pause menu in a CanvasLayer with process_mode ALWAYS that reads Escape and gamepad Back first; settings defined in code, applied to scene-owned copies of the response resources, saved with ConfigFile; level and pause messages to SuperCollider
+
+Status: accepted, 2026-12-05 (Lesson 33). Follows decisions 0004 (asset pipeline: code holds no asset paths), 0005 (the OSC sender autoload), 0029 (mix and space) and 0032 (dialogue boxes).
+
+## Context
+
+Lesson 33 is the last lesson. Its scene is the integrated world of the course: the Lesson 32 scene with one style for every label and box, a pause menu, and a settings screen for the analog response curves of Lessons 02 and 14. Measured facts (Godot 4.6.2, macOS; headless and windowed SceneTree runs):
+
+- A `theme` on the root `Window` reached a `Label` that is a child of the root but not a `Label` under a `CanvasLayer`. A `Control` → `Node` → `Label` chain also stopped the lookup at the plain `Node`. Every HUD label and every top `Control` of the lesson scenes sits under a `CanvasLayer`.
+- Type variations chain: a `Label` with `theme_type_variation` `HudLabelSmall` (base `HudLabel`, base `Label`) took the font size of `HudLabelSmall` and the stylebox of `HudLabel`. A `theme_override_*` on the node beats the theme.
+- `ResourceSaver.save()` of a built `Theme` wrote 21 types and 61 items into a 288-line `.tres`; the sub-resource ids change on every save.
+- With `SceneTree.paused` true: `_process()` and `_physics_process()` of pausable nodes stop (the player, the day cycle, every OSC reporter: 0 messages in 20 frames); an `AudioStreamPlayer` sets `stream_paused` and its playback position stood still over 30 frames; a pausable `Button` did not react to `ui_accept`, one with `PROCESS_MODE_ALWAYS` did. Shader `TIME` kept running: a probe shader advanced 0.48 s of `TIME` in 0.50 s of pause.
+- Godot's default `ui_cancel` holds Escape only. Escape is `release_mouse` (Lesson 00); every gamepad button carries a lesson action (gamepad Back is `cycle_debug_view`, Lesson 01).
+- `_unhandled_input()` runs in reverse depth-first order (decision 0032): the last node of the scene is asked first.
+- `Resource.duplicate(true)` of `trigger_response.tres` kept the external `trigger_curve.tres` as the same `Curve` object.
+- `ConfigFile.load()` returned `ERR_PARSE_ERROR` (43) for a broken section header and printed an `ERROR:` line; a file of random bytes loaded with `OK` and no sections; a missing file gave `ERR_FILE_NOT_FOUND` (7).
+- A two-point `Curve` with tangents k0 at the start and 2 − k0 at the end sampled within 1.2 · 10⁻⁷ of k0 t + (1 − k0) t² for k0 in [0, 2].
+- `MixBusLayout` (Lesson 29) gives the reverb buses nonzero volumes (for example −14.65 dB for `Reverb_open_field`).
+
+## Decision
+
+1. **Theme.** `UiThemeBuilder.build()` (`game/src/ui/ui_theme_builder.gd`) makes the one `Theme` of the game: fonts (`SystemFont`, a `FontVariation`), `StyleBoxFlat`s, colors, constants, and 13 type variations (`HudLabel`, `HudLabelSmall`, `Menu*`, `Dialogue*`) plus the custom type `ResponsePlot`. `tools/ui_theme.sh` saves it with `ResourceSaver` to `game/data/ui/walkingexp_theme.tres`; scenes assign the `.tres`. The `.tres` is never edited by hand; a test compares it with `build()` item by item.
+2. **Where the theme is set.** On each top `Control` under a `CanvasLayer`: the 15 HUD labels of the Lesson 33 scene (their per-label overrides removed), the dialogue box (`scenes/ui/themed_dialogue_box.tscn`, a copy of Lesson 32's box without its overrides), and the pause menu. Earlier lesson scenes keep their overrides.
+3. **Pause menu.** `PauseMenu` (`scenes/ui/pause_menu.tscn`) lives in `PauseLayer`, a `CanvasLayer` (layer 3, `process_mode` ALWAYS) that is the last node of the scene. Opening sets `SceneTree.paused`, makes the mouse visible, and sends `/game/pause 1`; closing saves the settings, unpauses, restores the earlier mouse mode, and sends `/game/pause 0`. A freed menu unpauses the tree.
+4. **Input.** A new action `toggle_pause_menu` holds physical Escape and gamepad Back; gamepad B joins `ui_cancel`. Both are written through `ProjectSettings` with device −1. The menu reads them in `_unhandled_input()` before any other node. Opening pauses the tree, which keeps the rest of the event from the pausable readers (measured); closing runs the tree again inside the handler, so the menu marks the event handled (without the mark, the Back that closed the menu also cycled the debug view). In the Lesson 33 scene Escape opens the menu (which frees the mouse, the job of `release_mouse`) and gamepad Back no longer cycles the debug view (Tab still does). Inside the menu, `ui_cancel` or `toggle_pause_menu` goes back one page; every page links its focus with `FocusChain` (wrapping neighbors, first control focused; the left and right neighbors point at the control itself, since an unset neighbor let Right on a check button jump to a slider of another row).
+5. **Settings.** `GameSettings` defines 14 settings in code (`SettingsStore.define()`), five sections: `stick`, `trigger`, `look`, `audio`, `dialogue`. Defaults are the values the scene's objects hold at start, so the `.tres` files remain the place of tuned values. The lesson root hands it copies of the stick and trigger responses (and of the trigger curve), owned by the scene. Each change applies at once; values are clamped, wrong types refused. The trigger curve's shape is one number, the start slope, rewritten by `TriggerCurve`. Look sensitivity and inversion act in `SettingsPlayer._rotate_camera()`.
+6. **File.** `ConfigFile` at `user://settings.cfg` with `[meta] version = 1` and one section per settings section. Loaded once at start, saved when the settings page or the menu closes and on Quit. A missing file, a parse error, a file without `[meta] version = 1` give the defaults; a value of the wrong type is refused and the rest kept.
+7. **SuperCollider.** Audio offsets go to Godot's buses (Master, Voice, every `Reverb_` bus, base + offset, muted at −40) and, for master, voice and music, to SuperCollider as `/mix/level name dB` (−120 for muted), sent again on each `/mix/ready`. `audio/supercollider/33_menu.scd` sets the family strip's fader to the family's gain plus the offset, and the master through a `\menuLevel` stage at the head of the master group. `/game/pause 1` lowers the SuperCollider mix by 12 dB over a 0.25 s lag and does not stop it.
+
+## Consequences
+
+- One edit to `ui_theme_builder.gd` and one run of `tools/ui_theme.sh` restyle every themed label, box and menu. The font change shortened a three-line HUD label from 87 to 78 px (line height 23 → 20 px).
+- The settings never touch the shared `.tres` objects: Lessons 02–32 and the tests see the files' values after the Lesson 33 scene has run.
+- Escape and Back mean "menu" in the Lesson 33 scene only; earlier scenes keep `release_mouse` and `cycle_debug_view` on them. No free key was used.
+- While paused, the world stands but shaders that read `TIME` (the water, the hollow's fog) keep moving, and the SuperCollider score keeps playing 12 dB lower, so level changes on the settings page stay audible. Godot's own players are silent while paused.
+- `MusicIn` is pausable: a `/mix/ready` that arrives during the pause is read after it, and the levels are sent again then. Level changes during the pause go out at once, from the menu.
+- A settings file written by a later version (version 2) is ignored as a whole; migration is left to a later decision.
+- Settings are global to the user, not to a save game; the dialogue flags of decision 0032 are still not saved.

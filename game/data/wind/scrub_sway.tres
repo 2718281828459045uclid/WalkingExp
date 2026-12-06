@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StemResponse" format=3]
+
+[ext_resource type="Script" path="res://src/wind/stem_response.gd" id="1_stem"]
+
+[resource]
+script = ExtResource("1_stem")
+natural_frequency_hz = 1.2
+damping_ratio = 0.15
+bend_degrees = 8.0
+frequency_jitter = 0.15
+branch_frequency_ratio = 2.0
+branch_damping_ratio = 0.15
+branch_bend_degrees = 6.0
+flutter_degrees = 8.0

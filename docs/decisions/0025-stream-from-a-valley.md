@@ -12,7 +12,7 @@ Lesson 25 adds flowing water: a stream that follows the terrain gradient, a flow
 - Earlier lesson scenes must keep running unchanged; every scene from Lesson 01 on shares `data/terrain/sandbox_height_field.tres`.
 - `SurfaceFlow` (Lesson 24) gives the streamline of −∇h from a spring, the upstream area per vertex and a flow map of −∇h with a fixed byte encoding.
 - Across a valley floor, −∇h of the bed points toward the axis. Measured on the Lesson 25 stream grid: the largest ‖∇u‖ of the bed field at 10 m/s per unit slope is 2.9 /s, against 0.33 /s for a velocity along the stream.
-- GDScript costs: the stream's channel and foam grid about 1.2–1.3 s once (worker thread); one foam step on 3731 wet nodes about 5.2 ms.
+- GDScript costs: the stream's channel and foam grid about 1.2–1.3 s once (worker thread); one foam step on 3731 wet nodes about 5.2 ms run back to back, 5.5–8 ms on the scene's worker thread at 15 Hz.
 - Headless runs have no GPU; nothing here may need one.
 
 ## Decision
@@ -33,5 +33,5 @@ Lesson 25 adds flowing water: a stream that follows the terrain gradient, a flow
 - The stream's centerline is 132.7 m long (the streamline 144.4 m); depth 0.08–0.57 m, speed 0.52–2.17 m/s, wet half widths 0.96–6.0 m; the level had to be raised at 3 samples.
 - The stream appears about 1.3 s after `SurfaceFlow` is ready (headless: 9.0 s after the scene starts, of which 1.3 s are the stones' CPU mesh). `tools/render_check.sh` waits for it through the group `computes_after_start`.
 - The water ignores the stones in its velocity (water passes under them); foam rings mark the contact. Water elsewhere on the terrain (ponds in the pits) is not drawn.
-- Foam blur depends on the step rate: at 15 Hz the Courant number of the foam step is 0.07–0.29, and a blob moved a distance L spreads by σ² = L Δx (1 − C) (measured exactly on a line).
-- Free keys left: F11 (macOS Show Desktop), Delete, Home, End, Insert, the keypad, modifier combinations. No gamepad button is free.
+- Foam blur depends on the step rate: at 15 Hz the Courant number of the foam step is 0.07–0.29, and a blob moved a distance L spreads by σ² = L Δx (1 − C) (measured on a line: equal to the formula within 0.02 m²).
+- Free keys left: F11 (macOS Show Desktop), Delete, Home, End, Insert, the keypad, modifier combinations. No gamepad button is free. (Lesson 26 took Home, End and Insert, decision 0026; Lesson 29 took F11 and keypad Enter, decision 0029; Lesson 30 took keypad +, decision 0030.)

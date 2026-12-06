@@ -20,9 +20,10 @@
 //   tools/water_nrt.sh     renders block 1 offline and reports level and
 //                          bubble density against speed, flow and foam
 //
-// Block 1 needs no server (it builds SynthDefs). Blocks 2-4 need the
-// server: boot it yourself (s.boot), run 06_spatial_audio.scd blocks 1-2,
-// then block 2 here. Block 3: report. Block 4: stop.
+// Block 1 needs no server (it builds SynthDefs). Block 2 sets the synths
+// that Lesson 06 starts on the server: boot it yourself (s.boot), run
+// 06_spatial_audio.scd blocks 1-2, then block 2 here. Blocks 3 (report)
+// and 4 (stop) use no server.
 //
 // The bubble (Minnaert 1933; van den Doel 2005; formulas as restated by
 // Moss et al. 2009):

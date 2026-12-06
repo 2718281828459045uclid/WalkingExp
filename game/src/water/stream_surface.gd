@@ -315,7 +315,7 @@ func _apply_modes() -> void:
 
 ## Q: Why step the foam on a worker task at a fixed rate instead of every
 ##    frame?
-## A: A step costs about 5 ms in GDScript (README O7), too much for every
+## A: A step costs 5 to 8 ms in GDScript (README O7), too much for every
 ##    frame on the main thread. On a worker it overlaps the frame. The
 ##    rate also fixes the Courant number of each step, which sets the
 ##    numerical blur (README P7).
@@ -326,9 +326,7 @@ func _advance_foam(delta: float) -> void:
 			return
 		WorkerThreadPool.wait_for_task_completion(_foam_task)
 		_foam_task = -1
-		_foam_snapshot = foam.foam.duplicate()
-		foam_texture.update(Image.create_from_data(foam.size.x, foam.size.y, false, Image.FORMAT_RG8, foam.foam_bytes()))
-		foam_uploads += 1
+		_upload_foam()
 	_foam_clock += delta
 	if foam_step_hz <= 0.0 or _foam_clock < 1.0 / foam_step_hz:
 		return
@@ -339,6 +337,15 @@ func _advance_foam(delta: float) -> void:
 		_foam_task = WorkerThreadPool.add_task(_step_foam, false, "stream foam")
 	else:
 		_step_foam()
+		_upload_foam()
+
+
+## On the main thread, after a finished step: the snapshot for
+## nearest_water() and total_foam(), and the foam texture for the shader.
+func _upload_foam() -> void:
+	_foam_snapshot = foam.foam.duplicate()
+	foam_texture.update(Image.create_from_data(foam.size.x, foam.size.y, false, Image.FORMAT_RG8, foam.foam_bytes()))
+	foam_uploads += 1
 
 
 func _step_foam() -> void:

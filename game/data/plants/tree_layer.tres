@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PlantLayer" format=3]
+
+[ext_resource type="Resource" path="res://data/plants/desert_willow.tres" id="1_imxqh"]
+[ext_resource type="Script" path="res://src/plants/plant_layer.gd" id="2_k6r3w"]
+
+[resource]
+script = ExtResource("2_k6r3w")
+title = "trees"
+model = ExtResource("1_imxqh")
+variants = 2
+seed = 263
+spacing = 5.0
+dry_density = 0.0
+wet_density = 1.0
+max_slope_degrees = 28.0
+slope_softness_degrees = 5.0
+water_clearance = 1.0
+rock_clearance = 1.0
+scale_range = Vector2(0.8, 1.15)
+moisture_scale = 0.3
+sink = 0.1
+dry_color = Color(1, 0.95, 0.85, 1)
+wet_color = Color(0.95, 1, 0.95, 1)
+chunk_size = 32.0
+visibility_end = 128.0
+visibility_margin = 4.0
+lod_distance = 40.0

@@ -81,24 +81,24 @@ Phase 9 (tools, text, UI) may begin after Phase 1 and run in parallel.
 | # | Lesson | Engineering | Math / theory | Result | Status |
 |---|---|---|---|---|---|
 | 25 | Flowing water | Flow-map shaders, scrolling normals | Flow along −∇h, advection | Stream following the terrain gradient | **written** |
-| 26 | Plants from rules | `MultiMeshInstance3D`, instancing | L-systems, space colonization, Poisson-disk sampling | Scrub and grass fields | *planned* |
-| 27 | Wind | Vertex-shader animation, a shared wind field | Noise fields, damped oscillators | Plants and audio driven by one wind field | *planned* |
+| 26 | Plants from rules | `MultiMeshInstance3D`, instancing | L-systems, space colonization, Poisson-disk sampling | Scrub and grass fields | **written** |
+| 27 | Wind | Vertex-shader animation, a shared wind field | Noise fields, damped oscillators | Plants and audio driven by one wind field | **written** |
 
 ## Phase 8. Music
 
 | # | Lesson | Engineering | Math / theory | Result | Status |
 |---|---|---|---|---|---|
-| 28 | Generative score | Game-state mapping layer; `Pdef` / `Pbind` control from OSC | Markov chains, constraint rules | Music that follows traversal state | *planned* |
-| 29 | Mix and space | Buses, reverb zones, ducking | Convolution, impulse responses | One mix for synthesized and sampled sound | *planned* |
+| 28 | Generative score | Game-state mapping layer; `Pdef` / `Pbind` control from OSC | Markov chains, constraint rules | Music that follows traversal state | **written** |
+| 29 | Mix and space | Buses, reverb zones, ducking | Convolution, impulse responses | One mix for synthesized and sampled sound | **written** |
 
 ## Phase 9. Tools, text, UI
 
 | # | Lesson | Engineering | Math / theory | Result | Status |
 |---|---|---|---|---|---|
-| 30 | Asset registry and hot reload | Resource loading, file watching, editor signals | — | Assets swapped while the game runs | *planned* |
-| 31 | Editor plugins | `EditorPlugin`, gizmos, custom inspectors | — | In-editor terrain and rock authoring | *planned* |
-| 32 | Dialogue boxes | `Control` nodes, signals, data-driven text | — | Text box system that reads dialogue Resources | *planned* |
-| 33 | Minimal UI | Themes, pause menu, settings | — | Settings screen for analog response curves | *planned* |
+| 30 | Asset registry and hot reload | Resource loading, file watching, editor signals | — | Assets swapped while the game runs | **written** |
+| 31 | Editor plugins | `EditorPlugin`, gizmos, custom inspectors | — | In-editor terrain and rock authoring | **written** |
+| 32 | Dialogue boxes | `Control` nodes, signals, data-driven text | — | Text box system that reads dialogue Resources | **written** |
+| 33 | Minimal UI | Themes, pause menu, settings | — | Settings screen for analog response curves | **written** |
 
 ## Milestones
 

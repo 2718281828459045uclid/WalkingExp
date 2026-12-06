@@ -20,7 +20,7 @@ extends SceneTree
 ##      Shift+Space drops water at the crosshair; the HUD.
 ##  10. Input map (Space keyboard only and unshared, the bindings of
 ##      Lessons 15-23); the Lesson 23 scene has no SurfaceFlow.
-##      run/main_scene is checked by test_25_water_scene.gd (Lesson 25).
+##      (The run/main_scene check moved to test_25_water_scene.gd with Lesson 25.)
 ## Run: Godot --headless --path game -s res://tests/test_24_flow_scene.gd
 
 const SCENE := "res://scenes/lessons/24_flow_on_surfaces.tscn"

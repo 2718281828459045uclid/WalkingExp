@@ -52,7 +52,67 @@ Player (height, for the wind) ──────┘         RateClock.tick() at 
                                                                              spatialize: Lag → 1/d gain → LPF → PanAz or PanB/DecodeB2
 ```
 
-There is no return channel yet: nothing in Godot listens on port 9000 (Lesson 04 exercise E5).
+Until Lesson 28 nothing in Godot listened on port 9000 (Lesson 04 exercise E5). From Lesson 28 on, the Lesson 28 scene holds the return channel (decision 0028):
+
+```
+ScoreMapper (physics tick, after BalanceMonitor) ─────────────────▶ /root/Osc ──▶ sclang :57120
+  read: Player, Climb, Stance, BalanceMonitor, DayCycle, Wind, Stream     /music/controls fffiii (10 Hz)
+  targets → follow() (rise / fall τ) → HysteresisLevels (register, mode)  /music/traversal s (on change)
+  traversal state with a 0.3 s hold                                         ▼
+                                                    OSCdef(\musicControls) → Pdefn(\scoreIntensity ...)
+                                                    OSCdef(\musicTraversal) → Pdef(\scoreLead) at the bar line
+                                                    Pdef(\scoreHarmony) Markov chain → state; bass, lead read it
+                                                    beat routine: sendBundle(s.latency, /music/beat [, /music/bar])
+                                                                            │ UDP 127.0.0.1:9000
+                                                                            ▼
+BeatPulse ◀── pulse_value() ── BeatFollower ◀── register() ── OscReceiver (scene node `MusicIn`)
+  (HUD disc)                    holds each beat until its tag    poll() once per frame
+                                latency, headroom, jitter        OscDecoder.decode()
+```
+
+From Lesson 29 on, block 4 of `29_mix.scd` routes every source into one mix (decision 0029). Order of execution on scsynth, head to tail:
+
+```
+default group
+├── source   every synth of Lessons 05, 06, 25, 27 and 28, started by the routed responders and the score's Pdefs
+│              out = the family's bus: steps, ambience, wind, music, voice (stereo, private)
+├── strip    \mixStrip × 5: fader ──▶ duck bus (ambience, wind, music) or master bus (steps, voice)
+│                          send ──▶ send bus (steps −14, ambience −10, voice −12 dB)
+│                          key  ──▶ key bus (voice only, mono)
+├── fx       \mixDuck: Compander(duck bus, key) ──▶ master bus
+│            \mixZoneReverb: PartConv × 4 zones × 2 channels, gain √Lag(share) · wet ──▶ master bus
+└── master   \mixMaster: Limiter −1 dBFS ──▶ hardware outputs
+```
+
+Lesson 29 messages (scene nodes `ZoneAudio`, `Voice`, `MusicIn`):
+
+```
+ZoneAudio (ZoneReporter, physics tick) ── ReverbZone.weight_at(player) × 4 ── ZoneBlend.composite()
+  └─ one bundle, 10 Hz: /env/zone i f s × 4 ──▶ /root/Osc ──▶ OSCdef(\envZone) ──▶ \mixZoneReverb weights
+Voice (VoiceLine, F11) ── /mix/ready heard within 2.5 s? ── yes: /mix/voice i ──▶ OSCdef(\mixVoice) ──▶ \mixSample
+                                                        └─ no:  Godot players: Dry (bus Voice), Wet_<zone> (bus Reverb_<zone>)
+block 4 heartbeat, 1 Hz: /mix/ready i i ──▶ UDP 127.0.0.1:9000 ──▶ MusicIn ──▶ VoiceLine
+```
+
+Lesson 32 messages (scene node `DialogueSound`; the voiced lines go through `Voice` above):
+
+```
+DialogueBox.characters_revealed ── DialogueSound: one blip per 2 counted characters, at most one per frame
+  ├─ Voice.engine_now() SuperCollider: /dialogue/blip f ──▶ /root/Osc ──▶ OSCdef(\dialogueBlip)
+  │                                     ──▶ \dialogueBlip on the voice bus ──▶ voice strip, key, duck
+  └─ Godot: internal BlipPlayer (bus Voice), pitch_scale = pentatonic ratio
+```
+
+Lesson 33 messages (scene nodes `Settings`, `PauseLayer/PauseMenu`; decision 0033):
+
+```
+SettingsMenu slider ──set_value()──▶ GameSettings ──▶ AudioServer: Master, Voice, Reverb_* = base + offset (muted at −40)
+                                          └─ master_db, voice_db, music_db: /mix/level s f ──▶ /root/Osc ──▶ OSCdef(\mixLevel)
+                                                 master ──▶ \menuLevel (head of the master group, before \mixMaster)
+                                                 family ──▶ ~mix.synths[family].set(\gainDb, family gain + offset)
+PauseMenu.open() / close() ── /game/pause i (1, 0) ──▶ /root/Osc ──▶ OSCdef(\gamePause) ──▶ \menuLevel paused (−12 dB, Lag 0.25 s)
+block 4 heartbeat of 29_mix.scd, 1 Hz: /mix/ready ──▶ MusicIn ──▶ GameSettings.send_levels() (3 × /mix/level)
+```
 
 ## Scene tree: Lessons 00–01 (`scenes/sandbox.tscn`)
 
@@ -1008,6 +1068,441 @@ WaterAudioReporter (physics tick): StreamSurface.nearest_water(camera) →
   → \stream synth (25_water.scd)
 ```
 
+## Scene tree: Lesson 26 (`scenes/lessons/26_plants_from_rules.tscn`)
+
+```
+PlantsFromRulesLesson (Node3D, src/lessons/plants_from_rules.gd)
+│     extends src/lessons/flowing_water.gd: all Lesson 01–25 keys; adds
+│     Home (next plant view), End (next layer set), Insert (distance
+│     culling on/off); writes HUD/PlantLabel; hides WaterLabel while
+│     Lesson 24's view is off (while it is on, PlantLabel keeps its key
+│     line only)
+├── (same nodes as the Lesson 25 scene)
+├── Plants            PlantField (src/plants/plant_field.gd): terrain,
+│                     surface_flow, stream; rocks [Rocks/Boulders,
+│                     ClimbFace, StreamStones, Weathered, Formations/
+│                     PileNear, PileFar, TorField]; keep_clear [ClimbFace,
+│                     CrawlGap, Slab, StepRow, Gallery, Swatches,
+│                     ColorStrip]; layers data/plants/grass_layer.tres,
+│                     scrub_layer.tres, tree_layer.tres; material
+│                     data/plants/plant_material.tres
+│     internal top-level children: Plants_grass, Plants_scrub,
+│       Plants_trees (Node3D), each with internal children
+│       Chunk_<x>_<z>_v<variant>_lod<level> (MultiMeshInstance3D, one per
+│       chunk, variant and level of detail, sharing a copy of the
+│       material)
+└── HUD / ... (Lesson 25's labels), PlantLabel (below StreamLabel; shown
+      with LightLabel, F7)
+```
+
+Lesson 26 data flow (decision 0026):
+
+```
+SurfaceFlow (Lesson 24) and StreamSurface (Lesson 25) ready ──▶
+PlantField._start() (main thread): Terrain transform; each rock's SdfShape,
+  inverse transform and scale (PlantWorld.Rock); each keep-clear node's
+  drawn AABB (internal children included) → Rect2 grown by path_clearance
+  WorkerThreadPool: _work()
+    PlantWorld.prepare(terrain_mesh, accumulation.upstream): on the 129²
+      grid: H (DiscreteCurvature, Lesson 22), wetness index
+      ln(a / max(|∇h|, 0.01)), water distance (channel splat, 4 m
+      buckets), rock distance (SdfShape at the ground and 0.6 m above)
+    per layer: candidates (PoissonDisk.bridson, or a periodic tile
+      repeated), PlantWorld.site(p) → PlantLayer.evaluate() (path, water,
+      rock, slope, thinned), instance data in MultiMesh buffer layout per
+      (chunk, variant); PlantModel.build(variant, lod) → mesh arrays
+      (LSystem → PlantTurtle → PlantSkeleton → PlantMesher;
+       SpaceColonization → PlantSkeleton → PlantMesher; grass blades)
+  _finish() (main thread): ArrayMesh per variant and level; one
+    MultiMeshInstance3D per chunk, variant and level with visibility ranges
+plant.gdshader: COLOR (albedo × instance color; alpha marks cards), UV2
+  (root, branch weight), CUSTOM0 (pivot, order), INSTANCE_CUSTOM (phase,
+  moisture): Home's six views; Lesson 27 adds the wind in vertex()
+```
+
+## Scene tree: Lesson 27 (`scenes/lessons/27_wind.tscn`)
+
+```
+WindLesson (Node3D, src/lessons/wind.gd)
+│     extends src/lessons/plants_from_rules.gd: all Lesson 01–26 keys;
+│     adds Delete (next wind strength) and Shift+Delete (next wind view);
+│     writes HUD/WindLabel
+├── (same nodes as the Lesson 26 scene, with three changes:)
+├── SpatialReporter   FieldWindReporter (src/audio/field_wind_reporter.gd,
+│                     a SpatialAudioReporter): wind = ../Wind; writes the
+│                     parent's wind_from, wind_base, wind_per_meter from
+│                     the field at the listener before each tick
+├── Wind              WindDriver (src/wind/wind_driver.gd): field
+│                     data/wind/valley_wind.tres, surface_flow
+│                     ../SurfaceFlow; process priority −1; joins
+│                     computes_after_start
+├── Plants            SwayingPlantField (src/wind/swaying_plant_field.gd,
+│                     a PlantField): Lesson 26's exports, material
+│                     data/plants/plant_wind_material.tres, responses
+│                     data/wind/grass_sway.tres, scrub_sway.tres,
+│                     tree_sway.tres; wind ../Wind; sample_near ../Player
+├── WindAudio         WindAudioReporter (src/audio/wind_audio_reporter.gd):
+│                     wind, listener (the camera), plants
+└── HUD / ... (Lesson 26's labels), WindLabel (below PlantLabel; shown
+      with it)
+```
+
+Lesson 27 data flow (decision 0027):
+
+```
+WindDriver._process() (priority −1, every frame)
+  SurfaceFlow ready → build_design_map(): FieldDesign vectors at the 33²
+    design vertices → design_map (CPU) and map_texture (RGF); β fades in
+  phases P_k ← P_k − Ω_k dt (64 bit, wrapped); WindField.pack() → globals
+  RenderingServer.global_shader_parameter_set(name, value) ×14
+        │                                   │
+        ▼ GPU                               ▼ CPU (WindMath on `globals`)
+plant_wind.gdshader vertex():          SwayingPlantField._process(): one
+  wind_field.gdshaderinc               sample plant per layer: StemOscillator
+  U at the root, ω = wind_plant.x /    (RK4) against WindMath.response()
+  scale · (1 ± jitter), response →     FieldWindReporter (physics tick):
+  plant angle; branch angle at the       sample(listener) → wind_from,
+  pivot; flutter on cards; rotate        wind_base → Lesson 06's /wind
+  about pivot, then root               WindAudioReporter (physics, 10 Hz):
+  (instance uniforms wind_plant,         /env/wind speed gust foliage edge
+   wind_branch from StemResponse)        (speed = |U|, gust = g)
+                                         ▼
+                                       sclang OSCdef(\wind) → \windBed (06)
+                                       OSCdef(\envWind) → \windDetail (27)
+```
+
+## Wind field interface (Lesson 27 on)
+
+Any shader that includes `shaders/wind/wind_field.gdshaderinc` reads the scene's wind; any script that holds the `WindDriver` reads the same values through `WindMath`.
+
+| Need | Names |
+|---|---|
+| GPU | `wind_design_velocity(p)`, `wind_mean_velocity(p)`, `wind_gust(p)`, `wind_velocity(p)`, `wind_gain(ω, ζ, vec4 Ω)`, `wind_lag(ω, ζ, vec4 Ω)`, `wind_response(p, ω, ζ)`, `wind_amplification(ω, ζ)`; globals of `WindMath.GLOBAL_NAMES`; p = world (x, z) |
+| CPU | `WindDriver.sample(world_point)` → `Sample` (velocity, mean, gust, `speed()`); `globals`, `design_map`, `map_rect`, `strength()`, `advection()`; `WindMath.design_velocity()`, `mean_velocity()`, `gust(globals, p, tau)`, `velocity()`, `gain()`, `lag()`, `response()`, `response_rate()`, `amplification()`, `bend()`, `plant_frequency()` |
+| Dynamics | `StemOscillator.new(ω, ζ)`, `step(force: Callable(tau), dt)`, `method` (RK4, semi-implicit Euler); static `damped_frequency()`, `resonance_frequency()`, `peak_gain()`, `step_response()`, `settling_time()` |
+| Audio | `/wind strength az` (Lesson 06, from the field through `FieldWindReporter`: strength \|w\| / 12 m/s); `/env/wind speed gust foliage edge` (ffff, 10 Hz; speed the mean \|U\| in m/s, gust g, so that u = speed (1 + gust) = \|w\|) |
+
+Measured (Apple M1 Pro): GPU against CPU at 16 384 points, largest difference 1.4e-6 for g, 9.5e-7 for U, 6.4e-6 for the response (`tools/wind_gpu.sh`). GDScript per call: `WindDriver.advance()` 6–7 µs headless (38 µs in a window, where the 14 parameters reach the renderer), `sample()` 3.6 µs, `WindMath.gust()` 1.6 µs, `WindMath.response()` 4.2 µs (with the lane keys as constant StringNames; 4.8, 2.8 and 5.5 µs when each call built them from Strings), `foliage_at()` 26 µs, `edge_at()` 8 µs (`tools/wind.sh scene`).
+
+## Scene tree: Lesson 28 (`scenes/lessons/28_generative_score.tscn`)
+
+```
+GenerativeScoreLesson (Node3D, src/lessons/generative_score.gd)
+│     extends src/lessons/wind.gd: all Lesson 01–27 keys; adds none;
+│     writes HUD/ScoreLabel, places HUD/BeatPulse, cuts StreamLabel and
+│     PlantLabel to their key lines while ScoreLabel is shown
+├── (same nodes as the Lesson 27 scene, plus:)
+├── Score       ScoreMapper (src/music/score_mapper.gd): mapping
+│               data/music/score_mapping.tres; player ../Player, climb
+│               ../Climb, posture ../Stance, monitor ../BalanceMonitor,
+│               day_cycle ../DayCycle, wind ../Wind, stream ../Stream;
+│               sends through the Osc autoload
+├── MusicIn     OscReceiver (src/audio/osc_receiver.gd): 127.0.0.1:9000,
+│               bound in _ready(), polled every frame
+├── Beat        BeatFollower (src/music/beat_follower.gd): receiver
+│               ../MusicIn (/music/beat, /music/bar)
+└── HUD / ... (Lesson 27's labels), ScoreLabel (below WindLabel; shown
+      with LightLabel, F7), BeatPulse (BeatPulse, src/music/beat_pulse.gd: follower
+      ../../Beat; right of ScoreLabel)
+```
+
+Lesson 28 data flow (decision 0028): the diagram under "Process layout". Order in a physics tick: `BalanceMonitor` (priority −1), then `ScoreMapper` (0), which waits for the first tick with ground or a grip under the player before it starts. Per frame: `OscReceiver._process()` reads the socket and dispatches; `BeatFollower._process()` releases the pulses whose tag has passed; `BeatPulse` redraws.
+
+## Score interface (Lesson 28 on)
+
+| Need | Names |
+|---|---|
+| Controls | `ScoreMapper.intensity`, `density`, `tension` (0..1, filtered), `register_level` 0–2 / `register_value()` −1..1, `mode_level` 0–2, `traversal` (`Traversal` enum, held); targets `intensity_goal`, `density_goal`, `tension_goal`; inputs `speed`, `altitude`, `altitude_filtered`, `margin`, `supported`, `lean`, `sun_degrees`, `wind_speed`, `water_distance`, `traversal_now`; static `follow()`, `intensity_target()`, `density_target()`, `tension_target()` |
+| Levels | `HysteresisLevels.new(thresholds, band, dwell)`, `reset(value)`, `update(value, delta)`, static `plain_level(value, thresholds)`; `level`, `changes`, `since_change` |
+| Receiving | `OscReceiver.listen(port)`, `stop()`, `register(address, callable)`, `unregister(address, callable)`, `poll()`, signal `message_received`; `OscDecoder.decode(bytes)` → `Result` (`messages`, `error`, `ok()`), `Message` (`address`, `tags`, `args`, `timetag`, `arrival_unix`, `arrival_usec`), `tag_to_unix()` |
+| Beat | `BeatFollower.bar`, `beat`, `beats_per_bar`, `tempo_bpm`, `lead`, `chord`, `mode_name`, `pulse_value(now)`, `release(now)`, `latency_median()`, `latency_quantile(q)`, `latency_jitter()`, `smallest_headroom`, `late`; static `latency_of(tag, lead, arrival)` |
+| OSC | `/music/controls intensity density tension register mode traversal` (fffiii, 10 Hz), `/music/traversal name` (s) to sclang; `/music/beat bar beat beats_per_bar tempo lead` (iiiff) and `/music/bar bar chord mode` (iss) from sclang, one time-tagged bundle per beat |
+| sclang | `~score` (block 1 of `audio/supercollider/28_score.scd`): `matrixAt()`, `stationaryOf()`, `chordStep()`, `voicingFor()`, `leadNote()`, `ruleBroken()`, `subdivisionFor()`, `newState()`, `advanceBar()`, `leadFor()`, `setLead()`, `startBeats()`, `stopBeats()`; `Pdefn(\scoreIntensity, \scoreDensity, \scoreTension, \scoreRegister, \scoreMode)`; `Pdef(\scoreHarmony, \scoreBass, \scoreLead)`; SynthDefs `\scorePad`, `\scoreLead`, `\scoreBass` |
+
+Measured (Apple M1 Pro): `ScoreMapper` 39–41 µs per physics tick on average, largest 136–154 µs; `StreamSurface.nearest_water()` 92–102 µs per call, called 10 times per second (`tools/score.sh`, seven runs). sclang → Godot beats over localhost: latency median 8.5–12.8 ms and jitter 4.8–6.0 ms at 60 frames per second (eleven runs), 4.2–6.6 ms and 2.2–2.7 ms uncapped (eight runs); tag spacing equal to 60/tempo apart from one clock step every 20 s, −4675 to +138 µs measured, without a fixed bound (`tools/score_roundtrip.sh`).
+
+## Scene tree: Lesson 29 (`scenes/lessons/29_mix_and_space.tscn`)
+
+```
+MixAndSpaceLesson (Node3D, src/lessons/mix_and_space.gd)
+│     extends src/lessons/generative_score.gd: all Lesson 01–28 keys; adds
+│     F11 / keypad Enter (play the voice line), Shift+F11 (voice route);
+│     bus_layout ← data/audio/mix_bus_layout.tres, set on the AudioServer
+│     in _ready(); writes HUD/MixLabel
+├── (same nodes as the Lesson 28 scene, plus:)
+├── ClimbFace / ReverbZone   ReverbZone (src/mix/reverb_zone.gd), id 3
+│                            climbing_face, priority 2, at (0, 1.7, 1.5) in the
+│                            face's frame (in front of it), half (2.5, 2.7, 1),
+│                            fade (1, 1.5, 1)
+├── CrawlGap / ReverbZone    id 1 crawl_gap, priority 3, at (0, 0.45, 0),
+│                            half (0.55, 0.45, 1.2), fade (0.6, 0.6, 1.2)
+├── HollowFog / ReverbZone   id 2 hollow, priority 1, half (5, 2, 3.5), fade (2, 2, 2)
+├── Zones / OpenField        id 0 open_field, default, half (500, 200, 500)
+│     (each ReverbZone: Area3D on physics layer 20, mask 0, monitoring off;
+│      internal CollisionShape3D at the 0.5 contour)
+├── ZoneAudio   ZoneReporter (src/audio/zone_reporter.gd): player ../Player,
+│               zones [OpenField, CrawlGap, HollowFog, ClimbFace zones];
+│               /env/zone through the Osc autoload, 10 Hz
+├── Voice       VoiceLine (src/mix/voice_line.gd): sample
+│               data/audio/vo_murmur_01.tres (VoiceSample → assets/audio/
+│               samples/vo_murmur_01.wav), zone_reporter
+│               ../ZoneAudio, receiver ../MusicIn; internal AudioStreamPlayers
+│               Dry (bus Voice) and Wet_<zone> × 4 (bus Reverb_<zone>)
+└── HUD / ... (Lesson 28's labels), MixLabel (below ScoreLabel; shown with
+      LightLabel, F7)
+```
+
+Lesson 29 data flow (decision 0029): the diagrams under "Process layout". Godot's buses (`MixBusLayout`, written by `tools/mix_godot.sh fit`): Master (AudioEffectHardLimiter −1 dB), Voice (0 dB), `Reverb_open_field`, `Reverb_crawl_gap`, `Reverb_hollow`, `Reverb_climbing_face` (AudioEffectReverb, dry 0, wet 1, room size and damping fitted, predelay the zone's, feedback 0), each sending to Master. Order in a physics tick: `ZoneReporter` computes the shares every tick and sends on the `RateClock`'s ticks. Per frame: `VoiceLine._process()` sets the wet players' volumes from the shares while the line plays.
+
+## Mix interface (Lesson 29 on)
+
+| Need | Names |
+|---|---|
+| Zones | `ReverbZone.zone_id`, `zone_name`, `half_extents`, `fade_meters`, `is_default`, `priority` (Area3D); `weight_at(world)`, `shape_half_extents()`; static `box_weight(local, half, fade)`, `bus_name_for(name)`; const `AUDIO_LAYER` (1 << 19), `BUS_PREFIX` |
+| Shares | `ZoneBlend.composite(weights, priorities, default_index)`, `gains(shares)`, `dominant(shares)`; `ZoneReporter.shares`, `shares_at(world)`, `dominant()`, `sends`, static `message_for(id, weight, name)`, `describe()` |
+| Voice | `VoiceLine.Route` {AUTO, SUPERCOLLIDER, GODOT}, `sample` (`VoiceSample`: `stream`, `sample_index`), `route`, `volume_db`, `send_db`, `play()`, `engine_now()`, `supercollider_ready()`, `cycle_route()`, `players()`, static `wet_volume_db(fader, send, share)`; `plays_supercollider`, `plays_godot`, `last_engine` |
+| Godot buses | `MixBusLayout.build(fits)`, `reverb_for(fit)`, `reverb_on(bus)`, static `volume_for(energy, wet_db)`; `VOICE`, `CEILING_DB` |
+| Measuring | `AudioMeasure` (static): `to_db`, `peak`, `rms`, `energy`, `bad_count`, `largest_step`, `first_arrival`, `energy_decay_db`, `decay_fit`, `reverberation_time`, `clarity_db`, `k_weighting`, `k_filter`, `loudness`, `settle_time`, `mean`, `db_curve`; `WavFile.read(path)`, `save(path, data, channels, rate)`, `channel(i)`; `ImpulseResponse.tail()`, `onset()`, `add_taps()`, `normalize_energy()`, `decay_amplitude()`, `time_constant()` |
+| OSC | `/env/zone id weight name` (ifs; one bundle of four, 10 Hz), `/mix/voice sample` (i) to sclang; `/mix/ready zones samples` (ii, 1 Hz) from sclang |
+| sclang | `~mix` (block 1 of `audio/supercollider/29_mix.scd`): `families` (name, gainDb, sendDb, ducked, targetLufs), `familyOf`, `duck`, `zones` (id, name, rt60, predelay, rise, earlyDb, lowCut, highCut, wetDb, room, ear, reflect), `imageTaps()`, `busPlan()`, `assignBuses()`, `zoneGains()`, `irPath()`, `samplePath()`; after block 4: `busIndex`, `nodeGroups`, `synths`, `weights`, `route`; SynthDefs `\mixImpulseResponse`, `\mixStrip`, `\mixDuck`, `\mixDuckProbe`, `\mixZoneReverb`, `\mixMaster`, `\mixSample`, `\mixTap` |
+
+Measured (`tools/mix_nrt.sh`, seed 29): `PartConv` latency 960 samples (20.00 ms) at FFT size 2048 and 48 kHz; zone returns' RT60 within 0.6 % and energy within 0.08 dB of the zones' wet levels; duck depth −7.21 dB, attack 9.0 ms, release 189 ms (90 % in dB) for a −14 dBFS key; full mix −23.3 LUFS, peak −4.21 dBFS. Godot (`tools/mix_godot.sh check`): reverb RT60 within 0.3 % of the zones', the voice's dry and wet loudness within 0.1 LU of SuperCollider's.
+
+## Scene tree: Lesson 30 (`scenes/lessons/30_asset_registry.tscn`)
+
+```
+AssetRegistryLesson (Node3D, src/lessons/asset_registry.gd)
+│     extends src/lessons/mix_and_space.gd: all Lesson 01–29 keys; adds
+│     keypad + (reload every asset), Shift+keypad + (pause polling);
+│     writes HUD/AssetLabel
+├── (same nodes as the Lesson 29 scene, except:)
+├── Voice       SwappableVoiceLine (src/mix/swappable_voice_line.gd), the
+│               Lesson 29 VoiceLine with the same exports; play() hands a
+│               new sample.stream to its five players
+├── Assets      AssetRegistry (src/assets/asset_registry.gd): manifest
+│               data/assets/asset_manifest.tres (7 names), override_folder
+│               user://asset_overrides, poll 0.25 s, debounce 0.2 s;
+│               bindings (AssetBinding sub-resources):
+│                 terrain_material         → ../Terrain:material
+│                 vo_murmur_01             → ../Voice:sample:stream
+│                 tex_water_ripple_normal  → ../Stream:water_material:
+│                                            shader_parameter/ripple_normal
+│               placed after every node it binds to (their _ready() first)
+└── HUD / ... (Lesson 29's labels), AssetLabel (below MixLabel; shown with
+      LightLabel, F7)
+```
+
+Lesson 30 data flow (decision 0030):
+
+```
+ editor saves a .tres         editor reimports a .png/.wav     a file lands in
+ in game/data/                (.godot/imported/*.ctex|.sample)  user://asset_overrides/
+        │                               │                               │
+        └──────── FileWatcher.poll(now), every 0.25 s from AssetRegistry._process()
+                  signature mtime:size[:md5 ≤ 64 KiB]; reported once it has
+                  stayed the same for 0.2 s
+                                        │
+             ┌──────────────────────────┴───────────────────────────┐
+             ▼                                                      ▼
+ AssetRegistry.reload(name)                          AssetRegistry._set_override(name, path)
+ ResourceLoader.load(path, "", CACHE_MODE_REPLACE)   AssetFiles.load_override(): a new object
+ same object, new contents                           AssetFiles.compatible()? else rejected
+ holders see it; Terrain re-meshes on                → apply_bindings(name): Object.set_indexed()
+ HeightField.changed (Lesson 01)                     (removal: _drop_override() loads the
+             │                                        project file, bindings write it back)
+             └──────────────────────────┬───────────────────────────┘
+                                        ▼
+             AssetRegistry._announce(): apply_bindings() for every overridden name
+             (a load may reset a property another binding wrote: Voice:sample:stream)
+             → asset_replaced(name, res) for a new object; asset_reloaded(name, res)
+             SwappableVoiceLine.play() refills its players on the next F11
+```
+
+Order in a frame: `AssetRegistry._process()` runs after the nodes before it in the tree; a reload's `changed` signals run inside that call, and `Terrain` coalesces them into one deferred rebuild. The source of an imported asset is watched as well: a changed source with an unchanged import result is listed as "awaiting import" until the editor reimports.
+
+## Asset registry interface (Lesson 30 on)
+
+| Need | Names |
+|---|---|
+| Registry | `AssetRegistry` (Node): signals `asset_reloaded(asset_name, resource)`, `asset_replaced(asset_name, resource)`; exports `manifest`, `bindings`, `override_folder` ("user://asset_overrides"), `hot_reload`, `poll_seconds` (0.25), `debounce_seconds` (0.2), `deep_reload`, `watch_project_files`; `names()`, `has_asset()`, `resolve(name)`, `override_path()`, `overrides()`, `reload_path()`, `watched_files()`, `poll(now)`, `scan_overrides(now, immediate)`, `reload(name)`, `reload_all()`, `apply_bindings(name)`, `describe()`; reports `missing`, `stray_overrides`, `rejected`, `awaiting_import`, `unresolved_bindings`; counters `reload_count`, `replace_count`, `failed_count`, `last_name`, `last_kind`, `last_load_microseconds`, `exported_build` |
+| Names | `AssetManifest.entries` (`Dictionary[StringName, Resource]`), `has_name()`, `names()`, `resource_of()`, `path_of()`, `problems()` |
+| Holders of new objects | `AssetBinding.asset`, `target` (NodePath relative to the registry, `../Node:property:sub`), `apply(from, value)`, `current(from)`, `node_from()`, `property_path()` |
+| Files | `AssetFiles` (static): `OVERRIDE_EXTENSIONS`, `import_target()`, `is_imported()`, `name_of_file()`, `list_overrides()`, `load_override()`, `compatible()`; `FileWatcher`: `debounce_seconds`, `hash_limit_bytes` (65536), `watch(path, report_existing)`, `unwatch()`, `is_watching()`, `paths()`, `pending()`, `poll(now)`, static `signature(path, limit)`, `polls`, `reports`, `last_poll_microseconds` |
+| Voice | `SwappableVoiceLine.play()`, `stream_swaps` |
+| Tools | `tools/asset_overrides.sh` (modes `path`, `list`, `put`, `remove`, `clear`); `tools/hot_reload.sh` (modes `modes`, `threaded`, `poll`, `latency`, `all`) |
+
+Measured (`tools/hot_reload.sh`, macOS, Godot 4.6.2, ranges over two or three sessions): one poll of the scene's nine files 235–247 µs median, 250–253 µs p95, 342–443 µs max (headless, three runs); write to reload 268–506 ms for a project `.tres`, write to changed pixels 285–446 ms (windowed; one write in each of two later runs took 2.0 and 5.5 s, cause not measured); an override `.wav` reaches `Voice.sample.stream` 302–505 ms after its write; `reload_all()` 5.4–5.7 ms plus one terrain rebuild of 79 ms.
+
+## Scene tree: Lesson 31 (`scenes/lessons/31_editor_plugins.tscn`)
+
+```
+EditorPluginsLesson (Node3D, src/lessons/editor_plugins.gd)
+│     extends src/lessons/asset_registry.gd: all Lesson 01–30 keys; no new
+│     key, no new HUD line
+├── (same nodes as the Lesson 30 scene, plus:)
+└── Cairn      CurvatureMesher (src/sdf/curvature_mesher.gd): shape
+               data/rocks/cairn.tres (five primitives under SdfSmoothUnion
+               and SdfDisplace), detail_rock_material.tres, cell 0.08 m;
+               at (16, 0.15, −34), turned 30° about y, 6 m west of the
+               player's start; listed in Plants.rocks
+```
+
+The lesson's work is in the editor (decision 0031). The plugin `game/addons/walkingexp_tools/` is listed in `editor_plugins/enabled`; the game never loads it.
+
+```
+ editor (EditorPlugin walkingexp_tools.gd)
+ ├── RockGizmoPlugin      on every SdfMesher ── RockHandles.handles(shape)
+ │     _set_handle: drag_value() → HandleMath ray → RockHandles.value_from_ray()
+ │                  pending value, outline preview
+ │     _commit_handle: EditorUndoRedoManager action (context = the node)
+ │                  → leaf property set → SdfShape.changed → SdfMesher re-mesh
+ ├── TerrainGizmoPlugin   on every Terrain ── TerrainHandles.ids_of(field)
+ │     _set_handle: field.set(property, value) live → Terrain rebuild
+ │     _commit_handle: action registered with commit_action(false)
+ ├── ResourceInspectorPlugin   HeightField → HeightFieldPreview (top view, stats)
+ │                             SdfShape → SdfSummary.text(); SdfMesher → Re-mesh now
+ └── AssetDock ("Assets", right dock)  AssetDockModel.rows(manifest, overrides, events)
+       manifest, folder, bindings from the edited scene's first AssetRegistry
+       (none: no rows); refresh on EditorFileSystem.filesystem_changed,
+       resources_reimported, scene_changed, scene_saved, a 1 s timer (opened
+       rows and selection kept); Scan now → EditorFileSystem.scan()
+```
+
+## Authoring interface (Lesson 31 on)
+
+| Need | Names |
+|---|---|
+| Ray math | `HandleMath` (static): `closest_on_line(ray_origin, ray_direction, line_origin, line_direction)` (NAN when parallel), `ray_plane()` (NAN vector when parallel or behind), `ray_in_frame(to_frame, origin, direction)`, `SNAP` 0.001, `snap(v)`, `is_point()`, `ellipse_segments()` |
+| Rock handles | `RockHandles` (static): enum `Kind` {CENTER, END_B, EXTENT, RADIUS, MINOR}, `MIN_SIZE` 0.02; inner classes `Primitive` (`shape`, `frame`, `depth`, `path`) and `Handle` (`primitive`, `kind`, `axis`); `collect(root)`, `handles(root)` (fixed order), `specs_of()`, `property_of()`, `transform_of(SdfTransform)`, `handle_point()`, `size_line()`, `size_of()`, `value_from_ray(shape, kind, axis, origin, direction, view)`, `with_size()`, `handle_name()`, `outline()` |
+| Terrain handles | `TerrainHandles` (static): enum `Id` {MOUND_HEIGHT, MOUND_RADIUS, VALLEY_CENTER, VALLEY_WIDTH}, `NAMES`, `PROPERTIES`, `RADIUS_RANGE`, `HALF_WIDTH_RANGE`; `ids_of(field)`, `point(field, id)`, `value_from_ray(field, id, origin, direction)`, `mound_height_for(field, y)`, `mound_coefficient(field)` (1 − w(0)), `guide_lines(field, size)` |
+| Inspector content | `HeightFieldPreview` (static): `render(field, size, pixels)` (RGB8, +x right, +z down), `sample_point()`, `stats()` (min, max, mean, max_slope_degrees); `SdfSummary` (static): `describe(root)` (nodes, by_class, files, depth, primitives, distinct, shared, lipschitz, size), `text(root)` |
+| Dock content | `AssetDockModel` (static): `WRITTEN`, `REIMPORTED`; `rows(manifest, overrides, events, now, bindings)`, `kind_of()`, `awaiting_import(source)` (source MD5 against `source_md5` of the last import), `describe_event()`, `record()`, `record_writes(events, manifest, mtimes, now)`, `binding_targets(registry)` |
+| Editor plugin | `addons/walkingexp_tools/`: `walkingexp_tools.gd` (EditorPlugin; `CHECK_ARGUMENT` "--walkingexp-editor-check"), `rock_gizmo_plugin.gd` and `terrain_gizmo_plugin.gd` (static `accepts()`, `drag_value()`; `setup(undo_redo)`), `resource_inspector_plugin.gd` (static `handles()`), `asset_dock.gd` (`refresh_rows()`, `scan_now()`, `rows_text()`, counters `refreshes`, `scans_started`). No `class_name`; preloaded by the plugin script |
+| Tools | `tools/editor_check.sh [frames]` (headless editor on a copy of `game/`; called by `tools/check.sh`) |
+
+Measured (headless editor on a copy of `game/`, CPU mesher; macOS, Godot 4.6.2): the plugin's report at editor frame 42–55; one rock `_set_handle()` 94–174 µs; cairn re-mesh 600–608 ms, boulder pile 1894–1953 ms; terrain rebuild 48 ms, drag frames 47–51 ms; Inspector preview 46–48 ms; `scan()` to `filesystem_changed` 59 ms.
+
+## Scene tree: Lesson 32 (`scenes/lessons/32_dialogue_boxes.tscn`)
+
+```
+DialogueBoxesLesson (Node3D, src/lessons/dialogue_boxes.gd)
+│     extends src/lessons/editor_plugins.gd: all Lesson 01–31 keys; no new
+│     key; export hold_rule (NEVER, DURING_CHOICES, WHOLE_CONVERSATION)
+├── (same nodes as the Lesson 31 scene, plus:)
+├── Cairn
+│   └── Talk          DialogueTrigger (@tool Area3D, src/dialogue/dialogue_trigger.gd):
+│                     graph data/dialogue/cairn_conversation.tres, runner
+│                     ../../Dialogue, player ../../Player; at (0, 1.2, 0),
+│                     half extents (2.5, 1.5, 2.5), cooldown 3 s; layer 0,
+│                     mask 1; internal TriggerShape box
+├── Dialogue          DialogueRunner (src/dialogue/dialogue_runner.gd): the
+│                     walk and the flags
+├── DialogueSound     DialogueSound (src/dialogue/dialogue_sound.gd): runner,
+│                     box, voice_line ../Voice; internal BlipPlayer
+├── HUD
+│   └── DialogueLabel top right, three lines, shown with LightLabel (F7)
+└── DialogueLayer     CanvasLayer, layer 2 (above HUD); the last node of the
+    │                 scene (asked first by _unhandled_input)
+    └── DialogueBox   instance of scenes/ui/dialogue_box.tscn, runner ../../Dialogue
+                      Panel (PanelContainer, bottom 15 %–85 %, grows up)
+                        Rows: Speaker, Text (RichTextLabel, BBCode), Choices, Hint
+```
+
+Signals and calls (decision 0032):
+
+```
+ Talk ──start(graph)──▶ Dialogue ──line_started──▶ DialogueBox.open_line()   (reveal from 0)
+ (body_entered,          │        ──line_started──▶ DialogueSound (voice: Voice.play())
+  armed, runner free)    │        ──dialogue_started / dialogue_ended──▶ root (MovementHold)
+                         │        ──dialogue_ended──▶ DialogueBox.close(), Talk (once_flag)
+ DialogueBox ──advance() / choose(i)──▶ Dialogue
+             ──characters_revealed──▶ DialogueSound (blips)
+             ──choices_shown / choices_hidden──▶ root (MovementHold: stick_response, stick_look_speed)
+ Climb.state_changed(CLIMBING) ──▶ root ──set_flag(climbed_face)──▶ Dialogue
+```
+
+## Dialogue interface (Lesson 32 on)
+
+| Need | Names |
+|---|---|
+| Data | `DialogueGraph` (Resource): `title`, `start`, `lines` (`Dictionary[StringName, DialogueLine]`); `has_line()`, `line()`, `ids()`, `targets_of()`, `reachable()`, `problems()` (`PackedStringArray`, empty when valid). `DialogueLine`: `speaker`, `text` (BBCode), `voice` (`VoiceSample`), `next`, `choices`, `condition`, `sets_flag`; `is_shown(flags)`, `available_choices(flags)`. `DialogueChoice`: `text`, `next`, `condition`, `sets_flag`; `is_available()`. `DialogueCondition`: `flag`, `expected`; `passes(flags)`, `describe()` |
+| Walk | `DialogueRunner` (Node): signals `dialogue_started(graph)`, `line_started(id, line)`, `line_finished(id)`, `choice_made(id, index, choice)`, `dialogue_ended(graph, last_id)`, `flag_changed(flag, value)`; `start(graph, from = "")`, `advance()`, `choose(index)` (index among the available choices), `available_choices()`, `stop()`, `is_running()`, `set_flag()`, `flag_value()`, `describe()`; vars `graph`, `current_id`, `current_line`, `flags`, `history`, `skipped`, `conversations_started`, `lines_shown` |
+| Reveal | `Typewriter` (static): `EPSILON` 1e-9, `visible_count(elapsed, rate, total)`, `duration(total, rate)` |
+| Box | `DialogueBox` (Control, `scenes/ui/dialogue_box.tscn`): signals `reveal_finished(id)`, `characters_revealed(from, to, skipped)`, `choices_shown(count)`, `choices_hidden()`; `HELD_ACTIONS`; exports `runner`, `characters_per_second` 30; `open_line()`, `close()`, `accept()`, `parsed_text()`, `is_open()`, `choice_buttons()`, `panel()`, `text_label()`; vars `line_id`, `revealing`, `elapsed`, `total_characters`, `visible_count`, `accepts`, `held_events` |
+| Trigger | `DialogueTrigger` (@tool Area3D): signal `fired(graph)`; `PLAYER_LAYER` 1; exports `graph`, `runner`, `player`, `start_id`, `half_extents`, `cooldown_seconds` 3, `once_flag`; static `rearms(is_inside, now, last_exit, cooldown)`; `notice_entered(now)`, `notice_exited(now)`, `describe()`; vars `inside`, `armed`, `exited_at`, `entries`, `fired_count`, `refused_count` |
+| Sound | `DialogueSound` (Node): `BLIP_ADDRESS` "/dialogue/blip", `SCALE_STEPS` [0, 2, 4, 7, 9], `BLIP_RATE` 44100; exports `runner`, `box`, `voice_line`, `blip_every` 2, `blip_frequency` 440, `blip_seconds` 0.06, `blip_volume_db` −11.1; static `blip_ratio(code)`, `make_blip(frequency, seconds, rate)`; `play_voice(sample)`, `blip(code)`, `describe()`; counters `blips_supercollider`, `blips_godot`, `voices_played` |
+| Movement hold | `MovementHold` (RefCounted): `hold(object)`, `release()`, `is_held()`, `held_values()` (`stick_response` → `HeldStickResponse`, an inner subclass of `StickResponse` whose `apply()` returns zero for every raw vector, also one of length 1 + 2⁻²³ from `Input.get_vector()`; `stick_look_speed` → 0); `held_response` |
+| OSC | `/dialogue/blip f` (frequency, Hz) → `audio/supercollider/32_dialogue.scd` block 2 (`OSCdef(\dialogueBlip)`, `~mix.familyOf[\dialogueBlip] = \voice`) |
+| Tools | `tools/dialogue_nrt.sh [folder] [characters per second] [blip every]` (offline render through `\mixStrip` and `\mixDuckProbe`; prints BLIP and DUCK lines) |
+
+Measured (macOS, Godot 4.6.2): the trigger starts a conversation 3 physics frames after the player is placed inside; 68 characters at 30 per second end after 136 frames at 60 fps; the panel is 896 × 176 px at (192, 520) in 1280 × 720 and 240 px tall with three choices; the 28 blips of `look` through the voice strip peak at −18.28 dBFS and duck the music by −0.79 dB on average, −1.89 dB at most (`tools/dialogue_nrt.sh`).
+
+## Scene tree: Lesson 33 (`scenes/lessons/33_minimal_ui.tscn`)
+
+The last lesson scene: the integrated world of the course.
+
+```
+MinimalUiLesson (Node3D, src/lessons/minimal_ui.gd)
+│     extends src/lessons/dialogue_boxes.gd: all Lesson 01–32 keys, except
+│     that Escape and gamepad Back open the pause menu (Tab still cycles the
+│     debug view); copies the Lesson 02/14 responses and starts Settings
+├── (same nodes as the Lesson 32 scene, with:)
+├── Player            instance of scenes/settings_player.tscn (SettingsPlayer:
+│                     look_sensitivity, invert_look_x, invert_look_y)
+├── Settings          GameSettings (src/ui/game_settings.gd): player, stance,
+│                     box ../DialogueLayer/DialogueBox, receiver ../MusicIn;
+│                     settings_path user://settings.cfg; before HUD
+├── HUD               every label: theme data/ui/walkingexp_theme.tres,
+│   │                 variation HudLabel (DialogueLabel, MenuLabel:
+│   │                 HudLabelSmall), no theme_override_* lines
+│   └── MenuLabel     bottom right (1000–1264 × 655–704 px at 1280 × 720),
+│                     shown with LightLabel (F7): keys, GameSettings.describe()
+├── DialogueLayer
+│   └── DialogueBox   instance of scenes/ui/themed_dialogue_box.tscn
+└── PauseLayer        CanvasLayer, layer 3, process_mode ALWAYS; the last node
+    │                 (its _unhandled_input() runs first)
+    └── PauseMenu     instance of scenes/ui/pause_menu.tscn, settings ../../Settings
+                      Dim (Panel, MenuDim)
+                      MainPage (PanelContainer, MenuPanel, 360 × 220, centered):
+                        Title, Resume, Settings, Quit, Hint
+                      SettingsPage (SettingsMenu, anchors 0.05–0.95):
+                        Left: Title, Scroll → Rows (built in code), Reset, Back, Hint
+                        Plots: StickPlot, TriggerPlot (ResponsePlot, 340 × 250)
+```
+
+Control flow (decision 0033):
+
+```
+ minimal_ui._ready(): super() ── duplicate radial, axial, trigger (+ curve) ── Settings.start(copies)
+ Settings.start(): capture bus volumes ── _define() 14 Specs ── store.load(user://settings.cfg) ── apply_all()
+ SettingsStore.changed(section, key, value) ──▶ GameSettings._apply():
+     stick ──▶ radial and axial StickResponse copies     trigger ──▶ TriggerResponse copy, TriggerCurve
+     look ──▶ SettingsPlayer                             audio ──▶ AudioServer, /mix/level
+     dialogue ──▶ DialogueBox.characters_per_second
+ toggle_pause_menu (Esc, Back) ──▶ PauseMenu._unhandled_input() ── open(): tree paused, mouse visible, /game/pause 1
+ ui_cancel (Esc, B) / toggle_pause_menu while open ──▶ back(): settings → main → close(): save, unpause, mouse, focus, /game/pause 0
+ SettingsMenu rows ──set_value()──▶ GameSettings; Reset ──reset()──▶; Back ──save()──▶ back_requested ──▶ PauseMenu.show_main()
+```
+
+## UI interface (Lesson 33 on)
+
+| Need | Names |
+|---|---|
+| Theme | `UiThemeBuilder` (static): `build()` → `Theme`; `VARIATIONS` (13 type variations and their bases), `PLOT_TYPE` "ResponsePlot", palette `INK`, `PANEL`, `RAISED`, `RAISED_HOVER`, `ACCENT`, `TEXT`, `TEXT_MUTED`; `FONT_SIZE` 16, `SMALL_FONT_SIZE` 14, `HINT_FONT_SIZE` 13, `TITLE_FONT_SIZE` 26. Saved by `tools/ui_theme.sh` to `data/ui/walkingexp_theme.tres` |
+| Store | `SettingsStore` (RefCounted): signal `changed(section, key, value)`; `VERSION` 1; `Status` {DEFAULTS, LOADED, MISSING, CORRUPT}, `STATUS_NAMES`; inner class `Spec` (`section`, `key`, `label`, `is_bool`, `default_value`, `minimum`, `maximum`, `step`, `format`, `accept()`); `define()`, `define_bool()`, `specs()`, `spec()`, `sections()`, `has()`, `value()`, `set_value()`, `reset()`, `is_default()`, `to_config()`, `save(path)`, `load(path)`; vars `status`, `last_error`, `rejected` |
+| Settings | `GameSettings` (Node): signal `applied(section, key, value)`; `LEVEL_ADDRESS` "/mix/level", `READY_ADDRESS` "/mix/ready", `AUDIO_MIN_DB` −40, `AUDIO_MAX_DB` 6, `MUTE_DB` −120, `SUPERCOLLIDER_LEVELS`; exports `settings_path`, `load_on_start`, `player`, `stance`, `box`, `receiver`; `start(responses, trigger)`, `value()`, `set_value()`, `reset()`, `save()`, `load_file()`, `apply_all()`, `stick_response()`, `send_levels()`, static `level_db()`, `describe()`; vars `store`, `stick_responses`, `trigger_response`, `bus_base_db`, `started`, `level_messages`, `saves` |
+| Sections and keys of `user://settings.cfg` | `[meta] version`; `[stick] inner_deadzone, outer_deadzone, exponent`; `[trigger] inner_deadzone, outer_deadzone, start_slope`; `[look] sensitivity, invert_x, invert_y`; `[audio] master_db, voice_db, reverb_db, music_db`; `[dialogue] characters_per_second` |
+| Curve | `TriggerCurve` (static): `MIN_SLOPE` 0, `MAX_SLOPE` 2; `value(k0, t)` = k0 t + (1 − k0) t², `is_two_point()` (the points), `is_parabola()` (the points and end tangent 2 − k0), `start_slope()` (NAN unless `is_parabola()`), `set_start_slope()` |
+| Look | `SettingsPlayer` (CrawlingPlayer): exports `look_sensitivity`, `invert_look_x`, `invert_look_y`; overrides `_rotate_camera()` |
+| Menu | `PauseMenu` (Control): signals `opened`, `closed`; `PAUSE_ADDRESS` "/game/pause"; `Page` {CLOSED, MAIN, SETTINGS}; export `settings`; `open()`, `close()`, `show_main()`, `show_settings()`, `back()`, `is_open()`, `buttons()`, `settings_page()`; vars `page`, `mouse_mode_before`, `requested_mouse_mode`, `focus_before`, `opens`, `pause_messages` |
+| Settings page | `SettingsMenu` (PanelContainer): signal `back_requested`; `open()`, `build()`, `refresh()`, `control_for(section, key)`, `go_back()`; vars `settings`, `focus_controls`, `rows`, `swallowed_stick_events` |
+| Plot | `ResponsePlot` (Control): vars `response` (Callable), `deadzones`, `live_input` (Callable), `caption`; exports `segments` 96, `margin` 10; `plot_rect()`, `to_pixels()`, `samples()`; `_process()` polls `live_input` only while `is_visible_in_tree()`; colors from the theme type `ResponsePlot` |
+| Focus | `FocusChain` (static): `link(controls, wrap = true)` (top, bottom, next, previous; left and right on the control itself; `FOCUS_ALL`), `walk(start, steps)`; `SettingsMenu` links Reset and Back left and right |
+| OSC | `/mix/level s f` (name master, voice or music; dB offset, −120 muted) → `33_menu.scd` `OSCdef(\mixLevel)`; `/game/pause i` (1 open, 0 closed) → `OSCdef(\gamePause)` |
+| Tools | `tools/ui_theme.sh` (writes the theme); `tools/menu_nrt.sh [folder]` (offline render of `\menuLevel` and a strip; PAUSE, RETURN, MUTE, LEVEL, STRIP lines) |
+
+Measured (macOS, Godot 4.6.2): with the menu open the player, the day cycle and every OSC reporter stand, an `AudioStreamPlayer` holds its position, and shader `TIME` advances (0.48 s in 0.50 s); the theme is 21 types, 61 items; `build()` 5.5 ms; the settings page needs 537 px of rows in a 509 px scroll area at 1280 × 720; the SuperCollider pause step reaches within 0.5 dB of −12 dB after 0.115 s (`tools/menu_nrt.sh`).
+
 ## Modules
 
 | Module | Files | Provides | Used by | Lesson |
@@ -1156,6 +1651,84 @@ WaterAudioReporter (physics tick): StreamSurface.nearest_water(camera) →
 | Stream water shader | `shaders/water/stream_water.gdshader`, `data/water/stream_water_material.tres`, `assets/textures/tex_water_ripple_normal.png` | Uniforms `water_view` 0–5, `flow_technique` 0–3, `flow_period` 1.2, `ripple_tile_meters` 2, `ripple_strength` 1, `preserve_contrast`, `ripple_normal`, `channel_map`, `foam_map`, `stream_origin`, `stream_extent`, `stream_texels`, `channel_max_speed`, `sheet_flow_map`, `sheet_max_slope`, `terrain_extent`, `sheet_speed_per_slope` 10, `absorption` 2.5, `water_color`, `edge_fade_meters` 0.12, `water_roughness` 0.05, `water_specular` 0.354, `foam_color`, `foam_strength` 1.4, `foam_crest_slope` 0.12, `rock_ring` 0.35; includes `custom_light.gdshaderinc` (material: `light_model` 3, `light_f0` 0.02); lookups in the mesh's (Terrain) coordinates | `StreamSurface` (a copy) | 25 |
 | Water audio reporter | `src/audio/water_audio_reporter.gd` | `WaterAudioReporter` (Node): `ADDRESS` "/env/water"; exports `stream`, `listener`, `emitter`, `send_rate_hz` 10; vars `sender`, `last_state`, `sends`; static `message_for(state)` → [address, [speed, flow, foam, distance]] | Lesson 25 scene | 25 |
 | Lesson 25 root | `src/lessons/flowing_water.gd` | Page Up (`cycle_water_view`), Page Down (`cycle_water_technique`); camera toward `look_at_xz`; `HUD/StreamLabel` ← `Stream.describe()` + the last `/env/water` values, placed below `WaterLabel` | `scenes/lessons/25_flowing_water.tscn` | 25 |
+| L-system | `src/plants/l_system.gd` | `LSystem` (RefCounted): inner `Module` (symbol, params, `describe()`), `Rule` (symbol, formals, condition `Expression`, weight, successor symbols and argument `Expression`s, text, error); static `rewrite_string(word, rules, generations)`, `bracket_depth_of_string()`, `bracket_depth(word)` (−1 when unbalanced), `to_text()`; `set_constants()`, `add_rule(text)` → error text, `parse_rule()`, `parse_word()`, `rewrite(word, generations)` (parametric, conditions, weighted stochastic choice with `rng`) | `LSystemPlant`, tests, tools | 26 |
+| Plant turtle | `src/plants/plant_turtle.gd` | `PlantTurtle` (RefCounted): `angle_degrees`, `step`, `radius`, `width_ratio`, `segment_taper`, `leaf_size`, `tropism`, `tropism_strength`; `interpret(word)` → `PlantSkeleton`; symbols F f + − & ^ \ / \| $ [ ] ! L (header); start H = +y, L = −x, U = +z | `LSystemPlant`, tests | 26 |
+| Plant skeleton | `src/plants/plant_skeleton.gd` | `PlantSkeleton` (RefCounted): per segment `starts`, `ends`, `radii_start`, `radii_end`, `parents`, `orders`, `path_start`, `path_end`, `pivots`, `branch_start`; per leaf `leaf_positions`, `leaf_frames` (x across, y along, z normal), `leaf_sizes`, `leaf_orders`, `leaf_paths`; `add_segment()`, `add_leaf()`, `segment_count()`, `leaf_count()`, `longest_path()`, `branch_ends()`, `disconnected_count()`, `bounds()` | `PlantTurtle`, `SpaceColonization`, `PlantMesher` | 26 |
+| Space colonization | `src/plants/space_colonization.gd` | `SpaceColonization` (RefCounted): enum `Ending` {NO_POINTS, NO_PULL, NO_NEW_NODE, ITERATIONS}, `ENDING_NAMES`; enum `Step` {GREW, NO_PULL, NO_NEW_NODE} (what `_step()` did); settings `segment_length`, `influence_distance`, `kill_distance`, `max_iterations`, `tip_radius`, `pipe_exponent`; results `nodes`, `parents`, `child_counts`, `radii` (pipe model), `points_start`, `points_left`, `iterations`, `ending`, `milliseconds`; `grow(points)`, `to_skeleton(leaf_size, leaf_count, rng)`, `remaining_points()` | `ColonizedPlant`, tests, tools | 26 |
+| Poisson disk | `src/plants/poisson_disk.gd` | `PoissonDisk` (static): inner `Result` (points, attempts, milliseconds); `bridson(rect, r, k, rng, periodic)`, `dart_throwing(rect, r, max_failures, rng, periodic)`, `smallest_distance()`, `gaps()` → [uncovered fraction, largest distance (INF at or beyond the reach), reach], `packing_fraction()`; background grid of r/√2 cells, stretched in a periodic rectangle so that whole cells divide it | `PlantField`, tests, tools | 26 |
+| Plant mesher | `src/plants/plant_mesher.gd` | `PlantMesher` (static): `CUSTOM0_FORMAT`; inner `Builder`; `skeleton_arrays(skeleton, sides, bark, leaf, leaf_width, leaf_stride, builder)`, `grass_arrays(...)`, `triangle_count()`. Vertex encoding (header): COLOR.rgb albedo, COLOR.a 1 cards / 0 bark; UV2 (root weight, branch weight); CUSTOM0 (pivot xyz, order) as RGBA float | the plant models | 26 |
+| Plant models | `src/plants/plant_model.gd`, `l_system_plant.gd`, `colonized_plant.gd`, `grass_clump.gd`; `data/plants/creosote.tres`, `desert_willow.tres`, `grass_clump.tres` | `PlantModel` (Resource): `seed`, `last_stats`, `build(variant, lod)` → mesh arrays, `format_flags()`, `describe()`. `LSystemPlant`: axiom, rules (text), constants, generations, turtle settings, colors, `sides` [5, 3], `leaf_strides` [1, 2]; `word(v)`, `skeleton(v)`. `ColonizedPlant`: crown ellipsoid, `point_count`, growth settings; `attraction_points()`, `colonize(v)`. `GrassClump`: blades, height range, width, radius, lean, curl, `segments` [4, 2] | `PlantLayer`, `PlantField`, tests, tools | 26 |
+| Plant layer | `src/plants/plant_layer.gd`; `data/plants/grass_layer.tres`, `scrub_layer.tres`, `tree_layer.tres` | `PlantLayer` (Resource): enum `Reason` {KEPT, PATH, WATER, ROCK, SLOPE, THINNED}, `REASON_NAMES`; title, model, variants, seed; placement (`spacing`, `tile_size`, `attempts`, `density`, `dry_density`, `wet_density`, `curvature_weight`, `max_slope_degrees`, `slope_softness_degrees`, `water_clearance`, `rock_clearance`, `avoid_paths`); instances (`scale_range`, `moisture_scale`, `align_to_ground`, `sink`, `dry_color`, `wet_color`, `color_jitter`); drawing (`chunk_size`, `visibility_end`, `visibility_margin`, `lod_distance`, `cast_shadows`); `evaluate(site, random)` → Reason, `keep_probability(site)` | `PlantField`, tests | 26 |
+| Plant world | `src/plants/plant_world.gd` | `PlantWorld` (RefCounted): inner `Site` (point, height, gradient, slope_degrees, mean_curvature, wetness_index, water_distance, rock_distance, on_path, moisture), `Rock` (shape, to_shape, scale, box); `field`, `size`, `vertices_per_side`, `channel`, `rocks`, `clear_boxes`, `wetness_dry` 3, `wetness_wet` 8, `water_reach` 6, `exact_band` 2; grid fields `mean_curvature`, `wetness`, `water`, `rock`; `timings`; `prepare(terrain_mesh, upstream)`, `site(p)`, `moisture()`, `sample()`, `water_distance_exact()`, `rock_distance_exact()` | `PlantField`, tests | 26 |
+| Plant field | `src/plants/plant_field.gd` | `PlantField` (Node3D): enum `PlantView` {LIT, ROOT_WEIGHT, BRANCH_WEIGHT, ORDER, PHASE, MOISTURE}, `VIEW_NAMES`, `FLOATS_PER_INSTANCE` 20; exports `terrain`, `surface_flow`, `stream`, `rocks`, `keep_clear`, `path_clearance` 1.5, `layers`, `material`, `start_view`, `wetness_dry`, `wetness_wet`, `water_reach`, `threaded`; inner `LayerResult` (with `triangles`, the near-level total stored by `place()` and read by `describe()`); vars `view`, `layer_mode`, `culling`, `results`, `world`, `plant_material` (copy), `computed`, `busy`, `compute_milliseconds`, `mesh_milliseconds`; static `candidates_of(layer, size)`, `_random(seed, i, k)`; `place(layer)`, `is_ready()`, `cycle_view()`, `cycle_layers()`, `toggle_culling()`, `total_instances()`, `layer_triangles()`, `describe()`; joins `computes_after_start` | Lesson 26 root, tests, tools | 26 |
+| Plant shader | `shaders/plants/plant.gdshader`, `data/plants/plant_material.tres` | `render_mode cull_disabled`; uniforms `plant_view` 0–5, `base_darkening`, `roughness`, `translucency`; BACKLIGHT on cards only | `PlantField` | 26 |
+| Lesson 26 root | `src/lessons/plants_from_rules.gd` | Home (`cycle_plant_view`), End (`cycle_plant_layers`), Insert (`toggle_plant_culling`); `HUD/PlantLabel` ← `Plants.describe()`, placed below `StreamLabel`; `WaterLabel` hidden while `SurfaceFlow.view` is OFF; while it is shown, `PlantLabel` keeps its key line only | `scenes/lessons/26_plants_from_rules.tscn` | 26 |
+| Wind math | `src/wind/wind_math.gd` | `WindMath` (static): `WAVES` 8, `TIME_WRAP` 64, `GLOBAL_NAMES` (14); `design_velocity(map, rect, p)`, `mean_velocity(globals, map, p)`, `gust(globals, p, tau)`, `velocity()`, `gain(ω, ζ, Ω)`, `lag(ω, ζ, Ω)`, `response(globals, p, ω, ζ, tau)`, `response_rate()`, `amplification(globals, ω, ζ)`, `bend(mean, response, θ_ref, S_ref, max)`, `plant_frequency(ω_ref, scale, phase, jitter)`; the same formulas as `shaders/wind/wind_field.gdshaderinc` | `WindDriver`, `SwayingPlantField`, audio reporters, tests, tools | 27 |
+| Wind field | `src/wind/wind_field.gd`; `data/wind/valley_wind.tres` | `WindField` (Resource): exports `velocity` (2, 0.2), `design_weight` 1, `gust_amount` 0.2, `wavelength_min` 4, `wavelength_max` 48, `spread_degrees` 35, `drift` 0.15, `amplitude_exponent` 1/3, `seed` 27; `wave_vectors`, `amplitudes`, `start_phases`, `drifts`, `wavelengths`; `build_waves()`, `advection_velocity(s, β, mean M)`, `omegas(V)`, `phases_at(t, Ω)`, `pack(s, β, rect, phases, Ω, time)` → globals | `WindDriver`, tests, tools | 27 |
+| Wind driver | `src/wind/wind_driver.gd` | `WindDriver` (Node): `STRENGTHS` [0, 1, 2, 3], `STRENGTH_NAMES`; exports `field`, `surface_flow`, `start_strength` 2, `design_fade_seconds` 2, `time_scale`; vars `strength_index`, `time`, `phases`, `omega_values`, `design_map`, `map_rect`, `design_mean`, `map_texture`, `design_weight`, `globals`, `update_microseconds`; `is_ready()`, `strength()`, `cycle_strength()`, `advection()`, `advance(delta)`, `build_design_map()`, inner `Sample`, `sample(world_point)`, `describe()`; process priority −1; joins `computes_after_start` | Lesson 27 scene | 27 |
+| Stem oscillator | `src/wind/stem_oscillator.gd` | `StemOscillator` (RefCounted): enum `Method` {SEMI_IMPLICIT_EULER, RK4}; `omega`, `zeta`, `position`, `velocity`; `acceleration()`, `step(force, dt)`; static `damped_frequency()`, `resonance_frequency()`, `peak_gain()`, `step_response()`, `settling_time()` | `SwayingPlantField`, tests, tools | 27 |
+| Stem response | `src/wind/stem_response.gd`; `data/wind/grass_sway.tres`, `scrub_sway.tres`, `tree_sway.tres` | `StemResponse` (Resource): `natural_frequency_hz`, `damping_ratio`, `bend_degrees`, `frequency_jitter`, `branch_frequency_ratio`, `branch_damping_ratio`, `branch_bend_degrees`, `flutter_degrees`; `instance_parameters()` → `wind_plant`, `wind_branch` | `SwayingPlantField` | 27 |
+| Swaying plants | `src/wind/swaying_plant_field.gd` | `SwayingPlantField` (extends `PlantField`): enum `WindView` {OFF, GUST, BEND, AMPLIFICATION}, `WIND_VIEW_NAMES`; exports `responses`, `wind`, `sample_near`, `cull_cover_degrees` 30; overrides `_add_instance()` (keeps each plant's phase) and `_finish()` (instance uniforms, `extra_cull_margin`, samples); `plant_phase(k, i)`, `cull_margin()`, `cycle_wind_view()`, `shader_float()`, `reference_speed()`, `max_bend()`, inner `Sample`, `samples`, `describe_wind()` | Lesson 27 scene | 27 |
+| Wind shaders | `shaders/wind/wind_field.gdshaderinc`; `shaders/plants/plant_wind.gdshader`, `data/plants/plant_wind_material.tres` | The include: 14 `global uniform`s and the wind functions. The plant shader: Lesson 26's uniforms, varyings, `ramp()`, `band()` and fragment body unchanged; uniforms `wind_view` 0–3, `wind_reference_speed` 8, `wind_max_bend` 1.2, `flutter_min_hz` 2, `flutter_max_hz` 6; instance uniforms `wind_plant`, `wind_branch`; `vertex()` bends about pivot and root | `SwayingPlantField` | 27 |
+| Field wind reporter | `src/audio/field_wind_reporter.gd` | `FieldWindReporter` (extends `SpatialAudioReporter`): exports `wind`, `full_speed` 12; `field_velocity`; static `strength_of(speed, full)`; sets the parent's `wind_from`, `wind_base`, `wind_per_meter` before each tick | Lesson 27 scene | 27 |
+| Wind audio reporter | `src/audio/wind_audio_reporter.gd` | `WindAudioReporter` (Node): `ADDRESS` "/env/wind", `CELL` 4; exports `wind`, `listener`, `plants`, `send_rate_hz` 10, `foliage_radius` 6, `layer_weights` [0.05, 1, 3], `foliage_reference` 4, `edge_reach` 3; `last_state` (speed \|U\|, gust, foliage, edge; computed when a message is due), `sends`; `is_ready()` (plants sorted into cells), `foliage_at(p)`, `edge_at(p)`, static `message_for(state)` | Lesson 27 scene | 27 |
+| Lesson 27 root | `src/lessons/wind.gd` | Delete (`cycle_wind_strength`; with Shift: `SwayingPlantField.cycle_wind_view()`); `HUD/WindLabel` ← `Wind.describe()`, the wind at the player, \|w\| and the `/wind` and `/env/wind` values at the listener (the camera), `Plants.describe_wind()`, placed below `PlantLabel`; key line only while `WaterLabel` is shown | `scenes/lessons/27_wind.tscn` | 27 |
+| OSC decoder | `src/audio/osc_decoder.gd` | `OscDecoder` (static): `MAX_DEPTH` 8; inner `Message` (`address`, `tags`, `args`, `timetag`, `arrival_unix`, `arrival_usec`) and `Result` (`messages`, `error`, `ok()`); `decode(bytes)` (types i f s S b h d T F N I, bundles nested), `tag_to_unix(bytes)` (tag 0 or 1 → 0.0) | `OscReceiver`, tests, tools | 28 |
+| OSC receiver | `src/audio/osc_receiver.gd` | `OscReceiver` (Node): signal `message_received`; exports `port` 9000, `bind_address` "127.0.0.1", `listen_on_ready`; vars `bound`, `packets_received`, `messages_received`, `malformed`, `last_error`, `unhandled`; `listen(port)` (warns on failure), `stop()`, `register(address, callable)`, `unregister(address, callable)`, `poll()` (from `_process()`), `dispatch(message)` | Lesson 28 scene (`MusicIn`), `BeatFollower`, tests, `tools/godot/beat_listen.gd` | 28 |
+| Score mapping | `src/music/score_mapping.gd`; `data/music/score_mapping.tres` | `ScoreMapping` (Resource): `speed_full` 3, `effort` [0, 0.05, 0.25, 0.45, 0.5, 0.3], `intensity_rise` 1, `intensity_fall` 4; `density_base` 0.3, `wind_full` 8, `wind_weight` 0.4, `water_distance` 6, `water_weight` 0.3, `density_time` 2; `safe_margin` 0.03, `edge_margin` −0.02, `lean_full` 0.05, `still_speed` 0.6, `tension_rise` 0.3, `tension_fall` 2.5; `altitude_time` 3, `register_thresholds` [2, 7], `register_band` 0.75, `register_dwell` 4; `mode_thresholds` [−4, 8], `mode_band` 1.5, `mode_dwell` 4; `traversal_hold` 0.3 | `ScoreMapper` | 28 |
+| Hysteresis levels | `src/music/hysteresis_levels.gd` | `HysteresisLevels` (RefCounted): `thresholds`, `band`, `dwell`, `level`, `since_change`, `changes`; `_init(thresholds, band, dwell)`, static `plain_level()`, `reset(value)`, `update(value, delta)` (one level per change, after the dwell) | `ScoreMapper`, tests, `tools/godot/score.gd` | 28 |
+| Score mapper | `src/music/score_mapper.gd` | `ScoreMapper` (Node): enum `Traversal` {WALK, CROUCH, CRAWL, SCRAMBLE, CLIMB, AIR}, `TRAVERSAL_NAMES`, `REGISTER_NAMES`, `MODE_NAMES`, `CONTROLS_ADDRESS`, `TRAVERSAL_ADDRESS`; exports `mapping`, `player`, `climb`, `posture`, `monitor`, `day_cycle`, `wind`, `stream`, `send_rate_hz` 10, `smoothing`, `hysteresis`; var `sender` (the `Osc` autoload); inputs, goals, controls (Score interface); `sends`, `traversal_sends`, `update_microseconds`; `read_inputs()`, `classify()`, `update_controls()`, `register_value()`, `controls_message()`, static `follow()`, `intensity_target()`, `density_target()`, `tension_target()`, `describe()` | Lesson 28 scene (`Score`), root, tests, `tools/godot/score.gd` | 28 |
+| Beat follower | `src/music/beat_follower.gd` | `BeatFollower` (Node): `BEAT_ADDRESS`, `BAR_ADDRESS`; exports `receiver`, `window` 64, `pulse_decay` 0.12, `offbeat_strength` 0.55; vars `bar`, `beat`, `beats_per_bar`, `tempo_bpm`, `lead`, `chord`, `mode_name`, `beats_received`, `late`, `latencies`, `smallest_headroom`, `pulses`, `pulse_time`, `pulse_strength`; `on_beat()`, `on_bar()`, `release(now)`, `pulse_value(now)`, `pending_count()`, static `latency_of()`, `latency_quantile()`, `latency_median()`, `latency_jitter()`, `describe()` | Lesson 28 scene (`Beat`), `BeatPulse`, root, tests, `tools/godot/beat_listen.gd` | 28 |
+| Beat pulse | `src/music/beat_pulse.gd` | `BeatPulse` (Control): exports `follower`, `radius` 14, `color`, `ring`; draws a ring and a disc scaled by `pulse_value()` every frame | Lesson 28 scene (`HUD/BeatPulse`) | 28 |
+| Score (sclang) | `audio/supercollider/28_score.scd` | Block 1 `~score` (chains, voicing, rules R1–R5, lead notes, state), block 2 SynthDefs `\scorePad`, `\scoreLead`, `\scoreBass`, block 3 `Pdefn`s, `Pdef(\scoreHarmony, \scoreBass, \scoreLead)`, `startBeats()`; block 4 `OSCdef(\musicControls, \musicTraversal)`, clock, start (server); block 5 report; block 6 stop | `ScoreMapper` (sends to it), `BeatFollower` (receives from it), tools | 28 |
+| Lesson 28 root | `src/lessons/generative_score.gd` | No key; `HUD/ScoreLabel` ← `Score.describe()` and `Beat.describe()` with `MusicIn`'s port or error, placed below `WindLabel` and shown with `LightLabel` (F7) (`StreamLabel` and `PlantLabel` cut to their key lines while shown); `HUD/BeatPulse` right of it; first line only while `WaterLabel` is shown | `scenes/lessons/28_generative_score.tscn` | 28 |
+| WAV file | `src/mix/wav_file.gd` | `WavFile` (RefCounted): static `read(path)` (RIFF chunks; PCM 16/24/32, float 32, extensible), static `save(path, interleaved, channels, rate)` (float 32); `sample_rate`, `channels`, `frames`, `data` (interleaved), `error`; `channel(i)`, `duration_seconds()` | tools, `tools/godot/mix_measure.gd`, `tools/godot/mix_godot.gd` | 29 |
+| Audio measure | `src/mix/audio_measure.gd` | `AudioMeasure` (static): level (`to_db`, `peak`, `rms`, `energy`, `bad_count`, `largest_step`, `first_arrival`), decay (`energy_decay_db` Schroeder EDC, `decay_fit` T20/T30 with r², `reverberation_time`, `clarity_db` C50), loudness (`k_weighting(rate)`, `k_filter`, `loudness(channels, rate, gated)` BS.1770-4), `settle_time`, `mean`, `db_curve` | tools, tests | 29 |
+| Impulse response | `src/mix/impulse_response.gd` | `ImpulseResponse` (static): `decay_amplitude(t, rt60)`, `time_constant(rt60)`, `tail(rt60, seconds, rate, seed, predelay, rise)`, `onset(t, predelay, rise)` (the curvature-2 segment of `Env`), `add_taps()`, `normalize_energy()`: the CPU twin of `\mixImpulseResponse` | `test_29_mix_math.gd` | 29 |
+| Reverb zone | `src/mix/reverb_zone.gd` | `ReverbZone` (@tool Area3D): `AUDIO_LAYER`, `BUS_PREFIX`; exports `zone_id`, `zone_name`, `half_extents`, `fade_meters`, `is_default`; layer 20, mask 0, monitoring off; internal `ZoneShape` box at the 0.5 contour of each axis; `weight_at()`, `shape_half_extents()`, static `box_weight()`, `bus_name_for()` | Lesson 29 scene, `ZoneReporter`, `VoiceLine`, `MixBusLayout`, tools, tests | 29 |
+| Zone blend | `src/mix/zone_blend.gd` | `ZoneBlend` (static): `composite(weights, priorities, default_index)` (priority "over", default takes the rest), `gains()` (√share), `dominant()` | `ZoneReporter`, tests | 29 |
+| Zone reporter | `src/audio/zone_reporter.gd` | `ZoneReporter` (Node): `ADDRESS` "/env/zone"; exports `player`, `zones`, `send_rate_hz` 10, `sample_height` 0; vars `sender`, `shares`, `sends`; `shares_at()`, static `message_for()`, `dominant()`, `describe()` | Lesson 29 scene (`ZoneAudio`), `VoiceLine`, root, tests, `tools/godot/mix_godot.gd` | 29 |
+| Voice line | `src/mix/voice_line.gd` | `VoiceLine` (Node): enum `Route`, `ROUTE_NAMES`, `PLAY_ADDRESS`, `READY_ADDRESS`, `SILENT_DB`; exports `sample` (`VoiceSample`), `zone_reporter`, `receiver`, `route`, `volume_db` −11.1, `send_db` −12, `ready_timeout` 2.5; internal players Dry and Wet_<zone>; `play()`, `engine_now()`, `supercollider_ready()`, `cycle_route()`, `players()`, static `wet_volume_db()`, `describe()` | Lesson 29 scene (`Voice`), root, tests, `tools/godot/mix_godot.gd` | 29 |
+| Voice sample | `src/mix/voice_sample.gd` | `VoiceSample` (Resource): exports `stream` (`AudioStream`), `sample_index` (into `~mix.sampleFiles`); `data/audio/vo_murmur_01.tres` points at `assets/audio/samples/vo_murmur_01.wav`, index 0 | `VoiceLine` (`sample`), `tools/godot/mix_godot.gd`, tests | 29 |
+| Mix bus layout | `src/mix/mix_bus_layout.gd`; `data/audio/mix_bus_layout.tres` | `MixBusLayout` (static): `VOICE`, `CEILING_DB`; `build(fits)` (Master with AudioEffectHardLimiter, Voice, `Reverb_<zone>` with AudioEffectReverb), `reverb_for(fit)`, `volume_for(energy, wet_db)`, `reverb_on(bus)` | `tools/godot/mix_godot.gd` (writes the .tres), Lesson 29 root (assigns it), tests | 29 |
+| Mix (sclang) | `audio/supercollider/29_mix.scd` | Block 1 `~mix` (families, zones, image sources, bus plan), block 2 SynthDefs, block 3 buffers (spectra by `preparePartConv`, samples), block 4 buses, groups, strips, duck, zone reverb, limiter, routed responders, `OSCdef(\envZone, \mixVoice)`, `/mix/ready` heartbeat (server); block 5 report; block 6 stop | `ZoneReporter`, `VoiceLine` (send to it), tools | 29 |
+| Lesson 29 root | `src/lessons/mix_and_space.gd` | Export `bus_layout` (set on the AudioServer before the rest of `_ready()`); `play_voice_line`: F11 or keypad Enter plays, with Shift cycles the route; `HUD/MixLabel` ← zones, bundles, the dominant zone's Godot reverb, the voice, placed below `ScoreLabel` and shown with `LightLabel` (F7); first line only while `WaterLabel` is shown | `scenes/lessons/29_mix_and_space.tscn` | 29 |
+| File watcher | `src/assets/file_watcher.gd` | `FileWatcher` (RefCounted): `debounce_seconds` 0.2, `hash_limit_bytes` 65536; `watch(path, report_existing)`, `unwatch()`, `is_watching()`, `paths()`, `pending()`, `clear()`, `poll(now)` (paths whose new signature stayed unchanged for the debounce, each once), static `signature(path, limit)` ("mtime:size[:md5]", "" when missing); `polls`, `reports`, `last_poll_microseconds` | `AssetRegistry`, tests, `tools/godot/hot_reload.gd` | 30 |
+| Asset files | `src/assets/asset_files.gd` | `AssetFiles` (static): `OVERRIDE_EXTENSIONS` (tres, res, png, jpg, jpeg, webp, wav, ogg; order of preference); `import_target()` (the `.import` file's `[remap]` path), `is_imported()`, `name_of_file()`, `list_overrides(folder)` ({name: path}), `load_override(path)` (ResourceLoader, `Image.load_from_file` + mipmaps → `ImageTexture`, `AudioStreamWAV.load_from_file`, `AudioStreamOggVorbis.load_from_file`), `compatible(original, candidate)` | `AssetRegistry`, tests | 30 |
+| Asset manifest | `src/assets/asset_manifest.gd`; `data/assets/asset_manifest.tres` | `AssetManifest` (@tool Resource): export `entries` (`Dictionary[StringName, Resource]`); `has_name()`, `names()`, `resource_of()`, `path_of()` ("" for sub-resources), `problems()`. The `.tres` lists seven names: `score_mapping`, `terrain_field`, `terrain_material`, `tex_water_ripple_normal`, `vo_murmur_01`, `voice_line`, `water_material` | `AssetRegistry` (`manifest`), tests | 30 |
+| Asset binding | `src/assets/asset_binding.gd` | `AssetBinding` (Resource): exports `asset`, `target` (NodePath relative to the registry; property names after colons); `node_from()`, `property_path()`, `apply(from, value)` (checks each step, then `Object.set_indexed()`), `current(from)` | `AssetRegistry` (`bindings`), Lesson 30 scene (three sub-resources), tests | 30 |
+| Asset registry | `src/assets/asset_registry.gd` | `AssetRegistry` (Node): signals `asset_reloaded`, `asset_replaced`; exports `manifest`, `bindings`, `override_folder` "user://asset_overrides", `hot_reload`, `poll_seconds` 0.25, `debounce_seconds` 0.2, `deep_reload`, `watch_project_files`; `resolve()`, `poll(now)`, `scan_overrides()`, `reload(name)` (`CACHE_MODE_REPLACE` or `_DEEP`), `reload_all()`, `apply_bindings()`, `describe()`; an override's removal loads the project file again (unwatched during the override) before the bindings write it back; after every change of any name the bindings of the overridden names are written again, before the signals; reports `missing`, `stray_overrides`, `rejected`, `awaiting_import`, `unresolved_bindings`; watches `user://` only when `OS.has_feature("template")` | Lesson 30 scene (`Assets`), root, tests, `tools/godot/hot_reload.gd` | 30 |
+| Swappable voice line | `src/mix/swappable_voice_line.gd` | `SwappableVoiceLine` (extends `VoiceLine`): `play()` stops and refills every player whose stream is not `sample.stream`; `stream_swaps` | Lesson 30 scene (`Voice`), tests | 30 |
+| Lesson 30 root | `src/lessons/asset_registry.gd` | `reload_assets`: keypad + calls `AssetRegistry.reload_all()`, with Shift toggles `hot_reload`; `HUD/AssetLabel` ← `Assets.describe()`, placed below `MixLabel` and shown with `LightLabel` (F7); first line only while `WaterLabel` is shown | `scenes/lessons/30_asset_registry.tscn` | 30 |
+| Handle math | `src/authoring/handle_math.gd` | `HandleMath` (static): nearest point of a line to a ray, ray–plane intersection, rays carried into a frame, 1 mm snapping, ellipse polylines | `RockHandles`, `TerrainHandles`, gizmo plugins, tests | 31 |
+| Rock handles | `src/authoring/rock_handles.gd` | `RockHandles` (static): leaves of an SdfShape tree with their frames (product of SdfTransforms), handles per primitive kind (ellipsoid and box: center and three extents; sphere: center, radius; capsule: a, b, radius; torus: center, major, minor), handle points, the value a ray asks for, outlines | `rock_gizmo_plugin.gd`, tests | 31 |
+| Terrain handles | `src/authoring/terrain_handles.gd` | `TerrainHandles` (static): mound height and radius on any `HeightField`, valley center and half width on a `ValleyHeightField`; `mound_height_for()` (one exact Newton step, slope 1 − w(0)); guide lines | `terrain_gizmo_plugin.gd`, tests | 31 |
+| Height field preview | `src/authoring/height_field_preview.gd` | `HeightFieldPreview` (static): top view (height and hillshade, light from the north-west), statistics on the same grid | `resource_inspector_plugin.gd`, tests | 31 |
+| SDF summary | `src/authoring/sdf_summary.gd` | `SdfSummary` (static): node and leaf counts, shared leaves, external files, depth, Lipschitz bound, bounds; a three- or four-line text | `resource_inspector_plugin.gd`, tests | 31 |
+| Asset dock model | `src/authoring/asset_dock_model.gd` | `AssetDockModel` (static): rows of the asset dock from a manifest, the override listing and recorded events; writes by modification time, reimports by path, "awaiting import" by MD5; binding targets resolved from NodePaths | `asset_dock.gd`, tests | 31 |
+| Editor plugin | `addons/walkingexp_tools/plugin.cfg`, `walkingexp_tools.gd`, `rock_gizmo_plugin.gd`, `terrain_gizmo_plugin.gd`, `resource_inspector_plugin.gd`, `asset_dock.gd` | `EditorPlugin` registering two `EditorNode3DGizmoPlugin`s (rock handles: preview, commit at mouse-up; terrain handles: live writes), an `EditorInspectorPlugin` (field preview, SDF summary, Re-mesh now) and the "Assets" dock; every edit one `EditorUndoRedoManager` action with the node as context; a report line for `tools/editor_check.sh` | the editor only (`editor_plugins/enabled`) | 31 |
+| Lesson 31 root | `src/lessons/editor_plugins.gd` | Extends the Lesson 30 root; no key, no HUD line | `scenes/lessons/31_editor_plugins.tscn` | 31 |
+| Dialogue data | `src/dialogue/dialogue_condition.gd`, `dialogue_choice.gd`, `dialogue_line.gd`, `dialogue_graph.gd`; `data/dialogue/cairn_conversation.tres` | `DialogueCondition`, `DialogueChoice`, `DialogueLine`, `DialogueGraph` (Resources): lines by id, next ids, choices, one-flag conditions; `reachable()` (breadth first), `problems()` | `DialogueRunner`, `DialogueTrigger`, tests | 32 |
+| Dialogue runner | `src/dialogue/dialogue_runner.gd` | `DialogueRunner` (Node): walks a graph, skips lines whose condition fails (at most `lines.size()` steps), holds the flags, emits six signals; never calls a view | Lesson 32 scene (`Dialogue`), tests | 32 |
+| Typewriter | `src/dialogue/typewriter.gd` | `Typewriter` (static): floor(elapsed · rate + 1e-9) visible characters, capped at the total | `DialogueBox`, tests | 32 |
+| Dialogue box | `src/dialogue/dialogue_box.gd`; `scenes/ui/dialogue_box.tscn` | `DialogueBox` (Control): speaker, BBCode text revealed by `visible_characters` against `get_total_character_count()`, choice buttons with wrapping focus, `ui_accept` handling; marks `HELD_ACTIONS` handled while open | Lesson 32 scene (`DialogueLayer/DialogueBox`), tests | 32 |
+| Dialogue trigger | `src/dialogue/dialogue_trigger.gd` | `DialogueTrigger` (@tool Area3D): one conversation per entry, re-armed after `cooldown_seconds` outside, optional `once_flag`; internal box shape | Lesson 32 scene (`Cairn/Talk`), tests | 32 |
+| Dialogue sound | `src/dialogue/dialogue_sound.gd` | `DialogueSound` (Node): a line's `VoiceSample` through `VoiceLine`, or pentatonic blips (OSC `/dialogue/blip` or an internal `BlipPlayer`) | Lesson 32 scene (`DialogueSound`), tests | 32 |
+| Movement hold | `src/dialogue/movement_hold.gd` | `MovementHold` (RefCounted): swaps the player's `stick_response` for one that maps every stick to zero and sets `stick_look_speed` 0; restores both | Lesson 32 root, tests | 32 |
+| Dialogue (sclang) | `audio/supercollider/32_dialogue.scd` | Block 1 `\dialogueBlip`; block 2 `OSCdef(\dialogueBlip)` on `/dialogue/blip`, the blip in the mix's source group on the voice bus; block 3 frees | `DialogueSound` (OSC), `tools/dialogue_nrt.sh` | 32 |
+| Lesson 32 root | `src/lessons/dialogue_boxes.gd` | Extends the Lesson 31 root; no key; `Climb.state_changed` → `climbed_face`; `hold_rule` drives `MovementHold`; `HUD/DialogueLabel` (top right) | `scenes/lessons/32_dialogue_boxes.tscn` | 32 |
+| UI theme | `src/ui/ui_theme_builder.gd`; `data/ui/walkingexp_theme.tres`; `tools/ui_theme.sh`, `tools/godot/ui_theme.gd` | `UiThemeBuilder` (static): the game's `Theme` (system fonts, StyleBoxFlats, colors, 13 type variations, the custom type `ResponsePlot`); the tool saves it with `ResourceSaver` | `pause_menu.tscn`, `themed_dialogue_box.tscn`, the Lesson 33 scene's HUD labels, tests | 33 |
+| Settings store | `src/ui/settings_store.gd` | `SettingsStore`: the list of settings (`Spec`), values clamped or refused, `changed` on change, `ConfigFile` save and load with `[meta] version` | `GameSettings`, tests | 33 |
+| Game settings | `src/ui/game_settings.gd` | `GameSettings` (Node): 14 settings in five sections, defaults from the scene's objects, applied at once to the stick and trigger response copies, the player, the buses and the dialogue box; `/mix/level` to SuperCollider, again on `/mix/ready` | Lesson 33 scene (`Settings`), `SettingsMenu`, `PauseMenu`, tests | 33 |
+| Trigger curve | `src/ui/trigger_curve.gd` | `TriggerCurve` (static): a two-point `Curve` with tangents k0 and 2 − k0, c(t) = k0 t + (1 − k0) t² | `GameSettings`, tests | 33 |
+| Settings player | `src/player/settings_player.gd`; `scenes/settings_player.tscn` | `SettingsPlayer` (CrawlingPlayer): look sensitivity and inversion in `_rotate_camera()` | Lesson 33 scene (`Player`) | 33 |
+| Pause menu | `src/ui/pause_menu.gd`; `scenes/ui/pause_menu.tscn` | `PauseMenu` (Control): pauses the tree, frees the mouse, main and settings pages, `/game/pause`; reads `toggle_pause_menu` and `ui_cancel` first | Lesson 33 scene (`PauseLayer/PauseMenu`), tests | 33 |
+| Settings page | `src/ui/settings_menu.gd` | `SettingsMenu` (PanelContainer): one row per setting (slider or check button), Reset, Back (saves), two plots; swallows the left stick for the GUI | `pause_menu.tscn` (`SettingsPage`), tests | 33 |
+| Response plot | `src/ui/response_plot.gd` | `ResponsePlot` (Control): a response curve, deadzone bands, the diagonal and the live input, drawn in `_draw()` | `pause_menu.tscn` (`StickPlot`, `TriggerPlot`), tests | 33 |
+| Focus chain | `src/ui/focus_chain.gd` | `FocusChain` (static): focus neighbors through a list with wrap-around, Left and Right held on each control; `walk()` for tests | `PauseMenu`, `SettingsMenu`, tests | 33 |
+| Themed dialogue box | `scenes/ui/themed_dialogue_box.tscn` | Lesson 32's `DialogueBox` with its styles in the theme (`DialoguePanel`, `DialogueSpeaker`, `DialogueHint`) | Lesson 33 scene (`DialogueLayer/DialogueBox`) | 33 |
+| Menu (sclang) | `audio/supercollider/33_menu.scd` | Block 1 `\menuLevel`; block 2 the stage at the head of the master group, `OSCdef(\mixLevel)` on `/mix/level`, `OSCdef(\gamePause)` on `/game/pause`; block 3 reports; block 4 frees and restores the faders | `GameSettings`, `PauseMenu` (OSC), `tools/menu_nrt.sh` | 33 |
+| Lesson 33 root | `src/lessons/minimal_ui.gd` | Extends the Lesson 32 root; no key; copies the response resources, starts `Settings`, hands it to the menu; `HUD/MenuLabel` (bottom right) | `scenes/lessons/33_minimal_ui.tscn` | 33 |
 | Lesson 21 root | `src/lessons/halfedge_mesh.gd` | - (`cycle_halfedge_view`), = (`toggle_halfedge_pin`); `HUD/MeshLabel` ← `Halfedges.describe()` (shown with the view and `HUD/LightLabel`); `HUD/Crosshair` placed at `Halfedges.aim` | `scenes/lessons/21_halfedge_mesh.tscn` | 21 |
 | Lesson 03 root | `src/lessons/painting_the_ground.gd` | Paint view, contour, tonemapper, and fog keys; ColorStrip placement; export `ramp_tower` (placed at ground height when set); HUD lines | `scenes/lessons/03_painting_the_ground.tscn` | 03 |
 
@@ -1166,7 +1739,7 @@ WaterAudioReporter (physics tick): StreamSurface.nearest_water(camera) →
 | `move_forward`, `move_back`, `move_left`, `move_right` | W S A D | Left stick | `player.gd` |
 | `look_left`, `look_right`, `look_up`, `look_down` | Arrow keys (mouse handled separately) | Right stick | `player.gd` |
 | `release_mouse` | Esc | — | `player.gd` |
-| `cycle_debug_view` | Tab | Back / Select | `sandbox.gd` |
+| `cycle_debug_view` | Tab | Back / Select | `sandbox.gd` (in the Lesson 33 scene Back opens the pause menu first) |
 | `cycle_normal_method` | N | Y (north) | `sandbox.gd` |
 | `cycle_tick_rate` | T | D-pad up | `walking_on_a_surface.gd` (30, 60, 144 Hz); no other scene reads it |
 | `toggle_blend_rule` | B | D-pad down | `walking_on_a_surface.gd` |
@@ -1225,6 +1798,20 @@ WaterAudioReporter (physics tick): StreamSurface.nearest_water(camera) →
 | `cycle_flow_view` | Space (Shift+Space: water at the crosshair, read from the event) | — | `flow_on_surfaces.gd` (`SurfaceFlow.cycle_view()`: water paths, −∇h arrows, seed census, designed wind, its exact and co-exact parts, off; with Shift `SurfaceFlow.drop_water()`) |
 | `cycle_water_view` | Page Up | — | `flowing_water.gd` (`StreamSurface.cycle_view()`: lit, flow, phase weights, stretch checkers, foam, depth) |
 | `cycle_water_technique` | Page Down | — | `flowing_water.gd` (`StreamSurface.cycle_technique()`: two phases, one phase, still, two phases on Lesson 24's sheet flow) |
+| `cycle_plant_view` | Home | — | `plants_from_rules.gd` (`PlantField.cycle_view()`: lit, root weight, branch weight, branch order, instance phase, moisture) |
+| `cycle_plant_layers` | End | — | `plants_from_rules.gd` (`PlantField.cycle_layers()`: all layers, grass, scrub, trees alone, none) |
+| `toggle_plant_culling` | Insert | — | `plants_from_rules.gd` (`PlantField.toggle_culling()`: visibility ranges and levels of detail on or off) |
+| `cycle_wind_strength` | Delete (Shift+Delete: next wind view) | — | `wind.gd` (`WindDriver.cycle_strength()`: calm, as designed, windy, gale; with Shift `SwayingPlantField.cycle_wind_view()`: off, gust factor, bend angle, dynamic amplification) |
+| `play_voice_line` | F11, keypad Enter (with Shift: next voice route) | — | `mix_and_space.gd` (`VoiceLine.play()`; with Shift `VoiceLine.cycle_route()`: auto, SuperCollider, Godot) |
+| `reload_assets` | Keypad + (with Shift: pause or resume polling) | — | `asset_registry.gd` (lesson root; `AssetRegistry.reload_all()`; with Shift toggles `AssetRegistry.hot_reload`) |
+| `toggle_pause_menu` | Esc (physical) | Back / Select | `pause_menu.gd` (Lesson 33 scene: opens the menu; with the menu open, one page back) |
+| `ui_cancel` (built-in) | Esc | B (east; added by Lesson 33) | `pause_menu.gd` (one page back while the menu is open) |
+
+Lesson 31 adds no input action. Its controls are the editor's own: handles are dragged with the mouse in the 3D view, edits are undone with the editor's undo shortcut.
+
+Lesson 32 adds no action. The dialogue box reads Godot's built-in UI actions: `ui_accept` (Enter, keypad Enter, Space; the project adds gamepad A, written through `ProjectSettings`, because the default has no gamepad button) and `ui_up` / `ui_down` (arrow keys, D-pad, left stick). Each of these keys also carries a gameplay action read in the Lesson 32 scene (Enter `step_flow`, keypad Enter `play_voice_line`, Space `cycle_flow_view`, A `cycle_slice_view`, D-pad up `toggle_crouch`, arrows `look_*`, left stick `move_*`). While the box is open it marks `ui_accept`, `ui_select` and the four `ui_*` directions handled, and the lesson root holds the polled stick and stick look while choices are shown (`MovementHold`). The held actions cover more keys than the box uses: `ui_select` is also gamepad Y (`cycle_normal_method`), and `ui_left` / `ui_right` are also D-pad left and right (`cycle_paint_view`, `toggle_contours`); these do nothing while the box is open. The box leaves `ui_cancel` (Escape; Lesson 33 adds gamepad B) alone, so Escape still reaches the player's `release_mouse`.
+
+Lesson 33 adds one action, `toggle_pause_menu` (physical Escape, gamepad Back), and gamepad B on the built-in `ui_cancel` (whose default is Escape alone); both were written through `ProjectSettings`, every event with device −1. No key was free on the gamepad: Back is also `cycle_debug_view` (Lesson 01, which keeps Tab) and B is `toggle_step_timing` (Lesson 05). In the Lesson 33 scene `PauseMenu`, in the last node, reads them before the player and the root: `open()` pauses the tree, so the rest of the event reaches no pausable node; with the menu open it marks the event handled, since `close()` runs the tree again within the same event. Escape therefore opens the menu (which frees the mouse) and Back no longer cycles the debug view in that scene; earlier scenes do not read `toggle_pause_menu`. Inside the menu the built-in `ui_up` / `ui_down` (arrows, D-pad, left stick), `ui_focus_next` / `ui_focus_prev` (Tab, Shift+Tab), `ui_left` / `ui_right` (slider steps; `FocusChain` points the left and right neighbors of every control at itself, so on a check button they do nothing, and `SettingsMenu` links Reset and Back to each other) and `ui_accept` drive the focus; the settings page swallows the left stick's motion events for the GUI so that the plot can poll it.
 
 `player.gd` reads the move actions twice from Lesson 02 on: `Input.get_vector(..., 0.0)` for the raw stick (no deadzone), and either the built-in radial deadzone (0.15, the action deadzone) or `StickResponse.apply()` for the shaped stick.
 
@@ -1258,7 +1845,15 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 | `scenes/lessons/22_discrete_curvature.tscn` | 22 | Lesson 21 scene with `Halfedges` starting off, plus `Curvature` (`CurvatureMap`: the boulders and the climbing face colored by their discrete K, H, k1 or k2 from `DiscreteCurvature` on the Lesson 21 halfedge meshes, or by Lesson 09's implicit values, or by the difference), `HUD/CurvatureLabel` (discrete and implicit values under the crosshair, Gauss–Bonnet per rock) and `HUD/CurvatureBar`; keys ` and F12. |
 | `scenes/lessons/23_laplacian_and_flow.tscn` | 23 | Lesson 22 scene with `Curvature` starting off and the player north of the piles, plus `Weathered` (`WeatheredRock`: a copy of the boulder pile beside the original at (14, 23), rounded by five implicit mean curvature flow steps on a worker thread, volume restored, base kept, trimesh collision of the flowed triangles) and `HUD/FlowLabel` (steps, CG iterations and residuals, times, volume, area, the explicit bound); keys Return (Shift+Return) and Backspace. |
 | `scenes/lessons/24_flow_on_surfaces.tscn` | 24 | Lesson 23 scene with the player on top of the mound (camera pitched 28° down, looking south) and Lesson 23's `FlowLabel` hidden, plus `SurfaceFlow` (−∇h on the terrain, sampled from Lesson 01's height field into a `HalfedgeMesh`, and on the boulders and the climbing face; water paths from ten terrain springs and three rock springs, rock paths continued over the terrain; a census of 1024 seeds and their sinks; the flow map for Lesson 25; a wind field designed from five arrows on a 33 × 33 grid and its Hodge decomposition) and `HUD/WaterLabel`; keys Space (six views) and Shift+Space (water at the crosshair). |
-| `scenes/lessons/25_flowing_water.tscn` | 25 | Lesson 24 scene with the Terrain on `valley_height_field.tres` (a meandering valley north of the mound), the player on the stream's south bank (camera pitched 12° down, looking west), Lesson 24's view off and a first spring at (62, −43), plus `StreamStones` (three tors in the stream), `Stream` (`StreamSurface`: the channel along water path 0, its mesh, the two-phase flow-map shader, foam carried by semi-Lagrangian steps), `Emitters/Water` and `WaterAudio` (`/env/water`), `HUD/StreamLabel`; keys Page Up (six views) and Page Down (four techniques). `run/main_scene` points here. |
+| `scenes/lessons/25_flowing_water.tscn` | 25 | Lesson 24 scene with the Terrain on `valley_height_field.tres` (a meandering valley north of the mound), the player on the stream's south bank (camera pitched 12° down, looking west), Lesson 24's view off and a first spring at (62, −43), plus `StreamStones` (three tors in the stream), `Stream` (`StreamSurface`: the channel along water path 0, its mesh, the two-phase flow-map shader, foam carried by semi-Lagrangian steps), `Emitters/Water` and `WaterAudio` (`/env/water`), `HUD/StreamLabel`; keys Page Up (six views) and Page Down (four techniques). |
+| `scenes/lessons/26_plants_from_rules.tscn` | 26 | Lesson 25 scene plus `Plants` (`PlantField`: grass tufts, L-system scrub and space-colonized trees placed on Poisson-disk candidates by slope, curvature, wetness index, water distance, rock distance and keep-clear boxes; drawn by `MultiMeshInstance3D` chunks with visibility ranges and two levels of detail) and `HUD/PlantLabel`; `WaterLabel` hidden while Lesson 24's view is off; keys Home (six views), End (layer sets), Insert (distance culling). |
+| `scenes/lessons/27_wind.tscn` | 27 | Lesson 26 scene plus `Wind` (`WindDriver`: one wind field of eight travelling waves on Lesson 24's designed wind, sent as global shader parameters), `Plants` as `SwayingPlantField` with `plant_wind_material.tres` and one `StemResponse` per layer (plants bent in the vertex shader by the steady state of a damped oscillator), `SpatialReporter` as `FieldWindReporter` (`/wind` from the field), `WindAudio` (`/env/wind`) and `HUD/WindLabel`; keys Delete (strength), Shift+Delete (wind views). |
+| `scenes/lessons/28_generative_score.tscn` | 28 | Lesson 27 scene plus `Score` (`ScoreMapper`: traversal state, intensity, density, tension, register and mode, filtered and sent as `/music/controls` and `/music/traversal`), `MusicIn` (`OscReceiver` on port 9000), `Beat` (`BeatFollower`: time-tagged `/music/beat` and `/music/bar` from `28_score.scd`), `HUD/ScoreLabel` and `HUD/BeatPulse`; no new key. |
+| `scenes/lessons/29_mix_and_space.tscn` | 29 | Lesson 28 scene plus four `ReverbZone`s (open field, crawl gap, hollow, climbing face; Area3D boxes with soft edges on physics layer 20), `ZoneAudio` (`ZoneReporter`: the zones' shares at the player as `/env/zone`), `Voice` (`VoiceLine`: the sampled voice line, through SuperCollider while `/mix/ready` arrives, otherwise through Godot's buses) and `HUD/MixLabel`; the root sets `data/audio/mix_bus_layout.tres` on the AudioServer; keys F11 or keypad Enter (voice line), Shift+F11 (route). |
+| `scenes/lessons/30_asset_registry.tscn` | 30 | Lesson 29 scene plus `Assets` (`AssetRegistry`: the seven names of `data/assets/asset_manifest.tres`, nine files polled every 0.25 s, overrides from `user://asset_overrides/`, three bindings: the terrain material, the voice's stream, the water's ripple normal) and `HUD/AssetLabel`; `Voice` is a `SwappableVoiceLine`; keys keypad + (reload all), Shift+keypad + (pause polling). |
+| `scenes/lessons/31_editor_plugins.tscn` | 31 | Lesson 30 scene plus `Cairn` (`CurvatureMesher` on `data/rocks/cairn.tres`, five primitives, 6 m west of the spawn, listed in `Plants.rocks`), the rock the editor handles are tried on; the editor plugin `addons/walkingexp_tools/` adds rock and terrain handles, Inspector controls and the "Assets" dock; no new key. |
+| `scenes/lessons/32_dialogue_boxes.tscn` | 32 | Lesson 31 scene plus `Cairn/Talk` (`DialogueTrigger` around the cairn, 5 × 3 × 5 m), `Dialogue` (`DialogueRunner`), `DialogueSound` (voice line or blips through Lesson 29's `Voice`), `HUD/DialogueLabel` (top right) and `DialogueLayer` (CanvasLayer 2 with `scenes/ui/dialogue_box.tscn`); walking into the box starts `data/dialogue/cairn_conversation.tres`; `ui_accept` and `ui_up` / `ui_down` drive the box; no new action. |
+| `scenes/lessons/33_minimal_ui.tscn` | 33 | The integrated world of the course: the Lesson 32 scene with `Player` from `scenes/settings_player.tscn`, the theme `data/ui/walkingexp_theme.tres` and the variation `HudLabel` on every HUD label (overrides removed), `DialogueLayer/DialogueBox` from `scenes/ui/themed_dialogue_box.tscn`, plus `Settings` (`GameSettings`: 14 settings, `user://settings.cfg`), `HUD/MenuLabel` (bottom right) and `PauseLayer` (CanvasLayer 3, process_mode ALWAYS, with `scenes/ui/pause_menu.tscn`); Escape or gamepad Back opens the menu. `run/main_scene` points here. |
 
 `run/main_scene` in `game/project.godot` points to the newest lesson scene.
 
@@ -1306,7 +1901,26 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 | `tests/test_24_surface_fields.gd` | `FaceGeometry`: hat gradients sum to 0, unit step along each altitude, the gradient of a linear function exact on a jittered flat grid and on the icosphere (tangential part), outward normals; `DiscreteForms`: d1 d0 = 0, d0ᵀ ⋆1 d0 = −L, `gradient_rhs` and `rotated_rhs` of ∇w and J∇w equal −L w; `TangentField`: FACE → EDGE of ∇w is d0 w, Whitney EDGE → FACE of d0 w is ∇w, a constant field through VERTEX and EDGE; `HodgeDecomposition`: on a torus 48 × 24, e_θ/ρ all remainder, ∇α0 + J∇ψ0 + ½h0 returned with orthogonal parts and recomposed, DDG's 1-form system returns α0; −∇h on a disk all exact; a sampled field on the icosphere n = 3 leaves a remainder below 10⁻³; `StreamlineTracer`: cone and bowl paths end at the center vertex, tilted plane at the low boundary, flat plane FLAT, a V-shaped valley slides along its floor; `CriticalPoints` on the icosphere (Σ 2) and a tilted torus (Σ 0); `FlowAccumulation` on the bowl; `FlowMap` round trip, zero byte, clamping, a tilted plane, the blue channel; `FieldDesign` constant, kept constraints, tangent on the icosphere |
 | `tests/test_24_flow_scene.gd` | Lesson 24 scene: `SurfaceFlow` wiring, `HUD/WaterLabel`, first view; the computation on a worker thread; the water mesh equals the Terrain's vertices; gradient against Lesson 01 (mean < 0.05, largest < 0.1); census of 1024 seeds (sink or boundary), sinks are minima, accumulation sinks are the minima and basins plus outlets hold the whole area; one path per spring, terrain pieces within 5 cm of Lesson 01's h, rock springs leave the rock and continue over the terrain; Σ index = χ on closed rock components; flow map 128² RGBA8 decoding to −∇h; wind decomposition orthogonal with three nonzero shares; ribbons, 4096 arrows, Space through six views, Shift+Space drops water; HUD with `FlowLabel` hidden; input map (Space keyboard only and unshared, Lesson 15–23 bindings); the Lesson 23 scene has no `SurfaceFlow` (its `run/main_scene` check moved to `test_25_water_scene.gd`) |
 | `tests/test_25_water_math.gd` | `Advection`: uniform flow exact at C = 0.8 and 4.6; rotation over half a turn first order (Euler, ratio 2.04) and second order (midpoint, 3.98); a spike moved one cell at C = 1; blob blur equal to L Δx (1 − C); no new maxima; `substeps()`; `FlowPhases`: weights sum to 1, zero at each copy's reset, the hidden jump of u T, contrast 1/√2, the period bound; `ValleyHeightField`: gradient against central differences (1 cm), Lesson 01's field outside the band and at half width 0, h = f on the axis, f' > 0; `StreamChannel`: zigzag removed by one pass, resampling, Manning, depth, level never rising, `nearest()` offsets and sides; `FoamField`: div and u · ∇\|u\| of linear fields, decay, channel image bytes; `/env/water` = 36 bytes, ",ffff", big-endian floats, clamping |
-| `tests/test_25_water_scene.gd` | Lesson 25 scene: Terrain on `ValleyHeightField`, `Stream`/`StreamStones`/`Emitters/Water`/`WaterAudio` wiring, first spring and Lesson 24 view off; the stream on a worker thread after `SurfaceFlow`; path 0 to the boundary (> 120 m); mesh rows one per sample, centerline within 1.5 m of the streamline, flat at the level, all triangles facing up; material copy with channel, foam and sheet maps; Page Up / Page Down cycle; foam uploads; emitter on the nearest water, `/env/water` at 10 Hz; HUD; input map (Page Up, Page Down keyboard only and unshared; Lesson 15–24 bindings); `run/main_scene`; the Lesson 24 scene keeps `sandbox_height_field.tres` and has no `Stream` |
+| `tests/test_25_water_scene.gd` | Lesson 25 scene: Terrain on `ValleyHeightField`, `Stream`/`StreamStones`/`Emitters/Water`/`WaterAudio` wiring, first spring and Lesson 24 view off; the stream on a worker thread after `SurfaceFlow`; path 0 to the boundary (> 120 m); mesh rows one per sample, centerline within 1.5 m of the streamline, flat at the level, all triangles facing up; material copy with channel, foam and sheet maps; Page Up / Page Down cycle; foam uploads; emitter on the nearest water, `/env/water` at 10 Hz; HUD; input map (Page Up, Page Down keyboard only and unshared; Lesson 15–24 bindings); the Lesson 24 scene keeps `sandbox_height_field.tres` and has no `Stream` (its `run/main_scene` check moved to `test_26_plants_scene.gd`) |
+| `tests/test_26_plant_math.gd` | `LSystem`: algae lengths 1, 2, 3, 5, 8, 13, 21; F → F[+F]F[−F]F lengths 1, 11, 61, 311, 1561 with bracket depth = generation; unbalanced words −1; a parametric rule with a condition (F(1) F(0.5) F(0.25) A(0.125)); a rule without → refused; weights 3 : 1 within 0.03 over 4000 rewrites; the creosote's word per variant; `PlantTurtle`: endpoints of F+F, F[&F]F, F[\F]F, orders, parents, pivots; `PoissonDisk`: Bridson and dart throwing keep r, periodic tiles across the seams (a 12 m tile at r 0.7 m compared pair by pair against a brute-force wrapped distance), Bridson's uncovered fraction below 0.02 and at most 2k candidates per point, dart throwing with 30 misses leaves gaps; candidates and `_random()` deterministic; `SpaceColonization`: ends before the limit, parents before children, pipe radii, connected skeleton, crown reached; `PlantMesher` encoding ranges, same seed same mesh, far level smaller, grass all cards; `PlantWorld` on a flat synthetic world finds water, rock and box; `PlantLayer` rejects water, rock, path, a 45° slope; softness band; thinning at density 0.25 |
+| `tests/test_26_plants_scene.gd` | Lesson 26 scene: `Plants` wiring (seven rocks, seven keep-clear nodes, three layers and their model classes, material copy), `HUD/PlantLabel`; placement after the stream on a worker task; per layer the reasons add up and every rule removes some; no kept plant within its clearances of water or rock, in a keep-clear box or above its slope limit; none on the player's start; holders and chunks are internal children; near-level instance counts equal the kept plants; visibility ranges; COLOR, UV2, CUSTOM0 in the meshes; Home, End, Insert; the scrub placed again equals the first placement; HUD and hidden `WaterLabel`, key line only with Lesson 24's view on; input map (Home, End, Insert keyboard only and unshared; Lesson 15–25 bindings); the Lesson 25 scene has no `Plants` (the `run/main_scene` check moved to `test_27_wind_scene.gd`) |
+| `tests/test_27_wind_math.gd` | The include's `global uniform`s = `WindMath.GLOBAL_NAMES` = `project.godot [shader_globals]` (names and types); `pack()` fills all but `wind_map`; `wind_time` wraps at 64 s; shared constants (two vec4 lanes = 8 waves, flutter rounded to 1/64 Hz, reference speed 8 and bend limit 1.2 = `SwayingPlantField`'s fallbacks); the include's formula lines; Lesson 26's uniforms, varyings, `ramp()`, `band()` and fragment body unchanged in `plant_wind.gdshader`; waves in their log strata, \|K\| = 2π/λ, within the spread, Σa²/2 = gust_amount², measured std of g 0.200; same seed same waves; the map exact at nodes, bilinear, clamped; U = s((1 − β)U0 + βM); frozen advection without drift; `gust(tau)`; `WindDriver` phases = `phases_at()` after 600 steps, unchanged by Delete; RK4 step response within 1.4e-5, Euler within 0.088 at 1/60 s; overshoot; resonance peak at 0.990 ω and gain 5.025 for ζ 0.1; `gain()`, `lag()`; RK4 from the steady state stays within 1.5e-6 of `response()` for the three `StemResponse`s; `bend()`, `plant_frequency()` |
+| `tests/test_27_wind_scene.gd` | Lesson 27 scene: wiring (`Wind` before `Plants`, priority −1; `SwayingPlantField` with the wind material and three `StemResponse`s; `FieldWindReporter`; `WindAudio`; `HUD/WindLabel`); the 14 globals registered with their types, kept in `globals`, phases moving; the design map on the 33² vertices equal to the design's (x, z), β faded to 1, U = s M at a node; instance uniforms and cull margins on every chunk; phases kept; the sample plants nearest the player and the integrators on the formula; `/wind` strength = \|w\| / 12 and azimuth of −w at the listener; `/env/wind` speed = \|U\| and gust = g at the listener, speed (1 + gust) = \|w\|, foliage and edge ranges, 10 per second; Delete through four strengths (calm sends strength 0), Shift+Delete through four views; HUD (the wind at the player, the audio values at the listener); input map (Delete keyboard only and unshared; Lesson 15–26 bindings); the Lesson 26 scene has no wind (the `run/main_scene` check moved to `test_28_score_scene.gd`) |
+| `tests/test_28_osc_decoder.gd` | `OscDecoder`: a hand-written 40-byte `/music/beat`; round trips through `OscEncoder` (padding of 0–8 characters) and `OscBundle` (time tag within 1 µs); h d b T F N I by hand; tag 1 and messages outside bundles give 0, nested bundles their own tag; nine broken messages refused, a broken second bundle element keeps the first message; 8 nested bundles read, 9 refused. `OscReceiver` on a local port: handler by address, signal in packet order, `unhandled` and `malformed`; a second receiver on the held port reports why; `stop()` |
+| `tests/test_28_score_mapper.gd` | `follow()`: 1 − 1/e at τ at 30, 60, 144 Hz, 90 % at τ ln 10, fall to 1/e and to 10 %; `HysteresisLevels`: plain levels, band, dwell, one level per change, wobbles of ±0.7 m (no change), ±0.8 m (at most one per dwell), without band or dwell (two per period); targets of the default `ScoreMapping` (intensity, density, tension with lean and stillness, air); `update_controls()`: start levels, the traversal hold (11 air ticks ignored, a climb after 19 ticks, immediate with hysteresis off) and the `/music/traversal` packets on a local socket; `/music/controls` fffiii in 48 bytes |
+| `tests/test_28_beat_follower.gd` | `BeatFollower` with hand-built messages: `latency_of()`; a beat ahead of its tag waits and pulses at its tag; downbeat and offbeat strengths; decay; a late beat; a beat tagged immediately; median, largest, jitter of known latencies; the window; `/music/bar`; `describe()` |
+| `tests/test_28_score_scene.gd` | Lesson 28 scene with the `Osc` autoload on a local socket: wiring (`Score` inputs and priority, `MusicIn` on 9000, `Beat`, HUD nodes); nothing sent while the player falls, then `/music/traversal walk` once and the spawn's levels; `/music/controls` at 10 per second with the mapper's values; `MusicIn` moved with `listen()`, a UDP beat bundle waits and pulses at its tag, chord and mode on the HUD; the water distance; HUD (below `WindLabel`, inside 720 px, `StreamLabel` and `PlantLabel` cut, first line only with Lesson 24's view); input map (Lesson 15–27 bindings); the Lesson 27 scene has no score (the `run/main_scene` check moved to `test_29_mix_scene.gd`) |
+| `tests/test_29_mix_math.gd` | `ReverbZone.box_weight()`: 1 in the core, 0 beyond the edge, 0.5 at half + fade / 2, smoothstep values, products over axes, the collision box at the 0.5 contour of each axis; `ZoneBlend.composite()`: default takes the rest, priority order, ties in the given order, clamping, sums to 1; √share gains sum to power 1; `VoiceLine.wet_volume_db()`; `/env/zone 1 0.25 crawl_gap` written out (40 bytes), the bundle of four (192 bytes) decoded; `ImpulseResponse`: a(RT60) = 10⁻³, τ = RT60 / (3 ln 10), tails of 0.7, 1.2, 1.8 s measured by T20 and T30 within 2 %, the onset against `Env.at()`, seeds, taps, unit energy; `AudioMeasure`: K-weighting at 48 kHz equals BS.1770-4's coefficients within 10⁻⁹, a 997 Hz sine reads −3.01 LUFS, −12 dB gives −12 LU |
+| `tests/test_29_mix_scene.gd` | Lesson 29 scene with the `Osc` autoload on a local socket: the bus layout on the AudioServer (Master limiter −1 dB, Voice, a reverb bus per manifest zone with its predelay, dry 0, wet 1, no feedback); four zones on layer 20 with ids 0–3 and the manifest's names, boxes at the 0.5 contour of each axis, children of the crawl gap, the hollow's fog and the climbing face; `Voice` wiring; shares 1 at the crawl gap's and the hollow's centers, in front of the face and at the spawn; a walk from the hollow to the face with shares summing to 1 and a face share that never falls; `/env/zone` bundles of four (ifs), 10 in 60 ticks, summing to 1; the voice in Godot without `/mix/ready`, `/mix/voice 0` after `/mix/ready` over UDP, F11 and Shift+F11; HUD (below `ScoreLabel`, above `LightLabel`, first line only with Lesson 24's view); input map (F11 and keypad Enter; Lesson 15–27 bindings) (`run/main_scene` check moved to `test_30_registry_scene.gd`); the Lesson 28 scene has no mix |
+| `tests/test_30_asset_registry.gd` | Files under `user://lesson30_test/` (removed at the end), clock advanced by the test: `FileWatcher` (no report without change; a rewrite reported once, one poll after it settles; two writes within the debounce give one report; a rewrite in the same second with the same size found by the MD5; a file back on its reported bytes not reported; deletion reported; `report_existing`; `unwatch`); `AssetFiles` (import target in `.godot/imported/`, none for a `.tres`, override listing and preference, compatibility); `AssetManifest` (sorted names, `path_of`, `problems`, the seven entries of `asset_manifest.tres`); `AssetRegistry` (resolution, a missing name reported once; a rewritten `.tres` reloaded in place: same object, new values, `asset_reloaded` once, never `asset_replaced`; an override `.tres` shadows the entry, written by its binding; the project file edited during the override is not watched, and the removal restores the original with the file's new values, `asset_reloaded` once; a `.png` for a material rejected; a stray file reported; a `.wav` override loaded by the runtime loader) |
+| `tests/test_30_registry_scene.gd` | Lesson 30 scene with the override folder moved to `user://lesson30_scene_test/` (removed at the end), polling off until the key checks (the test's own clock), and `Osc` on a local port: the manifest's objects are those the scene's nodes hold; three bindings resolved; `Voice` a `SwappableVoiceLine`; nine files watched; an override `.wav` applied one poll after it settles, written into `Voice.sample.stream`, handed to the five players by F11, kept through a reload of `voice_line` in place and through an override of `voice_line` that comes and goes, removal restores the project's sample; keypad + reloads seven names in place; Shift+keypad + pauses and resumes; HUD (below `MixLabel`, above `LightLabel`, first line only with Lesson 24's view); input map (keypad +; Lesson 15–29 bindings) (`run/main_scene` check moved to `test_31_editor_scene.gd`); the Lesson 29 scene has no registry and a plain `VoiceLine` |
+| `tests/test_31_handle_math.gd` | `HandleMath` on cases worked by hand (nearest point, ray–plane, parallel cases, unnormalized directions, a frame scaled by 2, snapping); rock round trips parameter → handle point → camera ray → parameter for all five primitive kinds inside a rotated, scaled SdfTransform under a moved node (128 handles over 8 trials, both values snapped to 1 mm, error below 1e-5); rays along a size line or parallel to a drag plane give null; magnitudes and `MIN_SIZE`; handle counts of the cairn (18), the boulder pile (36: 9 instances of 6 leaves, 3 shared) and the climbing face (12); stable handle order; `mound_height_for()` without a ray on a valley through the origin (one Newton step, 32 targets, error below 1e-12 m); terrain round trips on Lesson 01's field, the project valley and a valley through the origin (∂h/∂m = 0.578), with the Terrain moved and turned (80 drags, compared after 1 mm snapping); clamping to the export ranges |
+| `tests/test_31_editor_tools.gd` | `plugin.cfg`; `editor_plugins/enabled`; the five addon scripts load as `@tool` scripts with the expected base classes and no `class_name`; nothing under `src/` or `scenes/` refers to `res://addons/`; the inspector's `handles()` accepts HeightField, ValleyHeightField, SDF leaves and operators, SdfMesher, CurvatureMesher and rejects Resource, ShaderMaterial, Node3D, Terrain, AssetManifest, null; the gizmos' `accepts()`; `drag_value()` through a real Camera3D (terrain and rock); preview orientation and the valley's statistics; `SdfSummary` counts; `AssetDockModel` rows, overrides, strays, `record()`, `record_writes()` after a rewrite, `awaiting_import()` by MD5 on the project's imports and a fake import in `user://lesson31_tools_test/` (removed), `binding_targets()` outside the tree; `AssetDock.refresh_rows()` without the editor (no scene, no rows; seven rows from the Lesson 31 scene's registry; an opened row and a selected detail row survive a refresh) |
+| `tests/test_31_editor_scene.gd` | Lesson 31 scene: the root script and its base; `Cairn` wiring (cairn.tres, material, cell size, 6 m west of the spawn, internal mesh child); eight rocks in `Plants` and in the plant world; no kept plant within its layer's `rock_clearance` of the cairn's surface; input map (Lesson 15–30 bindings); the Lesson 30 scene has no `Cairn` (the `run/main_scene` check moved to `test_32_dialogue_scene.gd`) |
+| `tests/test_32_dialogue_logic.gd` | Runner on hand-built graphs: linear walk and signal order, the end, refused `start()` and `advance()`, `choose()` by index among available choices with its flag (choice, flag, finish, start), skipped lines and filtered choices, a loop of skipped lines ended after 2 steps, `stop()`; `problems()` on a graph with six defects, word for word; the sample graph (7 lines, all reachable, no problems, voices on `murmur` and `stay`) walked without and with `climbed_face`; every graph in `data/dialogue/` valid; `Typewriter` (0.5 s → 15, the 1/60 · 6 rounding case, 68 characters at 60, 144, 20 fps within one frame of 2.2667 s); `DialogueBox` stepped by hand on `been_up` (97 string characters, 74 of text; 15 after 30 frames; 148 frames, 74 signals, one `reveal_finished`; skip 3 → 20; three buttons, wrapping focus, a press chooses; closed at the end); `DialogueTrigger` timeline (fires at 0 and 8, not at 2 or 4.5; busy runner refused without disarming; `once_flag`); `make_blip()` (2646 frames, peak 16384), `blip_ratio()`; 28 Godot blips for `look`, none for a voiced line or a skipped rest; `MovementHold` (zero also for the rim vector (1.0000001, 0)) |
+| `tests/test_32_dialogue_scene.gd` | Lesson 32 scene with `Osc` on a local socket: wiring (trigger, runner, box, sound, `DialogueLayer` last); `Climb.state_changed` sets `climbed_face`; the trigger through physics (3 physics frames; no second start while inside); Enter and Space reach the box and not Lessons 23–24; stick 0.9 for 30 physics frames with choices shown: ground speed 0; stick past the rim at 4.6° (raw length 1 + 2⁻²³): shaped 0, ground speed 0; D-pad focus with wrap, stance unchanged; A picks, slice view unchanged; stick restored; the whole walk's signal order; cooldown 0.25 s through physics; SuperCollider route: `/dialogue/blip` floats on pentatonic steps, `/mix/voice 0` for `murmur`; Godot route blips; `HUD/DialogueLabel`; input map (Lesson 15–30 bindings, `ui_accept` with gamepad A); the Lesson 31 scene has no dialogue nodes (the `run/main_scene` check moved to `test_33_menu_scene.gd`) |
+| `tests/test_33_settings.gd` | `SettingsStore`: clamping, refused types, `changed` only on change, round trip through `user://lesson33_settings_test*.cfg` (removed at the end), defaults for a missing file, a parse error (`ERR_PARSE_ERROR`), random bytes and a wrong version (`ERR_FILE_UNRECOGNIZED`), a file with good and bad values; `TriggerCurve` against `Curve.sample()` (largest difference 1.14 · 10⁻⁷), `start_slope()` of other curves (three points; two points with tangents 0.5 and 0.5); `FocusChain` with and without wrap, left and right on each control itself; `GameSettings` on hand-made responses with `Osc` on a local socket: defaults from the objects, stick and trigger values applied, a curve created for a curveless response, Master volume and mute, `/mix/level` [master −6, master −120, music −12], three messages again on `/mix/ready`, save, reset, `load_file()`, `describe()` |
+| `tests/test_33_menu_scene.gd` | Lesson 33 scene with `Settings.settings_path` set to `user://lesson33_scene_test.cfg` (removed at the end) and `Osc` on a local socket: wiring (root script and base, `SettingsPlayer`, `Settings` targets, `PauseLayer` last with process_mode ALWAYS); the theme file equals `UiThemeBuilder.build()` item by item; the theme on the menu, the dialogue box and 15 HUD labels without overrides (14 px through `HudLabelSmall`); response copies (the files keep their values); every section applied, also during a `MovementHold`; Escape: menu open, tree paused, `/game/pause 1` then 0, focus moves while the player, the day cycle and the reporters stand; gamepad Back opens and closes it, the debug view unchanged; the earlier focus restored; Enter on Resume closes it without a flow step; settings page: 14 rows, 16 focusable controls, the chain visits each once and wraps (neighbors, `ui_down` / `ui_up` events), Right steps a slider into the response, Left and Right keep the focus on the check buttons and move it only between Reset and Back, the left stick swallowed and read by the plot (0.90), 97 plot points on the response, Reset, Escape saves the file (six sections), the hidden plot does not poll the stick; input map (Lessons 15–32 bindings, `toggle_pause_menu`, `ui_cancel` with B); `run/main_scene`; the Lesson 32 scene has no `Settings` or `PauseLayer` |
 | `tests/test_21_halfedge_scene.gd` | Lesson 21 scene (physics frames): `Halfedges` wiring; the start pick on ClimbFace equals the nearest vertex to the ray hit; ClimbFace one closed manifold component (χ 2, genus 0), cached; Boulders input χ −17, 8 cut edges with split ends, E and χ after the cut from the counts before, 2 − b − χ even and ≥ 0 per component; Terrain one disk with a 512-edge loop; - cycles the views (label and crosshair hidden when off), = pins and releases; the HUD's build time is the picked mesh's own (the terrain built last); input map with the bindings of Lessons 15–20; the Lesson 20 scene has no `Halfedges` (the `run/main_scene` check moved to `test_22_curvature_scene.gd`) |
 | `tests/test_10_raymarch_scene.gd` | Lesson 10 scene: three `RaymarchVolume` with generated `sdf_map`, proxy covering `bounds()`, `step_scale` = 1 / L, placed at terrain height + scene offset; P, X, Z; Lesson 09 scene has no `Formations` |
 | `tests/test_09_curvature_scene.gd` | Lesson 09 scene: `CurvatureMesher` with the weathering material; one H, K, normal per vertex; `CUSTOM0` RGBA float equals (H, K, k1, k2); unit gradient normals, mean angle to trilinear normals below 5°; median H in 0.2–2 /m, some K < 0; I switches normals, U cycles `curvature_view`; Lesson 08 scene keeps a plain `SdfMesher` |
@@ -1341,7 +1955,7 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 
 ## Known limits (Lesson 04)
 
-- Godot sends; it does not receive. Port 9000 has no listener (exercise E5).
+- Godot sends; it does not receive. Port 9000 has no listener (exercise E5). (Lesson 28 adds a receiver, `OscReceiver`, in its own scene; the Lesson 04 scene still has none.)
 - No bundles or timetags (Lesson 05). Arrival intervals of a 30 Hz stream scatter over roughly 26–39 ms, with near-zero intervals after catch-up frames (Lesson 04 O5).
 - `/player/ground` is sent on change only; a receiver started late does not know the ground state until the next change.
 - Every run of the Lesson 04 scene, `tools/check.sh` included, sends to 127.0.0.1:57120.
@@ -1360,7 +1974,7 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 - Footsteps are not spatialized; they stay centered (Lesson 06 R1).
 - With two output channels neither `PanAz` nor the two-channel `DecodeB2` separates front from back. `PanAz` ignores elevation. There is no binaural decoding: the ATK class library is not installed (decision 0007; exercise E4).
 - Distance cues are a 1/d gain above 2 m and a low-pass stand-in for air absorption, not fitted to ISO 9613-1 (exercise E6). No occlusion (exercise E3), no Doppler (exercise E1), no reverberation (Lesson 29).
-- The wind is one direction and a strength from the player's height, not a field (Lesson 27).
+- The wind is one direction and a strength from the player's height, not a field. In the Lesson 27 scene `FieldWindReporter` (a subclass) sets both from the wind field at the listener.
 - Blocks 2–4 of `06_spatial_audio.scd` were run against Godot with no server booted (the synths' messages went nowhere): the responders created three emitters and the wind bed. The SynthDefs are checked by the offline render (`tools/spatial_nrt.sh`), not by a live server.
 
 ## Known limits (Lesson 07)
@@ -1529,7 +2143,7 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 - Vertex colors are interpolated as colors, not as values (Lesson 22 exercise E7): between a red and a blue vertex they blend through purples that are not on the colormap. Colors are 8 bits per channel in the mesh.
 - The first frame of the scene computes curvature for both rocks (about 150 ms headless) after the Lesson 21 halfedge builds. The terrain is not colored (336 ms if computed).
 - While the map is on, the rocks' own materials (Lessons 09, 17, 20 keys) are hidden; they act again when the map is off.
-- The new keys (` F12) have no gamepad binding. F11 is the last free function key (macOS assigns it to Show Desktop); no standard gamepad button is free.
+- The new keys (` F12) have no gamepad binding. F11 is the last free function key (macOS assigns it to Show Desktop; Lesson 29 takes it); no standard gamepad button is free.
 
 ## Known limits (Lesson 23)
 
@@ -1550,7 +2164,7 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 - Rock water stops at the ground or on a face whose world normal has y < −0.2 and continues from the point straight below it on the terrain; the fall itself is not drawn, and water dripping onto another rock lands on the terrain instead.
 - The remainder of the decomposition is the harmonic part plus a discretization remainder (2F numbers against 2V − 2 + 2g); it shrinks with the mesh (0.12 % of the wind at 33 vertices per side) but is not zero on a disk or a sphere. DDG's co-exact system (⋆1⁻¹) is not implemented: on the terrain 15.7 % of the cotan weights are negative and some are near 0.
 - `FieldDesign` is smooth in a fixed frame of R³ and fits the terrain, whose tangent planes differ from the horizontal by at most 41°; on a curved rock it would need connections (DDG §8.3–8.4; exercise E8). Single-vertex constraints lose their influence under refinement; disks of `wind_radius` do not.
-- The wind field is not yet used by anything (Lesson 27).
+- In the Lesson 24 scene the wind field is used by nothing; the Lesson 27 scene reads it as the map M(p) of its wind (decision 0027).
 - A PNG for `baked_flow_map` does not record `max_slope` or the terrain size; it must be baked (`tools/bake_flow_map.sh`) with the node's `max_slope` and the Terrain's `size_meters`, or the decoded slopes are scaled. Nothing checks this.
 - The ribbons are drawn on the mesh the water uses: at `vertices_per_side` other than 129 they can cut into the drawn Terrain.
 - In the Lesson 24 scene Lesson 23's `FlowLabel` is hidden (the weathered copy still flows).
@@ -1563,9 +2177,99 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 - The channel is one-dimensional: the level is flat across each sample and never rises downstream; at 3 samples it was lifted to keep the minimum depth. The width follows the valley's fixed shape, not the discharge.
 - The water's velocity ignores the stones (it passes under them); foam rings and trails mark them. Lesson 25 exercise E3 deflects the flow.
 - The two-phase shader stretches the ripples by up to (T/2) ‖∇u‖ = 0.20 at T = 1.2 s; on Lesson 24's sheet flow (technique 3) by up to 1.8.
-- Foam is stepped at 15 Hz on a worker thread (about 5 ms per step in GDScript) and uploaded as an RG8 texture of 0.5 m texels; its numerical blur along the flow follows L Δx (1 − C).
-- Depth fade uses the per-vertex depth (11 vertices across), interpolated linearly; absorption is one coefficient for all colors, blended with ALPHA (no screen texture).
-- The stones' mesh (cell 0.1 m) is built on the CPU in headless runs (1.3 s), with pass 1 on the GPU in windowed runs.
+- Foam is stepped at 15 Hz on a worker thread (in GDScript, 5.2 ms per step run back to back, 5.5–8 ms in the scene) and uploaded as an RG8 texture of 0.5 m texels; its numerical blur along the flow follows L Δx (1 − C).
+- Depth fade uses the per-vertex depth (11 vertices across), with linear interpolation; absorption is one coefficient for all colors, over a path taken at the view angle in air (refraction ignored), blended with ALPHA (no screen texture).
+- The stones' mesh (cell 0.1 m) is built on the CPU in headless runs (1.3 s), with pass 1 on the GPU in windowed runs. It is built in the first frame with the earlier lessons' meshes, which blocks the main thread for about 5.7 s headless (4.9 s windowed; 4.1 s headless in the Lesson 24 scene).
 - `/env/water` sends the nearest water to the camera, not to the player's ears; with Lesson 06's L key the listener switches, and both reporters follow the node they were given (WaterAudio keeps the camera).
-- Page Up and Page Down are bound (keyboard only). Free keys left: F11 (macOS Show Desktop), Delete, Home, End, Insert, the keypad, modifier combinations; no standard gamepad button is free.
+- `StreamChannel._buckets` stays empty: `_build()` appends through a cast, `(_buckets[key] as PackedInt32Array).append(i)`, and in Godot 4.6.2 the cast copies the packed array (measured in Lesson 26; `SpaceColonization._hash_add()`). `nearest()` therefore searches every segment for every query: the result is exact, the cost grows with the number of samples. The code is left as measured, so that the timings of Lessons 25 and 26 hold.
+- Page Up and Page Down were bound here (keyboard only). The free keys left after Lesson 25 were F11 (macOS Show Desktop), Delete, Home, End, Insert, the keypad and modifier combinations; Lesson 26 took Home, End and Insert. No standard gamepad button is free.
 
+## Known limits (Lesson 26)
+
+- The plants exist in the Lesson 26 scene alone. `PlantField` computes once, after the stream (about 1.6 s after it, 10.7 s after the scene starts headless); layer and model files are read at that moment.
+- Plants are static: no collision with the player, no wind (Lesson 27), no response to footsteps.
+- The grass candidates repeat every 12 m (a periodic Poisson tile); the per-candidate hash varies yaw, scale, color, variant and the keep decision, not the positions.
+- The world's fields (mean curvature, wetness index, water and rock distances) live on Lesson 24's 1 m grid and are interpolated; distances below 2 m are recomputed exactly. The wetness index reads Lesson 24's upstream area, pits included (Lesson 24 E5 stays open).
+- Keep-clear areas are axis-aligned boxes around each listed node's drawn geometry, grown by 1.5 m; a node turned 45° clears more ground than it covers.
+- In GDScript the worker takes about 1.6 s (one Bridson pass over the terrain at the grass's 0.55 m would take 7 s). One creosote builds in about 7.5 ms, one willow in about 47 ms; each variant and level is built once.
+- The scrub's 1137 shrubs hold 1.37 million triangles at the near level and dominate the cost; in the measured views the full field adds 1.0–1.5 ms to a 21–26 ms frame at 3840 × 2160 (M1 Pro), 1.5–2.9 ms with culling off.
+- Lesson 24's `WaterLabel` is hidden in this scene while Lesson 24's view is off, so the plant label fits on the screen. With that view on (Space), `PlantLabel` shows its key line only; the counts need the view off.
+- Home, End and Insert are bound (keyboard only). Free keys left after Lesson 26: F11 (macOS Show Desktop), Delete, the keypad, modifier combinations; Lesson 27 took Delete. No standard gamepad button is free.
+
+## Known limits (Lesson 27)
+
+- The wind exists in the Lesson 27 scene alone. Until Lesson 24's design is ready (about 7 s headless) the wind is the uniform base wind; the design then fades in over 2 s. `WindField` draws its waves in `WindDriver._ready()`; `StemResponse` values reach the shader when the plants appear.
+- The field has eight waves: it is quasi-periodic, its gusts drift and change shape (drift ±15 %) but do not grow or decay one by one. The design map is clamped outside the 128 m terrain; the wind has no height dependence and does not flow around rocks.
+- The shader shows the steady state of each oscillator: no transients. After Delete every plant jumps to its new steady state; the CPU sample plants ring and settle (grass 1.3 s, scrub 4 s, trees 15 s).
+- Drag is linearized (1 + 2g): the mean bend is 4 % low against (1 + g)², the gust response differs by 18 % RMS, and in 0.46 % of space and time the force points against the wind. Bends are clamped at 1.2 rad (25 of 5860 grass tufts at one moment at gale), where the response is no longer linear.
+- A branch turns about its own pivot and about the root, not with its parent branch: at strong bends thin seams can open between orders 1 and 2.
+- The vertex shader repeats each plant's work (wind at the root, two responses of eight waves) for every vertex, in the main and the shadow pass: +2.6 ms (start view) and +3.7 ms (valley view) against Lesson 26's material at 3840 × 2160 and at 1280 × 720 alike (M1 Pro).
+- `RenderingServer.global_shader_parameter_get()` is an editor function; the CPU reads the wind from `WindDriver.globals`, never from the renderer. The headless renderer registers the globals but keeps no values.
+- `/env/wind`'s foliage counts plants within 6 m with fixed layer weights; its edge value is the distance to the nearest rock, regardless of the wind's direction (Lesson 27 E2).
+- Delete is bound (keyboard only); Shift+Delete is read from the same action's event. Free keys left: F11 (macOS Show Desktop), the keypad, modifier combinations; Lesson 29 took F11 and keypad Enter. No standard gamepad button is free.
+
+## Known limits (Lesson 28)
+
+- The score exists in the Lesson 28 scene alone, and the music in sclang alone: without blocks 1–4 of `28_score.scd` (server booted), the game sends `/music/*` to no listener and `ScoreLabel` says that no beat has arrived.
+- Port 9000 is bound by every run of the Lesson 28 scene, `tools/check.sh` included. A second copy of the game warns ("cannot bind") and runs without the return channel. `OscReceiver` matches whole addresses (Lesson 04 E6 stays open).
+- Packets are read once per frame: the arrival time is the poll time, which adds up to a frame to the measured latency (jitter 4.8–6.0 ms at 60 frames per second, 9.7–10.7 ms at 30; Lesson 28 O4). The pulse is drawn in the first frame after its tag.
+- Both programs read one system clock; between two machines the offset is not estimated (Lesson 28 E5). sclang re-estimates its own conversion to the system clock every 20 s, which moves one tag gap by the change of the offset between its steady clock and the system clock since the last estimate: the drift of the two clocks plus any adjustment of the system clock by the operating system. Measured from −4675 to +138 µs; the size has no fixed bound.
+- The tension reads Lesson 13's margin only while the player leans (Lesson 14's weight shift) and stands still: standing still without a lean, the margin is often outside the polygon (26 of 35 measured pauses) and is ignored.
+- The register's filter (3 s) lags the altitude: on a climb or a descent the register changes a few seconds after the threshold is passed. On five laps around the mound, 9 register changes remain (46 without filter or band).
+- The harmony samples its controls once per bar (3.2 s at 75 beats per minute); the lead's source changes at bar lines. A lean or a sprint shorter than a bar may leave no trace in the chords.
+- Rare rule relaxations: 4 relaxed notes (a parallel fifth or octave) in 6629 lead notes over 400 bars each of walk, climb and crawl, all within a bar of a register change. The rules are tested in sclang (`tools/score_patterns.sh`), not in Godot.
+- `StreamSurface.nearest_water()` scans every segment (about 100 µs per call); the mapper calls it 10 times per second.
+- No input action was added. Free keys left: as after Lesson 27.
+
+## Known limits (Lesson 29)
+
+- The mix exists in sclang alone: without blocks 1–4 of `29_mix.scd` (server booted, after the source files' blocks), `/env/zone` and `/mix/voice` reach no listener, and the voice line plays through Godot. Block 4 reroutes the responders of Lessons 05 (`\footStep`), 06 (`\emitterPos`, `\wind`) and 27 (`\envWind`) until block 6 frees them; Lesson 25's `\envWater` sets the `\stream` synth that `\emitterPos` starts and needs no copy. Lesson 13's `\balanceTone` stays outside the mix.
+- The impulse responses are synthetic (image sources of a box and an exponential noise tail), not measured rooms. No zone's RT60 may lie below 0.635 s, the shortest decay of Godot's reverb (room size 0, damping 1.0); the crawl gap's 0.7 s is a choice 10 % above it (decision 0029).
+- `PartConv` adds 960 samples (20 ms) at FFT size 2048. Each of the eight convolutions runs whatever its share; the cost was not measured.
+- Godot's reverb matches the impulse responses in RT60 and in the voice's loudness, not in spectrum or early reflections. Its room sizes were fitted at 44.1 kHz (headless); a 48 kHz device was not measured.
+- `AudioStreamPlayer3D` with `Area3D` reverb chooses among overlapping areas by the order in which they entered the tree, not by priority (scratch probe, decision 0029); `VoiceLine` does not use it.
+- The zones are sampled at the player's origin. The camera (the listener) can stand outside a zone the player is in, and the reverb follows the player.
+- One sampled sound exists. The rule of decision 0029 says which sounds should be samples; the other families are synthesized.
+- F11 is bound; macOS assigns it to Show Desktop by default, and the keypad Enter is the second binding. Free keys left: the other keypad keys and modifier combinations; Lesson 30 took keypad +. No standard gamepad button is free.
+
+## Known limits (Lesson 30)
+
+- `FileAccess.get_modified_time()` counts whole seconds. Files up to 64 KiB add their MD5 to the signature; a larger file rewritten within the same second with the same size is not seen as changed (a PNG or WAV export of equal size within one second).
+- Latency from a write to the reload: one to two poll intervals plus the frame of the poll (measured 268–506 ms). Lowering `poll_seconds` and `debounce_seconds` shortens it. A writer that pauses longer than the debounce plus one poll interval in the middle of a file is loaded half-written; the next settled change reloads the whole file.
+- Imported assets change only after the editor reimports them; the editor does so when its window regains focus (or on `EditorFileSystem.scan()`, Lesson 31). Until then the HUD lists the name as "awaiting import". The headless dummy renderer does not upload new texture pixels; tests check object identity only.
+- `CACHE_MODE_REPLACE` sets only the properties present in the file: a property removed from a `.tres` (the editor omits values equal to the default) keeps its old value until the scene restarts. External resources of a reloaded file are refreshed only with `deep_reload`.
+- Copies are not reached: `StreamSurface` duplicates `stream_water_material.tres` in `_ready()`, so edits to that file do not change the water (the shared ripple texture does change); Lesson 17's `ShadingSwitch` copies and the gallery columns behave the same way.
+- Data derived once at start does not follow a reload: a `terrain_field` edit re-meshes the `Terrain` (79 ms) and its collision, but the stream, the flow paths and the plants of Lessons 24–26 stay where they were computed.
+- A new object from an override reaches only the holders named by bindings. `VoiceLine`'s players copy the stream in `_ready()`; the Lesson 30 scene uses `SwappableVoiceLine`, which refills them at the next `play()`. SuperCollider's buffer of the voice line (`~mix.sampleFiles`) is not reloaded.
+- An exported build watches `user://asset_overrides/` alone (`OS.has_feature("template")`; files in a `.pck` report modification time 0 and size −1). Overrides from `user://` are not imported: textures get mipmaps but no VRAM compression; `.ogg` and `.wav` only, no `.mp3`.
+- Keypad + is bound (keyboard only); laptops without a keypad lose only the forced reload. Free keys left: the other keypad keys, Pause, modifier combinations. No standard gamepad button is free.
+
+## Known limits (Lesson 31)
+
+- Rock edits show as an outline during the drag; the mesh follows at mouse-up after one re-mesh (cairn 0.6 s, boulder pile 1.9 s in the headless editor's CPU mesher). The terrain rebuilds on every mouse motion (about 48 ms per frame).
+- A handle on a leaf saved in a shared `.tres` (`tor_boulder.tres`, `split_boulder.tres` in the boulder pile) changes every rock that uses the file. `ShadingGallery` does not listen to `rock_shape.changed`: after an edit of `tor_boulder.tres`, the gallery's column 0 (its own `CurvatureMesher`) re-meshes and columns 1–4 keep the mesh of the gallery's last `rebuild()` until the gallery rebuilds or the scene is reloaded.
+- `SdfRepeat` shows the handles of its first copy only. `SdfDisplace`, `SdfSlice` and the operators have no handles; their parameters stay in the Inspector. Non-uniform node scale is not supported.
+- Handle values are rounded to 1 mm. The terrain gizmo edits four parameters (mound height and radius, valley center and half width); ripple, tilt, meander and floor stay in the Inspector.
+- The editor shows no plants, no water and no flow paths: `PlantField`, `StreamSurface` and `SurfaceFlow` are not `@tool` and compute at run time. An edit reaches them at the next run.
+- The dock finds writes by modification time (whole seconds) and reimports by `resources_reimported`. It cannot see the running game's registry; it shows what the game will pick up at its next poll. Lesson 30's exercise E6 (an in-game browser) is not solved here.
+- Gizmo drawing, picking, drag feel and undo from the 3D view are checked by hand (Lesson 31, section 3.9); `tools/editor_check.sh` checks that the plugin loads and reports.
+
+## Known limits (Lesson 32)
+
+- The box reads the built-in `ui_accept`, `ui_up` and `ui_down`. Actions on other keys stay live during a conversation (Tab, the F-keys; W A S D walk except while choices are shown under `DURING_CHOICES`).
+- `MovementHold` works on `Player.stick_response`, which shapes the keyboard's W A S D as well as the stick. Lesson 14's `toggle_axial_deadzone` key during a hold replaces the held response, and the player can walk; the release writes back the response saved at the hold.
+- Text is copied into the label when a line opens; a reload of the graph while a line is shown appears at the next line. The sample graph is not in Lesson 30's manifest.
+- The reveal counts characters, not words. Long text wraps and the panel grows upward from two choices on (three lines of text with three choices: 261 px). There is no scrolling: a panel taller than the window loses its top.
+- One blip per frame at most: above 120 characters per second at 60 fps (more than 2 characters per frame) a frame can make two blips due, and one is dropped; for `look` the first drop at a whole-number rate is at 123 (27 of 28), 150 gives 24. The Godot blip changes length with `pitch_scale`; the SuperCollider blip does not.
+- Conditions test one flag each, with no and/or (Lesson 32 E4). The flags live in the runner and are lost when the scene closes.
+- The panel's background dims the lesson labels behind it at 720 px; F7 swaps the labels.
+
+## Known limits (Lesson 33)
+
+- Shader `TIME` does not stop during the pause: the water and the hollow's fog keep moving (Lesson 33 E3). The SuperCollider score keeps playing 12 dB lower; Godot's own players are paused.
+- `MusicIn` is pausable: a `/mix/ready` that arrives during the pause is read after it. Levels changed in the menu go out at once.
+- In the Lesson 33 scene Escape and gamepad Back belong to the menu; the mouse cannot be released without pausing, and the debug view is on Tab only.
+- The theme uses system fonts; the look differs between machines with other fonts installed. HUD labels are 9 px shorter per three lines than in Lesson 32 (line height 20 px against 23 px).
+- One settings file per user, not per save game or profile. A file of another version is ignored as a whole; wrong values are refused one by one and are lost at the next save.
+- Settings apply to copies owned by the scene; another scene loading the same `.tres` files sees the project's values, not the player's.
+- The key bindings cannot be changed in the game (Lesson 33 E2).

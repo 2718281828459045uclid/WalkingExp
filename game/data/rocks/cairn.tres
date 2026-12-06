@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="SdfDisplace" format=3]
+
+[ext_resource type="FastNoiseLite" path="res://data/rocks/granite_noise.tres" id="1_noise"]
+[ext_resource type="Script" path="res://src/sdf/sdf_displace.gd" id="2_displace"]
+[ext_resource type="Script" path="res://src/sdf/sdf_smooth_union.gd" id="3_smooth"]
+[ext_resource type="Script" path="res://src/sdf/sdf_shape.gd" id="4_shape"]
+[ext_resource type="Script" path="res://src/sdf/sdf_ellipsoid.gd" id="5_ellipsoid"]
+[ext_resource type="Script" path="res://src/sdf/sdf_sphere.gd" id="6_sphere"]
+[ext_resource type="Script" path="res://src/sdf/sdf_transform.gd" id="7_transform"]
+[ext_resource type="Script" path="res://src/sdf/sdf_box.gd" id="8_box"]
+
+[sub_resource type="Resource" id="Resource_base"]
+script = ExtResource("5_ellipsoid")
+center = Vector3(0, 0.32, 0)
+radii = Vector3(0.85, 0.42, 0.7)
+rotation_degrees = Vector3(0, 15, 0)
+
+[sub_resource type="Resource" id="Resource_middle"]
+script = ExtResource("5_ellipsoid")
+center = Vector3(0.08, 0.92, 0.04)
+radii = Vector3(0.58, 0.3, 0.48)
+rotation_degrees = Vector3(0, -30, 6)
+
+[sub_resource type="Resource" id="Resource_top"]
+script = ExtResource("5_ellipsoid")
+center = Vector3(0.03, 1.36, 0)
+radii = Vector3(0.36, 0.2, 0.31)
+rotation_degrees = Vector3(0, 40, -5)
+
+[sub_resource type="Resource" id="Resource_cap"]
+script = ExtResource("6_sphere")
+center = Vector3(0, 1.62, 0.02)
+radius = 0.15
+
+[sub_resource type="Resource" id="Resource_slab"]
+script = ExtResource("8_box")
+half_extents = Vector3(0.32, 0.18, 0.26)
+rounding = 0.06
+
+[sub_resource type="Resource" id="Resource_slab_placed"]
+script = ExtResource("7_transform")
+shape = SubResource("Resource_slab")
+translation = Vector3(-0.8, 0.2, 0.5)
+rotation_degrees = Vector3(0, 25, 12)
+
+[sub_resource type="Resource" id="Resource_stack"]
+script = ExtResource("3_smooth")
+shapes = Array[ExtResource("4_shape")]([SubResource("Resource_base"), SubResource("Resource_middle"), SubResource("Resource_top"), SubResource("Resource_cap"), SubResource("Resource_slab_placed")])
+blend = 0.08
+
+[resource]
+script = ExtResource("2_displace")
+shape = SubResource("Resource_stack")
+noise = ExtResource("1_noise")
+amplitude = 0.03
+noise_slope_per_frequency = 6.0

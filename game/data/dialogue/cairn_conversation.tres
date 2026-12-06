@@ -1,0 +1,99 @@
+[gd_resource type="Resource" script_class="DialogueGraph" format=3]
+
+[ext_resource type="Script" path="res://src/dialogue/dialogue_line.gd" id="1_line"]
+[ext_resource type="Script" path="res://src/dialogue/dialogue_choice.gd" id="2_choice"]
+[ext_resource type="Resource" path="res://data/audio/vo_murmur_01.tres" id="3_murmur"]
+[ext_resource type="Script" path="res://src/dialogue/dialogue_condition.gd" id="4_condition"]
+[ext_resource type="Script" path="res://src/dialogue/dialogue_graph.gd" id="5_graph"]
+
+[sub_resource type="Resource" id="Line_look"]
+script = ExtResource("1_line")
+speaker = "You"
+text = "Five stones, stacked by hand on the bank. Someone [b]marked[/b] this place."
+next = &"murmur"
+
+[sub_resource type="Resource" id="Line_murmur"]
+script = ExtResource("1_line")
+speaker = "The stream"
+text = "[i][wave amp=18 freq=3]...hhhm...[/wave][/i]"
+voice = ExtResource("3_murmur")
+next = &"been_up"
+
+[sub_resource type="Resource" id="Condition_been_up"]
+script = ExtResource("4_condition")
+flag = &"climbed_face"
+
+[sub_resource type="Resource" id="Line_been_up"]
+script = ExtResource("1_line")
+speaker = "You"
+text = "From up on the [color=#c8a060]climbing face[/color], the water looked like a crack in the ground."
+next = &"ask"
+condition = SubResource("Condition_been_up")
+
+[sub_resource type="Resource" id="Choice_ask_0"]
+script = ExtResource("2_choice")
+text = "Upstream, to the east."
+next = &"upstream"
+sets_flag = &"chose_upstream"
+
+[sub_resource type="Resource" id="Condition_ask_1"]
+script = ExtResource("4_condition")
+flag = &"climbed_face"
+expected = false
+
+[sub_resource type="Resource" id="Choice_ask_1"]
+script = ExtResource("2_choice")
+text = "South, to the climbing face."
+next = &"face"
+condition = SubResource("Condition_ask_1")
+
+[sub_resource type="Resource" id="Condition_ask_2"]
+script = ExtResource("4_condition")
+flag = &"climbed_face"
+
+[sub_resource type="Resource" id="Choice_ask_2"]
+script = ExtResource("2_choice")
+text = "Back to the face, to climb it again."
+next = &"face"
+condition = SubResource("Condition_ask_2")
+
+[sub_resource type="Resource" id="Choice_ask_3"]
+script = ExtResource("2_choice")
+text = "Listen a while longer."
+next = &"stay"
+
+[sub_resource type="Resource" id="Line_ask"]
+script = ExtResource("1_line")
+speaker = "You"
+text = "Which way from here?"
+choices = Array[ExtResource("2_choice")]([SubResource("Choice_ask_0"), SubResource("Choice_ask_1"), SubResource("Choice_ask_2"), SubResource("Choice_ask_3")])
+
+[sub_resource type="Resource" id="Line_upstream"]
+script = ExtResource("1_line")
+speaker = "You"
+text = "Upstream the water comes from the east, past three stones in its bed."
+
+[sub_resource type="Resource" id="Line_face"]
+script = ExtResource("1_line")
+speaker = "You"
+text = "South, over the mound. The hollow below the face holds the fog."
+
+[sub_resource type="Resource" id="Line_stay"]
+script = ExtResource("1_line")
+speaker = "The stream"
+text = "[i]...hhhm...[/i]"
+voice = ExtResource("3_murmur")
+
+[resource]
+script = ExtResource("5_graph")
+title = "cairn"
+start = &"look"
+lines = Dictionary[StringName, ExtResource("1_line")]({
+&"ask": SubResource("Line_ask"),
+&"been_up": SubResource("Line_been_up"),
+&"face": SubResource("Line_face"),
+&"look": SubResource("Line_look"),
+&"murmur": SubResource("Line_murmur"),
+&"stay": SubResource("Line_stay"),
+&"upstream": SubResource("Line_upstream")
+})

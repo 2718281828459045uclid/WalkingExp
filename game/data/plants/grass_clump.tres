@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="GrassClump" format=3]
+
+[ext_resource type="Script" path="res://src/plants/grass_clump.gd" id="1_rinl6"]
+
+[resource]
+script = ExtResource("1_rinl6")
+segments = PackedInt32Array(4, 2)
+seed = 3

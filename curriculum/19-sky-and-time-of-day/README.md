@@ -52,7 +52,7 @@ Reading:
 
 Full entries: `docs/references.md`.
 
-No earlier exercise is solved here. No Lesson 00–18 shader, scene or starter script changes; `test_18_light_presets.gd` hands its `run/main_scene` check to `test_19_day_cycle_scene.gd`. Lesson 18 exercise E2 no longer lists F10 among the unbound function keys, since this lesson binds F10 (Lesson 22 later binds F12; E2 now names F11 alone).
+No earlier exercise is solved here. No Lesson 00–18 shader, scene or starter script changes; `test_18_light_presets.gd` hands its `run/main_scene` check to `test_19_day_cycle_scene.gd`. Lesson 18 exercise E2 no longer lists F10 among the unbound function keys, since this lesson binds F10 (Lesson 22 later binds F12, Lesson 29 F11 and keypad Enter, and Lesson 30 keypad +; E2 now names the other keypad keys, Pause and modifier combinations).
 
 ## 2. Predict
 

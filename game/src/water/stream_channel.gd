@@ -170,7 +170,7 @@ func _build(points: PackedVector3Array, field: HeightField, terrain_mesh: Height
 		# A: The streamline runs downhill on the mesh, but the smoothed
 		#    centerline can cross a few centimeters of higher ground. The
 		#    level is lifted to keep min_depth there and the count is kept;
-		#    the README reports it (O2).
+		#    the HUD's path line and README P10(a) report it.
 		if level[i] < bed[i] + settings.min_depth:
 			level[i] = bed[i] + settings.min_depth
 			raised += 1
@@ -191,6 +191,10 @@ func _build(points: PackedVector3Array, field: HeightField, terrain_mesh: Height
 		var key := Vector2i(floori(centers[i].x / BUCKET), floori(centers[i].y / BUCKET))
 		if not _buckets.has(key):
 			_buckets[key] = PackedInt32Array()
+		# Known limit, found in Lesson 26: the cast copies the packed array,
+		# so this append changes the copy and every bucket stays empty;
+		# nearest() then searches all segments (exact, slower). Left as it
+		# was measured; see Lesson 25's README section 3.4.
 		(_buckets[key] as PackedInt32Array).append(i)
 	build_milliseconds = (Time.get_ticks_usec() - started) / 1000.0
 
@@ -294,6 +298,8 @@ func nearest(p: Vector2) -> Nearest:
 				candidates.append_array(bucket)
 	# Q: What if no sample lies within the 3 × 3 buckets around p?
 	# A: p is more than 4 m from the centerline; every segment is searched.
+	#    (With the buckets empty, see _build(), every query takes this
+	#    branch.)
 	if candidates.is_empty():
 		for i in n:
 			candidates.append(i)
@@ -333,7 +339,8 @@ func velocity_at(near: Nearest) -> Vector2:
 	return t * value_at(speed, near)
 
 
-## Whether p lies over water: within the wet half width on its side.
+## The wet half width on the side of the centerline where the Nearest
+## lies, m.
 func wet_half_width(near: Nearest) -> float:
 	return value_at(half_left if near.offset >= 0.0 else half_right, near)
 

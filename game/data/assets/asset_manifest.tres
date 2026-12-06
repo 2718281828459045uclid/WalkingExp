@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AssetManifest" format=3]
+
+[ext_resource type="Material" path="res://data/terrain/painted_terrain_material.tres" id="1_riyvo"]
+[ext_resource type="Resource" path="res://data/terrain/valley_height_field.tres" id="2_5dqcg"]
+[ext_resource type="Material" path="res://data/water/stream_water_material.tres" id="3_c41uk"]
+[ext_resource type="Texture2D" path="res://assets/textures/tex_water_ripple_normal.png" id="4_g76bm"]
+[ext_resource type="Resource" path="res://data/audio/vo_murmur_01.tres" id="5_xh1de"]
+[ext_resource type="AudioStream" path="res://assets/audio/samples/vo_murmur_01.wav" id="6_hrvd0"]
+[ext_resource type="Resource" path="res://data/music/score_mapping.tres" id="7_kbop4"]
+[ext_resource type="Script" path="res://src/assets/asset_manifest.gd" id="8_11q3t"]
+
+[resource]
+script = ExtResource("8_11q3t")
+entries = Dictionary[StringName, Resource]({
+&"score_mapping": ExtResource("7_kbop4"),
+&"terrain_field": ExtResource("2_5dqcg"),
+&"terrain_material": ExtResource("1_riyvo"),
+&"tex_water_ripple_normal": ExtResource("4_g76bm"),
+&"vo_murmur_01": ExtResource("6_hrvd0"),
+&"voice_line": ExtResource("5_xh1de"),
+&"water_material": ExtResource("3_c41uk")
+})

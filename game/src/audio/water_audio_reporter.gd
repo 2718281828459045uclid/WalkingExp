@@ -17,7 +17,7 @@ extends Node
 ##   audio/supercollider/25_water.scd   OSCdef(\envWater) sets the \stream
 ##                             synth's speed, flow and foam
 ##
-## Message (README section 3.7):
+## Message (README section 3.8 and P12):
 ##   /env/water  speed flow foam distance    f f f f   send_rate_hz per s
 ##     speed     m/s, the channel speed at the nearest water point
 ##     flow      0..1, log(1 + a) / log(1 + a_max) with a the upstream area

@@ -17,8 +17,10 @@ extends RefCounted
 ##
 ## Grid. Node (i, j) at origin + (i, j) · spacing (Terrain x, z), as in
 ## Advection. The shader samples the two images with
-##     uv = (p.xz − origin) / (size − 1) / spacing + half a texel,
-## so that texel centers fall on the nodes (README section 3.6).
+##     uv = ((p.xz − origin) / spacing + 0.5) / size,
+## so that node (i, j) falls on the center of texel (i, j), at
+## uv = ((i, j) + 0.5) / size (stream_uv() in the shader; README
+## section 3.6).
 ##
 ## Foam (README P8):
 ##     ∂F/∂t + u · ∇F = S (1 − F) / t_rise − F / t_decay
@@ -59,7 +61,7 @@ var acceleration_threshold := 0.17
 var acceleration_scale := 0.25
 var rock_meters := 0.6
 var decay_seconds := 2.5
-var rise_seconds := 0.5
+var rise_seconds := 1.0
 var backtrace: Advection.Backtrace = Advection.Backtrace.MIDPOINT
 var max_courant := 1.0
 var steps := 0

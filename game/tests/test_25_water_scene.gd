@@ -12,13 +12,15 @@ extends SceneTree
 ##   5. The material copy has the channel map, the foam map, the sheet
 ##      flow map and the stream's grid; PageUp and PageDown change
 ##      water_view and flow_technique.
-##   6. The foam advances on its worker task and is uploaded.
+##   6. The foam advances on its worker task and is uploaded; with threaded
+##      off it steps and uploads on the main thread.
 ##   7. /env/water: the emitter stands on the nearest water point; messages
 ##      go out at about 10 Hz.
 ##   8. The HUD.
 ##   9. Input map: PageUp and PageDown keyboard only and unshared; the
-##      bindings of Lessons 15-24; run/main_scene; the Lesson 24 scene keeps
-##      Lesson 01's height field and has no Stream.
+##      bindings of Lessons 15-24; the Lesson 24 scene keeps Lesson 01's
+##      height field and has no Stream. The run/main_scene check moved to
+##      test_26_plants_scene.gd.
 ## Run: Godot --headless --path game -s res://tests/test_25_water_scene.gd
 
 const SCENE := "res://scenes/lessons/25_flowing_water.tscn"
@@ -132,6 +134,14 @@ func _check_scene() -> void:
 	var rate := (audio.sends - sends) / 2.0
 	_expect(audio.sender == null or (rate >= 8.0 and rate <= 12.0), "/env/water at %.1f per second" % rate)
 
+	# 6, continued after the rate, which counts the sends of the 120 frames.
+	stream.threaded = false
+	uploads = stream.foam_uploads
+	for n in 30:
+		await physics_frame
+	_expect(stream.foam_uploads > uploads and absf(stream.total_foam() - stream.foam.total_foam()) < 1e-6, "threaded off: %d uploads on the main thread in 30 frames; the snapshot equals the foam" % (stream.foam_uploads - uploads))
+	stream.threaded = true
+
 	# 8. HUD.
 	(scene as Node3D).call("_update_hud")
 	var label := scene.get_node("HUD/StreamLabel") as Label
@@ -171,7 +181,6 @@ func _check_input_map() -> void:
 			if _has_key(action, code):
 				taken.append(action)
 		_expect(taken.size() == 1, "%s carries one action: %s" % [OS.get_keycode_string(code), taken])
-	_expect(ProjectSettings.get_setting("application/run/main_scene") == SCENE, "run/main_scene")
 	var old: Node = (load(OLD_SCENE) as PackedScene).instantiate()
 	var old_terrain := old.get_node("Terrain") as Terrain
 	_expect(old.get_node_or_null("Stream") == null and not (old_terrain.field is ValleyHeightField) and old_terrain.field.resource_path.ends_with("sandbox_height_field.tres"), "Lesson 24 scene: no Stream, Lesson 01's sandbox_height_field.tres")

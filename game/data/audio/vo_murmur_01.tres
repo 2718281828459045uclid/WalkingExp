@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="VoiceSample" format=3]
+
+[ext_resource type="Script" path="res://src/mix/voice_sample.gd" id="1_1ukef"]
+[ext_resource type="AudioStream" path="res://assets/audio/samples/vo_murmur_01.wav" id="2_ahrnj"]
+
+[resource]
+script = ExtResource("1_1ukef")
+stream = ExtResource("2_ahrnj")

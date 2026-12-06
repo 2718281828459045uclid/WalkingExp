@@ -7,7 +7,7 @@
 # the lesson's README quotes. Changes no file.
 #
 # Usage: tools/flowing_water.sh [valley|advection|phases|channel|foam|tweaks|all]
-#   default all (about a minute)
+#   default all (about 45 s)
 
 set -u
 GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"

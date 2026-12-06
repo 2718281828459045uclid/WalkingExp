@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/plants/plant.gdshader" id="1_uqr7k"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_uqr7k")
+shader_parameter/plant_view = null
+shader_parameter/base_darkening = null
+shader_parameter/roughness = null
+shader_parameter/translucency = null

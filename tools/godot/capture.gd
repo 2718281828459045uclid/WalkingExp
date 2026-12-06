@@ -10,7 +10,9 @@ extends SceneTree
 ## After the frames, the capture waits further while a node of the group
 ## "computes_after_start" reports is_ready() false (Lesson 24's SurfaceFlow
 ## computes on a worker thread for about 80 frames after its scene starts;
-## Lesson 25's StreamSurface starts its own task when SurfaceFlow is ready),
+## Lesson 25's StreamSurface starts its own task when SurfaceFlow is ready;
+## Lesson 26's PlantField starts its task when the stream is ready;
+## Lesson 27's WindDriver is ready once it has taken SurfaceFlow's design),
 ## at most MAX_EXTRA_FRAMES frames; past that it reports an error. After such
 ## a wait it lets SETTLE_FRAMES more frames pass.
 

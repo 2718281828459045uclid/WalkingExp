@@ -274,6 +274,15 @@ void fragment() {
 	//    survives. Seen at an angle, the way through a layer of depth d is
 	//    longer: L ≈ 2 d / cos θ, θ between the view ray and the vertical
 	//    (down to the bed and back; README P9).
+	// Q: Does the ray not bend where it enters the water?
+	// A: It does. Snell's law, sin θ_w = sin θ / 1.33, turns it steeper:
+	//    at θ = 60° in air, θ_w = 40.6° in the water, and the true path is
+	//    2 d / cos θ_w = 2.63 d instead of 2 d / cos θ = 4 d. This shader
+	//    keeps the air angle θ, a simplification: the water turns opaque
+	//    toward the horizon sooner than real water (at 60°, with α = 2.5 /m
+	//    and d = 0.27 m, 0.067 of the light comes back instead of 0.17).
+	//    Toward the horizon the Fresnel term below takes over the pixel in
+	//    any case (0.40 at 80°).
 	vec3 world_view = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	float cos_view = max(abs(world_view.y), 0.15);
 	float depth = max(water_depth, 0.0);

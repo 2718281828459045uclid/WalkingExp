@@ -23,7 +23,7 @@ Decision 0003 places SuperCollider in a separate process that receives OSC over 
 
 ## Consequences
 
-- No return channel yet: nothing in Godot listens on port 9000. Lesson 04 exercise E5 builds a receiver; a starter-code receiver arrives with the first lesson that needs SuperCollider → Godot messages.
+- No return channel yet: nothing in Godot listens on port 9000. Lesson 04 exercise E5 builds a receiver; a starter-code receiver arrives with the first lesson that needs SuperCollider → Godot messages. (Lesson 28 is that lesson: `OscReceiver`, a node in its scene rather than an autoload, decision 0028.)
 - No bundles or timetags; Lesson 05 adds them for footstep events.
 - Tests redirect the autoload with `Osc.set_destination()` to a local socket and restore it afterwards.
 - A running SuperCollider on port 57120 receives messages from every run of the Lesson 04 scene, including `tools/check.sh` runs.
