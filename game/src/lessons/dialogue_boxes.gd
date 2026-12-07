@@ -2,7 +2,7 @@ extends "res://src/lessons/editor_plugins.gd"
 ## Root script of scenes/lessons/32_dialogue_boxes.tscn.
 ##
 ## Extends src/lessons/editor_plugins.gd (Lesson 31), so every key of
-## Lessons 01-31 still works. The scene is the Lesson 31 scene with:
+## the Lesson 31 scene still works. The scene is the Lesson 31 scene with:
 ##   Cairn/Talk          a DialogueTrigger (src/dialogue/dialogue_trigger.gd)
 ##                       around the cairn: walking in starts
 ##                       data/dialogue/cairn_conversation.tres

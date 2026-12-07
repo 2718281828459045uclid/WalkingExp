@@ -2,7 +2,7 @@ extends "res://src/lessons/discrete_curvature.gd"
 ## Root script of scenes/lessons/23_laplacian_and_flow.tscn.
 ##
 ## Extends src/lessons/discrete_curvature.gd (Lesson 22), so every key of
-## Lessons 01-22 still works. The scene is the Lesson 22 scene plus:
+## the Lesson 22 scene still works. The scene is the Lesson 22 scene plus:
 ##   Weathered      a WeatheredRock (src/mesh/weathered_rock.gd): a copy of
 ##                  the Boulders mesh rounded by implicit mean curvature
 ##                  flow (MeanCurvatureFlow on Lesson 21's HalfedgeMesh with

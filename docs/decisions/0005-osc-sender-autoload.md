@@ -16,10 +16,12 @@ Decision 0003 places SuperCollider in a separate process that receives OSC over 
 
 | Address | Types | Arguments | When |
 |---|---|---|---|
-| `/player/state` | `ffffi` | x, y, z (m, capsule center), horizontal speed (m/s), ground state (0 floor, 1 steep, 2 air) | `send_rate_hz` times per second |
+| `/player/state` | `ffffi` | x, y, z (m, Player origin: the feet, at the bottom of the capsule), horizontal speed (m/s), ground state (0 floor, 1 steep, 2 air) | `send_rate_hz` times per second |
 | `/player/ground` | `s` | `floor`, `steep`, or `air` | on change, and once at startup |
 
-`balance` and `stance` from decision 0003's example join `/player/state` in Lessons 13–14 as further arguments appended at the end, so receivers that read the first five keep working.
+Rule for later arguments: a new argument of `/player/state` is appended at the end, so receivers that read the first five keep working.
+
+Amendment (Lesson 04 review): no later lesson appended an argument. `/player/state` keeps its five arguments. Body state from decision 0003's example goes out on addresses of its own: balance as `/body/balance` and `/body/balance/state` (Lesson 13, decision 0013), postures (`standing`, `crouched`, `crawling`, `scrambling`) as `/body/posture` (Lesson 16, decision 0016). No address carries the analog weight shift of Lesson 14.
 
 ## Consequences
 

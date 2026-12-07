@@ -2,7 +2,7 @@ extends "res://src/lessons/generative_score.gd"
 ## Root script of scenes/lessons/29_mix_and_space.tscn.
 ##
 ## Extends src/lessons/generative_score.gd (Lesson 28), so every key of
-## Lessons 01-28 still works. The scene is the Lesson 28 scene with:
+## the Lesson 28 scene still works. The scene is the Lesson 28 scene with:
 ##   bus_layout       data/audio/mix_bus_layout.tres (MixBusLayout, written
 ##                    by tools/mix_godot.sh fit): Master with a limiter,
 ##                    Voice, one reverb bus per zone; set on the

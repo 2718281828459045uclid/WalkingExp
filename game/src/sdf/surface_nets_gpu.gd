@@ -42,7 +42,8 @@ func _init(shader_file: RDShaderFile) -> void:
 	# Q: Why check the compile error here, after import?
 	# A: The importer stores the compiler's message instead of failing.
 	#    A shader with an error has no bytecode, and creating a pipeline
-	#    from it would fail later with a less helpful message.
+	#    from it would fail later with a message that does not name the
+	#    compile error.
 	if spirv.compile_error_compute != "":
 		push_error("surface_nets.glsl: " + spirv.compile_error_compute)
 		return

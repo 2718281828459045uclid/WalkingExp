@@ -7,6 +7,8 @@ extends SceneTree
 ##      stays between -max_pelvis_drop and 0; every ankle reaches its target.
 ##   3. Onto a 0.18 m step: plants after the edge lie on the step top.
 ##   4. TwoBoneIK3D (solver ENGINE) puts the knees where TwoBoneIk does.
+##   5. rebuild() leaves the number of internal children unchanged: the old
+##      skeleton is freed, the engine targets and poles are kept.
 ## Run: Godot --headless --path game -s res://tests/test_12_foot_rig.gd
 
 const STEP_HEIGHT := 0.18
@@ -21,6 +23,7 @@ func _initialize() -> void:
 	await process_frame
 	await _check_walk()
 	await _check_engine()
+	await _check_rebuild()
 	print("test_12_foot_rig: %s" % ("ok" if _failures == 0 else "%d failure(s)" % _failures))
 	quit(0 if _failures == 0 else 1)
 
@@ -146,6 +149,22 @@ func _check_engine() -> void:
 	for i in range(5, knees[0].size()):
 		worst = maxf(worst, (knees[0][i] as Vector3).distance_to(knees[1][i]))
 	_expect(worst < 1e-4, "TwoBoneIK3D knee vs TwoBoneIk knee: %s m" % worst)
+
+
+func _check_rebuild() -> void:
+	var world := _make_world()
+	var rig := _make_rig(world)
+	await process_frame
+	var before := rig.get_child_count(true)
+	for i in 3:
+		rig.rebuild()
+	# The old skeletons are freed at the end of the frame.
+	await process_frame
+	await process_frame
+	var after := rig.get_child_count(true)
+	_expect(after == before, "internal children: %d before three rebuilds, %d after" % [before, after])
+	world.queue_free()
+	await process_frame
 
 
 func _expect(condition: bool, message: String) -> void:

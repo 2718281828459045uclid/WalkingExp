@@ -2,7 +2,7 @@ extends "res://src/lessons/mix_and_space.gd"
 ## Root script of scenes/lessons/30_asset_registry.tscn.
 ##
 ## Extends src/lessons/mix_and_space.gd (Lesson 29), so every key of
-## Lessons 01-29 still works. The scene is the Lesson 29 scene with:
+## the Lesson 29 scene still works. The scene is the Lesson 29 scene with:
 ##   Assets          an AssetRegistry (src/assets/asset_registry.gd) with
 ##                   data/assets/asset_manifest.tres and three bindings;
 ##                   placed after every node it binds to, so their _ready()

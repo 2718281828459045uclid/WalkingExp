@@ -179,7 +179,8 @@ PaintingTheGround (Node3D, src/lessons/painting_the_ground.gd)
 
 ```
 OscBridge (Node3D, src/lessons/osc_bridge.gd)
-│     extends src/lessons/painting_the_ground.gd: all Lesson 01–03 keys;
+│     extends src/lessons/painting_the_ground.gd: the keys of Lessons 01 and 03 (Tab, N, V, C, M, F;
+│     Lesson 02's T and B live in walking_on_a_surface.gd, outside this chain);
 │     adds O (state rate: off, 10, 30, 60 Hz) and OSC HUD lines
 ├── (same nodes as the Lesson 03 scene: WorldEnvironment, Sun, Terrain, ColorStrip, Player;
 │     no RampTower, so ramp_tower stays empty)
@@ -193,7 +194,8 @@ OscBridge (Node3D, src/lessons/osc_bridge.gd)
 
 ```
 Footsteps (Node3D, src/lessons/footsteps.gd)
-│     extends src/lessons/osc_bridge.gd: all Lesson 01–04 keys;
+│     extends src/lessons/osc_bridge.gd: the keys of Lessons 01, 03, 04 (Tab, N, V, C, M, F, O;
+│     Lesson 02's T and B live in walking_on_a_surface.gd, outside this chain);
 │     adds K (step timing: time-tagged / immediate) and footstep HUD lines
 ├── (same nodes as the Lesson 04 scene: WorldEnvironment, Sun, Terrain, ColorStrip, Player, StateReporter)
 ├── Footsteps (Node, src/audio/footstep_reporter.gd)
@@ -207,7 +209,8 @@ Footsteps (Node3D, src/lessons/footsteps.gd)
 
 ```
 SpatialAudio (Node3D, src/lessons/spatial_audio.gd)
-│     extends src/lessons/footsteps.gd: all Lesson 01–05 keys;
+│     extends src/lessons/footsteps.gd: the keys of Lessons 01, 03, 04, 05 (Tab, N, V, C, M, F, O, K;
+│     Lesson 02's T and B live in walking_on_a_surface.gd, outside this chain);
 │     adds L (listener: camera / head) and emitter HUD lines
 ├── (same nodes as the Lesson 05 scene: WorldEnvironment, Sun, Terrain, ColorStrip, Player, StateReporter, Footsteps)
 ├── Emitters (Node3D)
@@ -225,7 +228,7 @@ SpatialAudio (Node3D, src/lessons/spatial_audio.gd)
 
 ```
 SdfPrimitives (Node3D, src/lessons/sdf_primitives.gd)
-│     extends src/lessons/spatial_audio.gd: all Lesson 01–06 keys;
+│     extends src/lessons/spatial_audio.gd: the keys of the Lesson 06 scene;
 │     places Rocks at ground height; adds G (slice view), H (horizontal cut height),
 │     HUD lines (f at the player's feet, Lipschitz bound, slice statistics)
 ├── (same nodes as the Lesson 06 scene: WorldEnvironment, Sun, Terrain, ColorStrip, Player,
@@ -233,7 +236,7 @@ SdfPrimitives (Node3D, src/lessons/sdf_primitives.gd)
 ├── Rocks (Node3D) at (4, ground, 30)          its local space is the shape space of the slices
 │   ├── SliceHorizontal (SdfSlice, src/sdf/sdf_slice.gd)  axis Y, origin (1.5, 1.25, 0.3), 10 × 7 m
 │   └── SliceVertical   (SdfSlice)                        axis Z, origin (1.5, 2, 0.3), 10 × 5 m
-│         shape          ← data/rocks/boulder_pile.tres  (SdfUnion → SdfTransform → SdfDisplace → ...)
+│         shape          ← data/rocks/boulder_pile.tres  (SdfUnion of three SdfTransform; data flow below)
 │         slice_material ← data/debug/sdf_slice_material.tres (ShaderMaterial → shaders/sdf_slice.gdshader)
 │         internal child, rebuilt at load and never saved: MeshInstance3D (QuadMesh, own material copy
 │           with an RGF ImageTexture: f, |∇f|)
@@ -245,17 +248,22 @@ Lesson 07 data flow (decision 0008):
 ```
 data/rocks/boulder_pile.tres ── SdfShape tree ──▶ SdfSlice.rebuild()
   SdfUnion                                          3 evaluate() per texel (plane, ±1 spacing)
-   └ SdfTransform (inverse transform on p, × scale)  finite differences → |∇f|
-      └ SdfDisplace (+ amplitude · FastNoiseLite)    Image RGF ─▶ ImageTexture ─▶ sdf_slice.gdshader
-         └ SdfSmoothUnion (smin) / SdfSubtraction                                (view 0 / 1 / 2)
-            └ SdfEllipsoid, SdfBox
+   └ SdfTransform ×3, one per stone                 finite differences → |∇f|
+     (inverse transform on p, × scale)              Image RGF ─▶ ImageTexture ─▶ sdf_slice.gdshader
+      ├ tor_boulder.tres (two of the three):                                     (view 0 / 1 / 2)
+      │   SdfDisplace (+ amplitude · FastNoiseLite)
+      │    └ SdfSmoothUnion (smin) └ SdfEllipsoid ×3
+      └ split_boulder.tres:
+          SdfSubtraction
+           ├ base:   SdfDisplace └ SdfSmoothUnion └ SdfEllipsoid ×2
+           └ cutter: SdfTransform └ SdfBox (rounded)
 ```
 
 ## Scene tree: Lesson 08 (`scenes/lessons/08_field_to_mesh.tscn`)
 
 ```
 FieldToMesh (Node3D, src/lessons/field_to_mesh.gd)
-│     extends src/lessons/sdf_primitives.gd: all Lesson 01–07 keys;
+│     extends src/lessons/sdf_primitives.gd: the keys of the Lesson 07 scene;
 │     adds R (rock view: mesh / mesh + slices / slices), J (pass 1 on GPU or CPU),
 │     writes mesh size and timings into HUD/RockLabel
 ├── (same nodes as the Lesson 07 scene)
@@ -291,7 +299,7 @@ SdfShape.evaluate() ─▶ SdfGrid.sample()          f at every grid point (Pack
 
 ```
 ImplicitCurvature (Node3D, src/lessons/implicit_curvature.gd)
-│     extends src/lessons/field_to_mesh.gd: all Lesson 01–08 keys;
+│     extends src/lessons/field_to_mesh.gd: the keys of the Lesson 08 scene;
 │     adds U (rock shader view: weathered / H / K / normals),
 │     I (mesh normals: trilinear / gradient), two lines in HUD/RockLabel
 ├── (same nodes as the Lesson 08 scene)
@@ -300,7 +308,7 @@ ImplicitCurvature (Node3D, src/lessons/implicit_curvature.gd)
 │   └── Boulders (CurvatureMesher, src/sdf/curvature_mesher.gd, extends SdfMesher)
 │         material ← data/rocks/weathered_rock_material.tres (shaders/rock_weathering.gdshader)
 │         other exports as in Lesson 08
-└── HUD / Label, RockLabel (160 px tall)
+└── HUD / Label, RockLabel (offset_bottom 160; grows with its text)
 ```
 
 Lesson 09 data flow (decision 0010):
@@ -309,6 +317,7 @@ Lesson 09 data flow (decision 0010):
 SdfMesher.rebuild() (Lesson 08, unchanged) ─▶ nets.positions
    for each vertex: ImplicitCurvature.sample(shape, p, curvature_step)
         26 evaluate() calls ─▶ gradient, Hessian ─▶ n, H, K, k1, k2
+   normal_angles ← normal_angle_stats() (once per rebuild; the HUD reads it)
    _assemble_mesh(): NORMAL ← gradient or trilinear normals, CUSTOM0 ← (H, K, k1, k2) as RGBA float
         ▼
    rock_weathering.gdshader: vertex() copies CUSTOM0 to a varying; fragment() colors by H
@@ -318,7 +327,7 @@ SdfMesher.rebuild() (Lesson 08, unchanged) ─▶ nets.positions
 
 ```
 Raymarching (Node3D, src/lessons/raymarching.gd)
-│     extends src/lessons/implicit_curvature.gd: all Lesson 01–09 keys;
+│     extends src/lessons/implicit_curvature.gd: the keys of the Lesson 09 scene;
 │     adds P (march view: lit / steps / normals / mean H), X (max_steps
 │     16, 32, 64, 96, 192), Z (show / hide Formations), one line pair in
 │     HUD/RockLabel (frame time); places each formation at
@@ -349,7 +358,7 @@ RaymarchVolume: ShaderMaterial(step_scale = 1 / L, proxy_min/max, max_steps, eps
 
 ```
 SkeletonFromCode (Node3D, src/lessons/skeleton_from_code.gd)
-│     extends src/lessons/raymarching.gd: all Lesson 01–10 keys; adds E
+│     extends src/lessons/raymarching.gd: the keys of the Lesson 10 scene; adds E
 │     (body view: rig / rig + capsule / capsule) and one line in HUD/Label
 ├── (same nodes as the Lesson 10 scene, except:)
 ├── Player (scenes/body_player.tscn, src/body/body_player.gd: BodyPlayer extends Player)
@@ -380,7 +389,7 @@ Skeleton3D: global poses (FK) → BoneAttachment3D → capsule meshes
 
 ```
 FeetOnTheGround (Node3D, src/lessons/feet_on_the_ground.gd)
-│     extends src/lessons/skeleton_from_code.gd: all Lesson 01–11 keys; adds Q
+│     extends src/lessons/skeleton_from_code.gd: the keys of the Lesson 11 scene; adds Q
 │     (leg solver: own IK / TwoBoneIK3D / walk cycle) and Y (foot debug
 │     lines); places StepRow; two lines in HUD/RockLabel
 ├── (same nodes as the Lesson 11 scene, except:)
@@ -388,8 +397,9 @@ FeetOnTheGround (Node3D, src/lessons/feet_on_the_ground.gd)
 │   │       the Rig script swapped; BodyPlayer unchanged)
 │   └── BodyMesh / Rig (FootRig extends BodyRig, src/body/foot_rig.gd)
 │         internal children: Skeleton3D / EngineIK (TwoBoneIK3D, active only
-│         for solver ENGINE), EngineTargetL/R and EnginePoleL/R (top-level
-│         Node3D), FootDebug (top-level MeshInstance3D, ImmediateMesh lines)
+│         for solver ENGINE; rebuilt with the skeleton), EngineTargetL/R and
+│         EnginePoleL/R (top-level Node3D, made once, kept across rebuilds),
+│         FootDebug (top-level MeshInstance3D, ImmediateMesh lines)
 ├── Footsteps (PlantFootstepReporter extends FootstepReporter,
 │             src/audio/plant_footstep_reporter.gd): /foot/step per plant
 ├── StepRow (Lesson 02 StepRow, steps 0.06 / 0.12 / 0.18 m at (−6, 40),
@@ -419,7 +429,7 @@ PlantFootstepReporter._physics_process() (later in the tree): queued plants → 
 
 ```
 Balance (Node3D, src/lessons/balance.gd)
-│     extends src/lessons/feet_on_the_ground.gd: all Lesson 01–12 keys; adds
+│     extends src/lessons/feet_on_the_ground.gd: the keys of the Lesson 12 scene; adds
 │     1 (balance lines), 2 / Shift+2 (push right / left), 3 / Shift+3 (push
 │     forward / back); two lines in HUD/RockLabel
 ├── (same nodes as the Lesson 12 scene)
@@ -448,7 +458,7 @@ Player._physics_process() → FootRig.advance() (Lesson 12) solves the legs with
 
 ```
 AnalogStances (Node3D, src/lessons/analog_stances.gd)
-│     extends src/lessons/balance.gd: all Lesson 01–13 keys; adds 4 (stance),
+│     extends src/lessons/balance.gd: the keys of the Lesson 13 scene; adds 4 (stance),
 │     5 / 6 (weight left / right, held), 7 (smoothing), 8 (radial / axial
 │     stick deadzone), 9 (60 / 120 ticks per second); five lines in
 │     HUD/RockLabel. Export axial_stick_response = data/input/walk_stick_axial.tres
@@ -479,7 +489,7 @@ Player._physics_process() → StickResponse (radial or axial) → FootRig.advanc
 
 ```
 Climbing (Node3D, src/lessons/climbing.gd)
-│     extends src/lessons/analog_stances.gd: all Lesson 01–14 keys; adds
+│     extends src/lessons/analog_stances.gd: the keys of the Lesson 14 scene; adds
 │     0 / Start (climb, let go), F1 (holds and climbing lines), F2 (arm
 │     solver); five lines in HUD/RockLabel; places ClimbFace on the
 │     terrain and turns the camera toward it in _ready()
@@ -539,7 +549,7 @@ Once per physics tick while climbing:
 
 ```
 CrawlingAndScrambling (Node3D, src/lessons/crawling_and_scrambling.gd)
-│     extends src/lessons/climbing.gd: all Lesson 01–15 keys; adds F3 / Guide
+│     extends src/lessons/climbing.gd: the keys of the Lesson 15 scene; adds F3 / Guide
 │     (crawl, rise from a crawl), F4 (collision shape and crawl lines); key 0
 │     refused ("not upright") while crawling or scrambling; four lines in
 │     HUD/RockLabel; places CrawlGap and Slab on the terrain, turns the camera
@@ -596,7 +606,7 @@ Crawl (CrawlController, while the mode is low):
 
 ```
 WritingLight (Node3D, src/lessons/writing_light.gd)
-│     extends src/lessons/crawling_and_scrambling.gd: all Lesson 01–16 keys;
+│     extends src/lessons/crawling_and_scrambling.gd: the keys of the Lesson 16 scene;
 │     adds F5 (shading mode), F6 (term), F7 (HUD labels); export
 │     start_pitch_degrees −15; turns the camera toward Gallery; hides
 │     HUD/Label and HUD/RockLabel at the start
@@ -639,7 +649,7 @@ Mode BUILT_IN:   the original material, no light(): Godot's Lambert + GGX
 
 ```
 ShadowsAndGi (Node3D, src/lessons/shadows_and_gi.gd)
-│     extends src/lessons/writing_light.gd: all Lesson 01–17 keys;
+│     extends src/lessons/writing_light.gd: the keys of the Lesson 17 scene;
 │     adds F8 (next lighting preset), F9 (next shadow bias); two lines on
 │     HUD/LightLabel (preset, bias, draw calls and triangles of the shadow
 │     and main passes, frame time)
@@ -675,7 +685,7 @@ tools/light_perf.sh ─▶ godot/light_perf.gd: apply(i) per view and round,
 
 ```
 SkyAndTimeOfDay (Node3D, src/lessons/sky_and_time_of_day.gd)
-│     extends src/lessons/shadows_and_gi.gd: all Lesson 01–18 keys;
+│     extends src/lessons/shadows_and_gi.gd: the keys of the Lesson 18 scene;
 │     adds / (time scale), , and . held (scrub), F10 (sky), ; (volumetric
 │     fog); export sky_materials (atmosphere material,
 │     physical_sky_material.tres, the Lesson 18 ProceduralSkyMaterial);
@@ -724,7 +734,7 @@ Root:        , . held → DayCycle.scrub(); / → cycle_time_scale();
 
 ```
 DetailNormals (Node3D, src/lessons/detail_normals.gd)
-│     extends src/lessons/sky_and_time_of_day.gd: all Lesson 01–19 keys;
+│     extends src/lessons/sky_and_time_of_day.gd: the keys of the Lesson 19 scene;
 │     adds [ (detail source), ] (blend), ' (debug view), \ (filter); one
 │     line on HUD/LightLabel; places the swatches on the terrain and turns
 │     the camera toward ClimbFace; export start_pitch_degrees −5
@@ -772,7 +782,7 @@ shadow lookup: geometric normal (unchanged)
 
 ```
 HalfedgeMeshLesson (Node3D, src/lessons/halfedge_mesh.gd)
-│     extends src/lessons/detail_normals.gd: all Lesson 01–20 keys; adds
+│     extends src/lessons/detail_normals.gd: the keys of the Lesson 20 scene; adds
 │     - (halfedge view: off, star / closure / link, + boundary and cuts),
 │     = (pin the selection); writes HUD/MeshLabel; places HUD/Crosshair at
 │     Halfedges.aim; export start_pitch_degrees 8
@@ -824,13 +834,13 @@ root._update_hud(): HUD/MeshLabel ← Halfedges.describe()
 | Provenance, report | `input_vertex` (v → input vertex; identity below the input count, split copies after it), `input_face`, `non_manifold_edges`, `inconsistent_edges` (Vector2i of input vertices), `non_manifold_vertices`, `degenerate_faces`, `isolated_vertices`, `input_euler_characteristic`, `is_manifold_input()` |
 | Checks | `validate()` (empty when every local invariant holds; not a proof that the mesh describes its input), `memory_bytes()`, `to_triangles()`, `build_milliseconds` |
 
-Measured (Apple M1 Pro, headless): build 28 ms (pile, 8500 triangles), 56 ms (climbing face, 16 980), 108 ms (terrain, 32 768); 0.77, 1.53, 2.97 MB. Topology: climbing face one closed sphere (χ 2); terrain one disk (χ 1, b 1, loop of 512); pile input χ −17 (2 pieces), 8 cut edges (4 triangles each) and 33 split vertices at the floor of the split boulder's cleft, after the cut χ −8 in 3 components (2, −5, −5; b 0, 7, 7; genus 0).
+Measured (Apple M1 Pro, headless): build 28 ms (pile, 8500 triangles), 56 ms (climbing face, 16 980), 108 ms (terrain, 32 768); 0.77, 1.53, 2.97 MB. Topology: climbing face one closed sphere (χ 2); terrain one disk (χ 1, b 1, loop of 512); pile input χ −17 (2 pieces), 8 cut edges (4 triangles each) and 33 split vertices inside the split boulder's cleft, where the grid bridges the 0.20 m gap between its halves, after the cut χ −8 in 3 components (2, −5, −5; b 0, 7, 7; genus 0).
 
 ## Scene tree: Lesson 22 (`scenes/lessons/22_discrete_curvature.tscn`)
 
 ```
 DiscreteCurvatureLesson (Node3D, src/lessons/discrete_curvature.gd)
-│     extends src/lessons/halfedge_mesh.gd: all Lesson 01–21 keys; adds
+│     extends src/lessons/halfedge_mesh.gd: the keys of the Lesson 21 scene; adds
 │     ` (curvature map: K, H, k1, k2, off), F12 (source: discrete,
 │     implicit, |difference|); writes HUD/CurvatureLabel and the color bar;
 │     shows the crosshair while the map is on
@@ -889,7 +899,7 @@ All arrays are 64-bit (`PackedFloat64Array`) except the `Vector3` arrays. Measur
 
 ```
 LaplacianAndFlowLesson (Node3D, src/lessons/laplacian_and_flow.gd)
-│     extends src/lessons/discrete_curvature.gd: all Lesson 01–22 keys; adds
+│     extends src/lessons/discrete_curvature.gd: the keys of the Lesson 22 scene; adds
 │     Return (one implicit flow step; Shift+Return one explicit step),
 │     Backspace (reset the copy); puts Weathered on the terrain; turns the
 │     camera toward the two piles; writes HUD/FlowLabel
@@ -953,7 +963,7 @@ Measured (headless, Apple M1 Pro): pile 29 766 nonzeros, product 1.3 ms, assembl
 
 ```
 FlowOnSurfacesLesson (Node3D, src/lessons/flow_on_surfaces.gd)
-│     extends src/lessons/laplacian_and_flow.gd: all Lesson 01–23 keys; adds
+│     extends src/lessons/laplacian_and_flow.gd: the keys of the Lesson 23 scene; adds
 │     Space (next view), Shift+Space (water at the crosshair); turns the
 │     camera south from the summit; hides HUD/FlowLabel; writes
 │     HUD/WaterLabel; export start_pitch_degrees −28
@@ -1016,7 +1026,7 @@ Measured (headless, Apple M1 Pro): the scene's computation 1.2 s on the worker t
 
 ```
 FlowingWaterLesson (Node3D, src/lessons/flowing_water.gd)
-│     extends src/lessons/flow_on_surfaces.gd: all Lesson 01–24 keys; adds
+│     extends src/lessons/flow_on_surfaces.gd: the keys of the Lesson 24 scene; adds
 │     Page Up (next water view), Page Down (next technique); turns the
 │     camera toward look_at_xz (10, −38.5); writes HUD/StreamLabel;
 │     export start_pitch_degrees −12
@@ -1072,7 +1082,7 @@ WaterAudioReporter (physics tick): StreamSurface.nearest_water(camera) →
 
 ```
 PlantsFromRulesLesson (Node3D, src/lessons/plants_from_rules.gd)
-│     extends src/lessons/flowing_water.gd: all Lesson 01–25 keys; adds
+│     extends src/lessons/flowing_water.gd: the keys of the Lesson 25 scene; adds
 │     Home (next plant view), End (next layer set), Insert (distance
 │     culling on/off); writes HUD/PlantLabel; hides WaterLabel while
 │     Lesson 24's view is off (while it is on, PlantLabel keeps its key
@@ -1124,7 +1134,7 @@ plant.gdshader: COLOR (albedo × instance color; alpha marks cards), UV2
 
 ```
 WindLesson (Node3D, src/lessons/wind.gd)
-│     extends src/lessons/plants_from_rules.gd: all Lesson 01–26 keys;
+│     extends src/lessons/plants_from_rules.gd: the keys of the Lesson 26 scene;
 │     adds Delete (next wind strength) and Shift+Delete (next wind view);
 │     writes HUD/WindLabel
 ├── (same nodes as the Lesson 26 scene, with three changes:)
@@ -1188,7 +1198,7 @@ Measured (Apple M1 Pro): GPU against CPU at 16 384 points, largest difference 1.
 
 ```
 GenerativeScoreLesson (Node3D, src/lessons/generative_score.gd)
-│     extends src/lessons/wind.gd: all Lesson 01–27 keys; adds none;
+│     extends src/lessons/wind.gd: the keys of the Lesson 27 scene; adds none;
 │     writes HUD/ScoreLabel, places HUD/BeatPulse, cuts StreamLabel and
 │     PlantLabel to their key lines while ScoreLabel is shown
 ├── (same nodes as the Lesson 27 scene, plus:)
@@ -1225,7 +1235,7 @@ Measured (Apple M1 Pro): `ScoreMapper` 39–41 µs per physics tick on average, 
 
 ```
 MixAndSpaceLesson (Node3D, src/lessons/mix_and_space.gd)
-│     extends src/lessons/generative_score.gd: all Lesson 01–28 keys; adds
+│     extends src/lessons/generative_score.gd: the keys of the Lesson 28 scene; adds
 │     F11 / keypad Enter (play the voice line), Shift+F11 (voice route);
 │     bus_layout ← data/audio/mix_bus_layout.tres, set on the AudioServer
 │     in _ready(); writes HUD/MixLabel
@@ -1272,7 +1282,7 @@ Measured (`tools/mix_nrt.sh`, seed 29): `PartConv` latency 960 samples (20.00 ms
 
 ```
 AssetRegistryLesson (Node3D, src/lessons/asset_registry.gd)
-│     extends src/lessons/mix_and_space.gd: all Lesson 01–29 keys; adds
+│     extends src/lessons/mix_and_space.gd: the keys of the Lesson 29 scene; adds
 │     keypad + (reload every asset), Shift+keypad + (pause polling);
 │     writes HUD/AssetLabel
 ├── (same nodes as the Lesson 29 scene, except:)
@@ -1337,7 +1347,7 @@ Measured (`tools/hot_reload.sh`, macOS, Godot 4.6.2, ranges over two or three se
 
 ```
 EditorPluginsLesson (Node3D, src/lessons/editor_plugins.gd)
-│     extends src/lessons/asset_registry.gd: all Lesson 01–30 keys; no new
+│     extends src/lessons/asset_registry.gd: the keys of the Lesson 30 scene; no new
 │     key, no new HUD line
 ├── (same nodes as the Lesson 30 scene, plus:)
 └── Cairn      CurvatureMesher (src/sdf/curvature_mesher.gd): shape
@@ -1386,7 +1396,7 @@ Measured (headless editor on a copy of `game/`, CPU mesher; macOS, Godot 4.6.2):
 
 ```
 DialogueBoxesLesson (Node3D, src/lessons/dialogue_boxes.gd)
-│     extends src/lessons/editor_plugins.gd: all Lesson 01–31 keys; no new
+│     extends src/lessons/editor_plugins.gd: the keys of the Lesson 31 scene; no new
 │     key; export hold_rule (NEVER, DURING_CHOICES, WHOLE_CONVERSATION)
 ├── (same nodes as the Lesson 31 scene, plus:)
 ├── Cairn
@@ -1443,7 +1453,7 @@ The last lesson scene: the integrated world of the course.
 
 ```
 MinimalUiLesson (Node3D, src/lessons/minimal_ui.gd)
-│     extends src/lessons/dialogue_boxes.gd: all Lesson 01–32 keys, except
+│     extends src/lessons/dialogue_boxes.gd: the keys of the Lesson 32 scene, except
 │     that Escape and gamepad Back open the pause menu (Tab still cycles the
 │     debug view); copies the Lesson 02/14 responses and starts Settings
 ├── (same nodes as the Lesson 32 scene, with:)
@@ -1520,15 +1530,15 @@ Measured (macOS, Godot 4.6.2): with the menu open the player, the day cycle and 
 | Color strip shader | `shaders/color_ramp.gdshader` | Unshaded bands: linear 0–1, sRGB-decoded 0–1, HDR 0–`hdr_max` with ticks | `data/debug/color_ramp_material.tres` | 03 |
 | Paint math | `src/render/paint_math.gd` | `PaintMath` (static): `srgb_to_linear()`, `linear_to_srgb()`, `triplanar_weights(n, k)`, `contour_distance(h, interval)`, `contour_index(h, interval)`; CPU copies of shader formulas | `painting_the_ground.gd`, tests | 03 |
 | OSC encoder | `src/audio/osc_encoder.gd` | `OscEncoder` (static): `encode_message(address, args) -> PackedByteArray` (types i, f, s), `type_tags()`, `padded_string()`, `padded_length()` | `OscSender`, tests | 04 |
-| OSC sender | `src/audio/osc_sender.gd` | `OscSender` (Node), autoload `Osc`: `send(address, args) -> bool`, `set_destination(host, port)`, `enabled`, counters `messages_sent`, `bytes_sent`; unconnected `PacketPeerUDP` | `PlayerStateReporter`, `osc_bridge.gd`, `tools/godot/osc_send.gd` | 04 |
-| Rate clock | `src/audio/rate_clock.gd` | `RateClock`: `rate_hz`, `tick(delta) -> bool`; at most one send per tick, backlog dropped | `PlayerStateReporter`, `SpatialAudioReporter`, tests | 04 |
-| Player state reporter | `src/audio/player_state_reporter.gd` | `PlayerStateReporter` (Node): exports `player`, `send_rate_hz`; var `sender`; sends `/player/state ffffi` (x y z speed ground) at the rate and `/player/ground s` on change; `static state_arguments(player)` | Lesson 04 scene | 04 |
+| OSC sender | `src/audio/osc_sender.gd` | `OscSender` (Node), autoload `Osc`: `send(address, args) -> bool`, `set_destination(host, port)`, `enabled`, counters `messages_sent`, `bytes_sent`; unconnected `PacketPeerUDP` | `PlayerStateReporter`, `osc_bridge.gd`, `tools/godot/osc_send.gd`; from Lesson 05 on every node that sends OSC: `FootstepReporter`, `SpatialAudioReporter`, `BalanceMonitor`, `PostureController`, `WaterAudioReporter`, `WindAudioReporter`, `ScoreMapper`, `ZoneReporter`, `VoiceLine`, `DialogueSound`, `PauseMenu`, `GameSettings`, `tools/godot/walk_steps.gd`, `tools/godot/score.gd` | 04 |
+| Rate clock | `src/audio/rate_clock.gd` | `RateClock`: `rate_hz`, `tick(delta) -> bool`; at most one send per tick, backlog dropped | `PlayerStateReporter`, `SpatialAudioReporter`, `BalanceMonitor`, `WaterAudioReporter`, `WindAudioReporter`, `ScoreMapper`, `ZoneReporter`, tests | 04 |
+| Player state reporter | `src/audio/player_state_reporter.gd` | `PlayerStateReporter` (Node): exports `player`, `send_rate_hz`; var `sender`; sends `/player/state ffffi` (x y z speed ground) at the rate and `/player/ground s` on change; `static state_arguments(player)` | Lesson 04 scene and every later lesson scene (`StateReporter`) | 04 |
 | Lesson 04 root | `src/lessons/osc_bridge.gd` | O key (`cycle_osc_rate`), OSC HUD lines | `scenes/lessons/04_osc_bridge.tscn` | 04 |
 | OSC bundle | `src/audio/osc_bundle.gd` | `OscBundle` (static): `timetag_bytes(unix_seconds)` (NTP 32.32; ≤ 0 gives "immediately"), `timetag_to_unix(bytes)`, `encode_bundle(unix_seconds, messages)`; const `NTP_UNIX_OFFSET` | `OscSender.send_bundle()`, tests | 05 |
 | OSC sender, Lesson 05 addition | `src/audio/osc_sender.gd` | `send_bundle(unix_seconds, [[address, args], ...]) -> bool`; counter `bundles_sent` (each element also counts in `messages_sent`) | `FootstepReporter`, `SpatialAudioReporter` | 05 |
 | Gait clock | `src/audio/gait_clock.gd` | `GaitClock`: `step_length`, `phase`, `advance(distance) -> bool`, `strike_fraction`, `last_foot()`; at most one strike per call | `FootstepReporter`, tests | 05 |
 | Surface classifier | `src/audio/surface_classifier.gd` | `SurfaceClassifier`: `read_material(ShaderMaterial)`, `weights_at(position, normal) -> Vector3` (grass, dirt, rock), `rockiness()`, `dirtiness()`, `noise_at()`, `has_noise()`; static `surface_weights(r, d)`, `dominant(w)`, `slope_degrees(n)`, `sample_bilinear(image, uv)`; enum `Surface`; CPU copy of the rules in `terrain_painted.gdshader` | `FootstepReporter`, `footsteps.gd`, tests | 05 |
-| Footstep reporter | `src/audio/footstep_reporter.gd` | `FootstepReporter` (Node): exports `player`, `surface_material`, `timing` (enum `Timing` IMMEDIATE / TIMETAGGED), `latency_seconds`, `step_length`, `foot_offset`, `max_clock_drift`; vars `sender`, `gait`, `classifier`, `steps_sent`, `last_arguments`, `last_event_time`, `clock_lag`, `clock_resets`; static `step_arguments()`, `signed_slope_degrees(n, direction)`; sends `/foot/step ifffff` | Lesson 05 scene, `tools/godot/walk_steps.gd` | 05 |
+| Footstep reporter | `src/audio/footstep_reporter.gd` | `FootstepReporter` (Node): exports `player`, `surface_material`, `timing` (enum `Timing` IMMEDIATE / TIMETAGGED), `latency_seconds`, `step_length`, `max_clock_drift`; classifies the ground at the Player origin (the soles); vars `sender`, `gait`, `classifier`, `steps_sent`, `last_arguments`, `last_event_time`, `clock_lag`, `clock_resets`; static `step_arguments()`, `signed_slope_degrees(n, direction)`; sends `/foot/step ifffff` | Lesson 05 scene, `tools/godot/walk_steps.gd` | 05 |
 | Lesson 05 root | `src/lessons/footsteps.gd` | K key (`toggle_step_timing`), footstep HUD lines | `scenes/lessons/05_footsteps.tscn` | 05 |
 | Listener math | `src/audio/listener_math.gd` | `ListenerMath` (static): `to_listener_space(listener, point)`, `spherical(local) -> Vector3(azimuth, elevation, distance)` (az 0 ahead, + right; el + up; radians), `spherical_from(listener, point)`, `direction_azimuth(listener, direction)`, `unwrap_angle(previous, angle)` | `SpatialAudioReporter`, tests | 06 |
 | Sound emitter | `src/audio/sound_emitter.gd` | `SoundEmitter` (`@tool` Node3D): exports `emitter_id`, `kind` (SynthDef name), `amp`, `show_marker`; internal marker sphere | Lesson 06 scene | 06 |
@@ -1536,21 +1546,21 @@ Measured (macOS, Godot 4.6.2): with the menu open the player, the day cycle and 
 | Lesson 06 root | `src/lessons/spatial_audio.gd` | L key (`toggle_listener`), listener, wind, and emitter HUD lines | `scenes/lessons/06_spatial_audio.tscn` | 06 |
 | SDF shapes | `src/sdf/sdf_shape.gd` and the files below | `SdfShape` Resource: `evaluate(p) -> float` (negative inside), `lipschitz_bound()`, `bounds() -> AABB`, `level_bounds(level) -> AABB`, `evaluate_bounded(p)`, `gradient(p, h)`; `_watch()` re-emits children's `changed`; static `merged_bounds()`, `merged_level_bounds()` | `SdfSlice`, tests; Lesson 08 meshing | 07 |
 | SDF primitives | `src/sdf/sdf_sphere.gd`, `sdf_box.gd`, `sdf_capsule.gd`, `sdf_ellipsoid.gd` | `SdfSphere` (center, radius), `SdfBox` (center, half_extents, rounding), `SdfCapsule` (a, b, radius): exact. `SdfEllipsoid` (center, radii, rotation_degrees, `estimate`: `SCALED_SPHERE` bound 1, default; `GRADIENT` bound `INF`) | rock `.tres` files | 07 |
-| SDF operators | `src/sdf/sdf_union.gd`, `sdf_smooth_union.gd`, `sdf_intersection.gd`, `sdf_subtraction.gd`, `sdf_transform.gd`, `sdf_repeat.gd`, `sdf_displace.gd` | `SdfUnion` (`shapes`), `SdfSmoothUnion` (`shapes`, `blend`; static `smin(a, b, k)`), `SdfIntersection` (`shapes`), `SdfSubtraction` (`base`, `cutter`), `SdfTransform` (`shape`, `translation`, `rotation_degrees`, uniform `scale`), `SdfRepeat` (`shape`, `period`, `count`), `SdfDisplace` (`shape`, `noise`: FastNoiseLite, `amplitude`, `noise_slope_per_frequency`) | rock `.tres` files | 07 |
-| SDF slice | `src/sdf/sdf_slice.gd`, `shaders/sdf_slice.gdshader` | `SdfSlice` (`@tool` Node3D): exports `shape`, `slice_material`, `axis` (enum X/Y/Z), `origin`, `size`, `resolution`, `view`; `rebuild()`, `plane_basis()`, `grid_size()`, `texel_point(i, j)`; vars `image` (RGF: f, ‖∇f‖), `sample_count`, `build_milliseconds`, `smallest_value`, `smallest_gradient`, `largest_gradient` | Lesson 07 scene | 07 |
+| SDF operators | `src/sdf/sdf_union.gd`, `sdf_smooth_union.gd`, `sdf_intersection.gd`, `sdf_subtraction.gd`, `sdf_transform.gd`, `sdf_repeat.gd`, `sdf_displace.gd` | `SdfUnion` (`shapes`), `SdfSmoothUnion` (`shapes`, `blend`; static `smin(a, b, k)`), `SdfIntersection` (`shapes`), `SdfSubtraction` (`base`, `cutter`), `SdfTransform` (`shape`, `translation`, `rotation_degrees`, uniform `scale`), `SdfRepeat` (`shape`, `period`, `count`), `SdfDisplace` (`shape`, `noise`: FastNoiseLite, `amplitude`, `noise_slope_per_frequency`, default 12; the rock files set 6) | rock `.tres` files | 07 |
+| SDF slice | `src/sdf/sdf_slice.gd`, `shaders/sdf_slice.gdshader` | `SdfSlice` (`@tool` Node3D): exports `shape`, `slice_material`, `axis` (enum X/Y/Z), `origin`, `size`, `resolution`, `view` (0 distance bands; 1 ‖∇f‖: gray at 1, red above, blue below, near-black below 0.5; 2 sign); `rebuild()`, `plane_basis()`, `grid_size()`, `texel_point(i, j)`; vars `image` (RGF: f, ‖∇f‖), `sample_count`, `build_milliseconds`, `smallest_value`, `smallest_gradient`, `largest_gradient` | Lesson 07 scene | 07 |
 | Lesson 07 root | `src/lessons/sdf_primitives.gd` | Rocks placement; G (`cycle_slice_view`), H (`step_slice`); HUD lines | `scenes/lessons/07_sdf_primitives.tscn` | 07 |
 | SDF grid | `src/sdf/sdf_grid.gd` | `SdfGrid` (RefCounted): static `sample(shape, cell)` (covers `bounds()` plus one spare layer), `fill(shape)`, `index()`, `point()`, `value()`, `cell_count()`; vars `origin`, `cell_size`, `dims`, `values` (PackedFloat32Array, x fastest), `sample_milliseconds` | `SdfMesher`, tests, `tools/godot/mesher_compare.gd` | 08 |
 | Surface nets | `src/sdf/surface_nets.gd` | `SurfaceNets` (RefCounted): `CELL_FLOATS` 8, `EDGES`; static `edge_crossing(f0, f1)`, `is_inside(f)`, `cell_table(grid)`, `trilinear_gradient(f, u, v, w)`; `build(grid, table = [])`, `triangle_count()`, `mesh_arrays()`; vars `positions`, `normals`, `indices`, `cell_vertex`, `vertex_milliseconds`, `face_milliseconds` | `SdfMesher` | 08 |
 | Surface nets on the GPU | `src/sdf/surface_nets_gpu.gd`, `shaders/compute/surface_nets.glsl` | `SurfaceNetsGpu` (RefCounted): `_init(shader_file: RDShaderFile)` creates a local `RenderingDevice`; `is_available()`; `run(grid) -> PackedFloat32Array` (cell table, empty without a device); `GROUP` 4 (matches `local_size`); vars `upload_milliseconds`, `dispatch_milliseconds`, `download_milliseconds` | `SdfMesher` | 08 |
 | SDF mesher | `src/sdf/sdf_mesher.gd` | `SdfMesher` (`@tool` Node3D): exports `shape`, `material`, `cell_size` (0.15), `compute_shader`, `use_gpu` (true), `build_collision` (true); `rebuild()`, `gpu_available()`, `vertex_count()`, `triangle_count()`; vars `grid`, `nets`, `used_gpu`, `sample_milliseconds`, `vertex_milliseconds`, `face_milliseconds`, `collision_milliseconds`, `total_milliseconds` | Lesson 08 scene | 08 |
 | Lesson 08 root | `src/lessons/field_to_mesh.gd` | R (`cycle_rock_view`), J (`toggle_mesher_backend`); `HUD/RockLabel` | `scenes/lessons/08_field_to_mesh.tscn` | 08 |
-| SDF torus | `src/sdf/sdf_torus.gd` | `SdfTorus` (center, `major_radius`, `minor_radius`; axis y; exact); `analytic_gradient(p)` (ZERO on the axis and the core circle) | tests | 09 |
-| Implicit curvature | `src/sdf/implicit_curvature.gd` | `ImplicitCurvature` (static): `DEFAULT_STEP` 0.01; `hessian(shape, p, h) -> Basis`, `mean_curvature(g, hess)` (H = ½ div n, +1/r on a sphere), `gaussian_curvature(g, hess)` (Goldman Eq. 4.1), `principal_curvatures(H, K) -> Vector2`, `sample(shape, p, h) -> Sample` (value, gradient, hessian, normal, mean, gaussian, k1, k2; 26 evaluations), `torus_curvatures(R, r, theta) -> Vector2(H, K)` | `CurvatureMesher`, tests | 09 |
-| Curvature mesher | `src/sdf/curvature_mesher.gd`, `shaders/rock_weathering.gdshader` | `CurvatureMesher` (`@tool`, extends `SdfMesher`): enum `NormalSource` {TRILINEAR, GRADIENT}; exports `normal_source` (GRADIENT; re-assembles without resampling), `curvature_step` (0.01); vars `gradient_normals`, `mean_curvatures`, `gaussian_curvatures`, `curvature_milliseconds`; `normal_angle_stats() -> Vector2(mean, max)` degrees. Mesh `CUSTOM0` = (H, K, k1, k2), `ARRAY_CUSTOM_RGBA_FLOAT`. Shader uniforms `curvature_view` (0 weathered, 1 H, 2 K, 3 normals), colors, `wear_start`/`wear_full`, `cavity_start`/`cavity_full` (1/m), `dust_facing`, `dust_amount`, `map_scale` | Lesson 09 scene | 09 |
+| SDF torus | `src/sdf/sdf_torus.gd` | `SdfTorus` (center, `major_radius`, `minor_radius`; axis y; exact); `analytic_gradient(p)` (ZERO on the axis and the core circle) | tests; `SdfGlsl` (Lesson 10), `RockHandles` (Lesson 31) | 09 |
+| Implicit curvature | `src/sdf/implicit_curvature.gd` | `ImplicitCurvature` (static): `DEFAULT_STEP` 0.01; `hessian(shape, p, h) -> Basis`, `mean_curvature(g, hess)` (H = ½ div n, +1/r on a sphere), `gaussian_curvature(g, hess)` (Goldman Eq. 4.1), `principal_curvatures(H, K) -> Vector2`, `sample(shape, p, h) -> Sample` (value, gradient, hessian, normal, mean, gaussian, k1, k2; 26 evaluations), `torus_curvatures(R, r, theta) -> Vector2(H, K)` | `CurvatureMesher`, `HoldFinder` (`sample()`, Lesson 15), `tools/godot/curvature_convergence.gd` (Lesson 22), tests of Lessons 09 and 22 | 09 |
+| Curvature mesher | `src/sdf/curvature_mesher.gd`, `shaders/rock_weathering.gdshader` | `CurvatureMesher` (`@tool`, extends `SdfMesher`): enum `NormalSource` {TRILINEAR, GRADIENT}; exports `normal_source` (GRADIENT; re-assembles without resampling), `curvature_step` (0.01); vars `gradient_normals`, `mean_curvatures`, `gaussian_curvatures`, `curvature_milliseconds`, `normal_angles` (the result of `normal_angle_stats()`, stored by `rebuild()`; read by the HUD); `normal_angle_stats() -> Vector2(mean, max)` degrees. Mesh `CUSTOM0` = (H, K, k1, k2), `ARRAY_CUSTOM_RGBA_FLOAT`. Shader uniforms `curvature_view` (0 weathered, 1 H, 2 K, 3 normals), colors, `wear_start`/`wear_full`, `cavity_start`/`cavity_full` (1/m), `dust_facing`, `dust_amount`, `map_scale` | `Rocks/Boulders` in the Lesson 09 scene and every later lesson scene; subclass `ClimbableRock` (Lesson 15); `ShadingGallery` (17), `CurvatureMap` (22), `WeatheredRock` (23), `StreamStones` (25), `Cairn` and the editor plugins (31) | 09 |
 | Lesson 09 root | `src/lessons/implicit_curvature.gd` | U (`cycle_curvature_view`), I (`toggle_normal_source`); two lines appended to `HUD/RockLabel` | `scenes/lessons/09_implicit_curvature.tscn` | 09 |
-| SDF to GLSL | `src/sdf/sdf_glsl.gd`, `shaders/sdf/sdf_library.gdshaderinc` | `SdfGlsl` (RefCounted): `translate(shape) -> String` (noise uniforms + `float sdf_map(vec3 p0)`; one line per node; vars `noises`, `noise_regions`, `unsupported`, `node_count`), static `splice(template_code, map_code)` (replaces `// SDF_MAP_BEGIN` … `// SDF_MAP_END`), `bake_noise_textures(cell)` (vars `noise_textures`, `noise_cells`, `noise_dims`, `bake_milliseconds`), static `bake_noise_slices(noise, region, cell) -> Array[Image]` (FORMAT_RF), `noise_uniforms() -> Dictionary`. Library functions `sdf_sphere`, `sdf_box`, `sdf_capsule`, `sdf_ellipsoid_scaled`, `sdf_ellipsoid_gradient`, `sdf_torus`, `sdf_smin`, `sdf_noise` (trilinear texture), constant `SDF_FAR` 1e30. Translates every class of `src/sdf/` that is an `SdfShape` | `RaymarchVolume`, tests | 10 |
+| SDF to GLSL | `src/sdf/sdf_glsl.gd`, `shaders/sdf/sdf_library.gdshaderinc` | `SdfGlsl` (RefCounted): `translate(shape) -> String` (noise uniforms + `float sdf_map(vec3 p0)`; one to a few lines per node; vars `noises`, `noise_regions`, `unsupported`, `node_count`), static `splice(template_code, map_code)` (replaces `// SDF_MAP_BEGIN` … `// SDF_MAP_END`), `bake_noise_textures(cell)` (vars `noise_textures`, `noise_cells`, `noise_dims`, `bake_milliseconds`), static `bake_noise_slices(noise, region, cell) -> Array[Image]` (FORMAT_RF), `noise_uniforms() -> Dictionary`. Library functions `sdf_sphere`, `sdf_box`, `sdf_capsule`, `sdf_ellipsoid_scaled`, `sdf_ellipsoid_gradient`, `sdf_torus`, `sdf_smin`, `sdf_noise` (trilinear texture), constant `SDF_FAR` 1e30. Translates every class of `src/sdf/` that is an `SdfShape` | `RaymarchVolume`, tests | 10 |
 | Raymarch volume | `src/sdf/raymarch_volume.gd`, `shaders/sdf/raymarch.gdshader` | `RaymarchVolume` (`@tool` Node3D): exports `shape`, `template`, `noise_cell` (0.1), `max_steps` (96), `epsilon_pixels` (0.5), `debug_view` (0 lit, 1 steps, 2 normals, 3 mean H); vars `material`, `generated_code`, `lipschitz` (INF → 2 with a warning), `proxy_bounds` (bounds() grown 0.05), `build_milliseconds`, `bake_milliseconds`, `node_count`; `rebuild()`. Shader uniforms `debug_view`, `max_steps`, `epsilon_pixels`, `step_scale`, `proxy_min`, `proxy_max`, `normal_step` (0.05), `curvature_step` (0.1), the Lesson 09 weathering colors and thresholds; `render_mode cull_front`; writes `DEPTH`, `NORMAL`, `LIGHT_VERTEX` | Lesson 10 scene | 10 |
-| Sphere tracer (CPU) | `src/sdf/sphere_tracer.gd` | `SphereTracer` (static): `trace(shape, origin, direction, max_steps, tolerance, t_start, t_end, lipschitz = 1, floor_tolerance = 1e-5) -> Result` (`hit`, `t`, `steps`, `last_value`); `box_interval(box, origin, direction) -> Vector2` | tests, exercises | 10 |
+| Sphere tracer (CPU) | `src/sdf/sphere_tracer.gd` | `SphereTracer` (static): `trace(shape, origin, direction, max_steps, tolerance, t_start, t_end, lipschitz = 1, floor_tolerance = 1e-5) -> Result` (`hit`, `t`, `steps`, `last_value`); `box_interval(box, origin, direction) -> Vector2` | tests, `ClimbableRock._below_top()` (Lesson 15), exercises | 10 |
 | Lesson 10 root | `src/lessons/raymarching.gd` | P (`cycle_raymarch_view`), X (`cycle_march_budget`), Z (`toggle_formations`); `frame_milliseconds` (moving average of the frame time); places `Formations` children on the terrain | `scenes/lessons/10_raymarching.tscn` | 10 |
 | Body proportions | `src/body/body_proportions.gd` | `BodyProportions` Resource: lengths and radii; `hip_height()`, `standing_height()` (1.74 m), `bone_specs()` (15 bones: name, parent index, rest offset, capsule segments; identity rest rotations; facing −z, left −x) | `BodyRig`, tests | 11 |
 | Forward kinematics | `src/body/forward_kinematics.gd` | `ForwardKinematics` (static): `local_transform(rest, rotation, offset)` = (rest.basis · Basis(q), rest.origin + offset); `global_transforms(parents, locals)` (parents first); `rotate(q, v)` = v + 2w(u×v) + 2u×(u×v) | `BodyRig`, tests | 11 |
@@ -1861,7 +1871,7 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 
 | Test | Covers |
 |---|---|
-| `tests/test_07_sdf_shapes.gd` | Exact distances of sphere, box (sharp, rounded), capsule; sphere gradient length 1; ellipsoid zero on the surface for both estimates, `SCALED_SPHERE` never above the brute-force distance and sampled ‖∇f‖ ≤ 1, `GRADIENT` bound `INF`; `smin` limits and the smooth-union surface height on the y axis; union, intersection, subtraction signs; transform (move, turn, scale); repetition with count limit; displacement within the amplitude; smooth union of two (3, 1, 1) ellipsoids contained in its `bounds()`; the three rock `.tres` files: sampled ‖∇f‖ below the bound, solid inside `bounds()` |
+| `tests/test_07_sdf_shapes.gd` | Exact distances of sphere, box (sharp, rounded), capsule; sphere gradient length 1; ellipsoid zero on the surface for both estimates, `SCALED_SPHERE` never above the brute-force distance and sampled ‖∇f‖ ≤ 1, `GRADIENT` bound `INF`; `smin` limits and the smooth-union surface height on the y axis; union, intersection, subtraction signs; intersection of two spheres: sampled solid points inside its `bounds()`; transform (move, turn, scale); repetition with count limit; displacement within the amplitude; smooth union of two (3, 1, 1) ellipsoids contained in its `bounds()`; the three rock `.tres` files: sampled ‖∇f‖ below the bound, solid inside `bounds()` |
 | `tests/test_07_sdf_scene.gd` | Lesson 07 scene: Rocks at ground height; both slices: image size, sample count, negative values, ‖∇f‖ ≤ bound, texel equals `evaluate()`; separate material copies; G cycles both views 1, 2, 0; H raises the cut 0.5 m; Lesson 06 scene has no Rocks |
 | `tests/test_08_surface_nets.gd` | `edge_crossing`; trilinear gradient of a linear field; grid covers `bounds()` with a positive outer layer; unit sphere at 0.2 m: vertices in their cells and within 0.03 m, normals within 10°, closed mesh, χ = 2, all triangles outward; GPU table equals CPU table (windowed runs only; skipped headless) |
 | `tests/test_08_mesher_scene.gd` | Lesson 08 scene: mesh and trimesh collision in internal children, vertex \|f\| below one cell; capsule dropped on the split boulder rests on the floor at feet height above 1.5 m; walking 2 s keeps the capsule center 0.3 m outside the rock; R cycles views, J switches `use_gpu`, headless falls back to CPU; Lesson 07 scene has no Boulders |
@@ -1871,7 +1881,7 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 | `tests/test_11_forward_kinematics.gd` | `ForwardKinematics.rotate()` equals q · v and Basis(q r) = Basis(q) Basis(r) (50 random pairs); the rig has one bone per spec with its parent and rest; soles at y = 0 and head top at `standing_height()`; FK by hand equals `Skeleton3D.get_bone_global_pose()` for random rotations; `WalkCycle` at amount 0 is the rest pose, right side at φ + 0.5 equals left at φ, foot pitch cancels hip + knee |
 | `tests/test_11_body_scene.gd` | Lesson 11 scene: `Player` is a `BodyPlayer` with 15 bones and 17 capsules, old capsule hidden; 1 s of `move_forward` advances the phase by distance / stride within 0.01 and raises the amount above 0.5; E cycles the views; Lesson 10 scene keeps `Player` |
 | `tests/test_12_two_bone_ik.gd` | `TwoBoneIk` on 500 random reachable chains: end on target, bone lengths, law of cosines, knee on the pole side (all within 1e-5); far and near targets unreached, chain stretched or folded toward the target; rest bases near identity, bases are rotations with −y along the bones and a shared hinge; `foot_basis` follows the normal; `limit_tilt`; `swing_progress` intervals; `swing_ease` ends at rest |
-| `tests/test_12_foot_rig.gd` | `FootRig` on a floor box, driven by hand at 3 m/s: right foot planted at rest, ankles at ankle height; stance ankles move less than 1e-4 m per tick; ankle error below 1e-4 m; pelvis in [−0.35, 0]; plants alternate every 0.70 m ± 0.02; plants past the edge on the 0.18 m step top; TwoBoneIK3D knees equal TwoBoneIk knees within 1e-4 m |
+| `tests/test_12_foot_rig.gd` | `FootRig` on a floor box, driven by hand at 3 m/s: right foot planted at rest, ankles at ankle height; stance ankles move less than 1e-4 m per tick; ankle error below 1e-4 m; pelvis in [−0.35, 0]; plants alternate every 0.70 m ± 0.02; plants past the edge on the 0.18 m step top; TwoBoneIK3D knees equal TwoBoneIk knees within 1e-4 m; `rebuild()` leaves the number of internal children unchanged |
 | `tests/test_12_feet_scene.gd` | Lesson 12 scene: `FootRig` and `PlantFootstepReporter`; 2 s of `move_forward`: at least 4 plants, one `/foot/step` per plant, ankle error below 1 mm, plants within 0.05 m of `height_at()`; Q cycles the solvers, Y the lines; Lesson 11 scene keeps `BodyRig` and `FootstepReporter` |
 | `tests/test_13_support_polygon.gd` | `convex_hull()`: square with inner, repeated and collinear points → 4 corners, area +1; one point, collinear points; 200 random sets: left turns only, corners from the input, all points inside, area independent of order; `signed_distance()`: inside, on an edge, beside an edge, beyond a corner, one point, a segment, none; 2000 random points against an independent test (sign, magnitude within 1e-5); (x, −z) orientation |
 | `tests/test_13_balance.gd` | Winter fractions sum to 1, 12 segments; two-segment weighted mean; standing `FootRig` on a floor box: c on the midline, 0.9–1.0 m high, both feet in contact, margin > 0; walking 3 m/s: one foot and c outside on most ticks; `SwayPendulum` push decays below 1 mm in 3 s, ω and ζ, kp < g/L falls to the limit; `next_state()` thresholds and hysteresis |
@@ -1925,7 +1935,7 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 | `tests/test_10_raymarch_scene.gd` | Lesson 10 scene: three `RaymarchVolume` with generated `sdf_map`, proxy covering `bounds()`, `step_scale` = 1 / L, placed at terrain height + scene offset; P, X, Z; Lesson 09 scene has no `Formations` |
 | `tests/test_09_curvature_scene.gd` | Lesson 09 scene: `CurvatureMesher` with the weathering material; one H, K, normal per vertex; `CUSTOM0` RGBA float equals (H, K, k1, k2); unit gradient normals, mean angle to trilinear normals below 5°; median H in 0.2–2 /m, some K < 0; I switches normals, U cycles `curvature_view`; Lesson 08 scene keeps a plain `SdfMesher` |
 | `tests/test_06_listener_math.gd` | `ListenerMath.spherical()` ahead, right, left, behind, overhead (azimuth 0 at the pole), (1, 1, −1); turned and moved listener; `direction_azimuth()` ignores position; three turns unwrap to 6π with steps below π; 179°, −179° → 181°; `wind_strength_at()` clamps |
-| `tests/test_06_spatial_scene.gd` | Lesson 06 scene: 59–61 position bundles of 172 bytes in 2 s, 1–3 kind bundles of 152 bytes; the first `/emitter/pos` equals `ListenerMath` for camera and emitter; azimuth steps below π while the camera turns 0.3 rad per tick; L switches to the CameraPivot; Lesson 05 scene has no `SpatialReporter` |
+| `tests/test_06_spatial_scene.gd` | Lesson 06 scene: 59–61 position bundles of 172 bytes in 2 s, 1–3 kind bundles of 152 bytes; the first `/emitter/pos` equals `ListenerMath` for camera and emitter; azimuth steps below π and a growth of more than 30 rad while the camera turns 0.3 rad per tick; L switches to the CameraPivot; Lesson 05 scene has no `SpatialReporter` |
 | `tests/test_05_osc_bundle.gd` | Time tags: immediate = 0/1, Unix 1.5 s = `83 aa 7e 81 80 00 00 00`, round trip within 1 µs; bundle of `/a` = 28 bytes written out; loopback through `send_bundle()` byte-identical; `/foot/step` bundle = 64 bytes |
 | `tests/test_05_gait_clock.gd` | 40 strikes in 10.1 s at 3 m/s, 0.75 m steps, at 30, 60, 144 Hz; rebuilt strike times on multiples of 0.25 s within 1e-9 s; alternating feet; one strike for a 10 m jump; `signed_slope_degrees` ±30 on a 30° plane, 0 across and at rest |
 | `tests/test_05_surface.gd` | `SurfaceClassifier` reads the material; noise image arrives; clean-band rules (dirt low, grass high, rock at 40°, rockiness 0.5 at 27°, noise shift adds 8°); weights non-negative, sum 1; `sample_bilinear` centers, midpoint, wrap; Lesson 05 scene sends 9–12 bundles in 3 s of walking, tags in the future on arrival; K switches to plain messages; Lesson 04 scene has no `Footsteps` |
@@ -1956,7 +1966,7 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 ## Known limits (Lesson 04)
 
 - Godot sends; it does not receive. Port 9000 has no listener (exercise E5). (Lesson 28 adds a receiver, `OscReceiver`, in its own scene; the Lesson 04 scene still has none.)
-- No bundles or timetags (Lesson 05). Arrival intervals of a 30 Hz stream scatter over roughly 26–39 ms, with near-zero intervals after catch-up frames (Lesson 04 O5).
+- No bundles or timetags (Lesson 05). Arrival intervals of a 30 Hz stream scatter over 25–40 ms (28–39 ms in the windowed run), with near-zero intervals after catch-up frames (Lesson 04 O5).
 - `/player/ground` is sent on change only; a receiver started late does not know the ground state until the next change.
 - Every run of the Lesson 04 scene, `tools/check.sh` included, sends to 127.0.0.1:57120.
 
@@ -1964,9 +1974,9 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 
 - Footsteps come from distance walked (`GaitClock`), not from foot contacts. Standing still after walking leaves the phase mid-step; the next walk starts there (exercise E1). Step length does not change with speed (exercise E2).
 - Time tags assume Godot and sclang share one system clock (same machine).
-- `/foot/step` is sent once per strike over UDP; a lost packet is a missing step. With `latency_seconds` 0.05, no step of the measured walks arrived late; at 0.025, 6 of 30 did.
+- `/foot/step` is sent once per strike over UDP; a lost packet is a missing step. With `latency_seconds` 0.05, no step of the measured walks arrived late; at 0.025, 0–9 of 30 did, at 0.01, 19–30 of 30 (Lesson 05 O3; the counts depend on the machine's load).
 - The classifier uses `get_floor_normal()` (flat collision triangle) and the coarse noise at mip level 0; the shader uses interpolated vertex normals and filtered mip levels. Near a rule threshold sound and paint can disagree.
-- Block 2 of `05_footsteps.scd` (the responder) was compiled but not run against a live server in the automated checks; the SynthDefs are checked by the offline render (`tools/footsteps_nrt.sh`).
+- Block 2 of `05_footsteps.scd` (the responder) runs in `tools/footsteps_nrt.sh` against a stand-in for the server's network address, which records the bundles block 2 would send to scsynth; it has not run against a live scsynth in the automated checks. The same tool renders the SynthDefs offline. `tools/check.sh` runs neither.
 
 ## Known limits (Lesson 06)
 
@@ -1980,19 +1990,20 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 ## Known limits (Lesson 07)
 
 - Nothing is meshed and nothing collides: the boulders exist as functions and as two plane cuts (Lesson 08).
-- Evaluation runs in GDScript: about 5.4 µs per evaluation of the pile, 115 ms per rebuild of a 96-column cut. Pressing H rebuilds the horizontal cut and holds one frame for that long.
+- Evaluation runs in GDScript: about 5.4 µs per evaluation of the pile, 114 ms per rebuild of a 96-column cut. Pressing H rebuilds the horizontal cut and holds one frame for that long.
 - The `GRADIENT` ellipsoid estimate is closer to the true distance outside but has no finite Lipschitz bound; the rock files use `SCALED_SPHERE`, which underestimates by up to 37 % outside an ellipsoid of radii 1.7, 1.05, 1.35 (Lesson 07 O4).
-- `noise_slope_per_frequency` (6.0) rests on 200 000 random samples of the 2-octave noise (largest found 5.84); it is a measurement, not a proof.
-- `SdfSmoothUnion` folds its children in order; three overlapping children give order-dependent fillets. `SdfRepeat` is exact only while the child lies inside half a period around its cell center. `SdfIntersection.bounds()` returns the merged, not the intersected, box.
-- The |∇f| shown in the slice comes from finite differences on the grid: it falls toward 0 on ridges of the field (the medial axis), where neighbors lie on opposite slopes.
+- `noise_slope_per_frequency` (6.0 in the rock files) rests on 200 000 random samples of the 2-octave noise (largest found 5.84). Larger samples find more: 6.25 over 2 000 000 points, 6.36 after a local search. The stored value is below the noise's largest slope, so the rocks' L (1.252 for the pile) is not a proven bound; the pile's sampled ‖∇f‖ stays at 1.157 or below (Lesson 07, section 3.4 and P7). The script default is 12, above the 9.66 found for a new 5-octave `FastNoiseLite`.
+- `SdfSmoothUnion` folds its children in order; three overlapping children give order-dependent fillets. `SdfRepeat` is exact only while the child lies inside half a period around its cell center and is mirror-symmetric about it along each repeated axis; an off-center child overestimates distance near the cell boundary and the field jumps there (Lesson 07 P8). `SdfIntersection.bounds()` returns the merged, not the intersected, box.
+- The |∇f| shown in the slice comes from finite differences on the grid: it falls toward 0 on ridges of the field (the medial axis), where neighbors lie on opposite slopes. The gradient view darkens texels below 0.5 to mark them. A `SCALED_SPHERE` ellipsoid has ‖∇f‖ = min(radii) / max(radii) along its longest axis, and the rocks' displacement can lower that by up to about 0.25, so texels around that axis turn dark without a ridge: the split boulder's flat ellipsoid (ratio 0.5) draws a dark band outside the stone in the cuts at 0.25 m and 0.75 m, where f is 1.1 to 1.8 m and the true distance 1.9 to 2.9 m (Lesson 07 O3). A threshold low enough to skip the band would leave most ridge texels blue.
 
 ## Known limits (Lesson 08)
 
 - The mesh is rebuilt on the main thread: about 0.92 s (GPU pass 1) or 1.28 s (CPU) for the boulder pile at 0.15 m, mostly sampling in GDScript (decision 0009; Lesson 08 E4).
-- Surface nets rounds creases and drops features thinner than one cell. Where surfaces of a union come within about a cell of each other, the mesh can be nonmanifold (8 edges at 0.15 m, all at the floor of the split boulder's cleft: Lesson 21 O4); 22 triangles at 0.15 m face against their vertex normals.
+- Surface nets rounds creases and drops features thinner than one cell. Where two sheets of the surface come within about a cell of each other (stones of a union, or the walls of a narrow cut), the mesh can be nonmanifold (8 edges at 0.15 m, all inside the split boulder's cleft, where cells reach across its 0.20 m gap: Lesson 21 O4); 22 triangles at 0.15 m face against their vertex normals.
 - Headless runs have no `RenderingDevice`; the GPU path and the GPU–CPU comparison run only in windowed runs (`tools/mesher_compare.sh`, `test_08_surface_nets.gd` without `--headless`).
+- From the ground the capsule cannot get onto the boulders: near the ground their sides are vertical or overhanging, and every contact is a wall (Lesson 08 O2). It stands and walks on them after a drop (`test_08_mesher_scene.gd`).
 - Footsteps on the boulders are classified by the terrain material under them, not as rock.
-- R and J have no gamepad binding; no gamepad button is free.
+- R and J have no gamepad binding. The two free gamepad buttons, Start and Guide, are kept for Lessons 15 and 16.
 
 ## Known limits (Lesson 09)
 
@@ -2004,28 +2015,29 @@ One gamepad button carries two actions: D-pad up is `cycle_tick_rate` (read in t
 ## Known limits (Lesson 10)
 
 - The GLSL formulas (`sdf_library.gdshaderinc`) are a hand-written copy of the GDScript ones; the composition is generated (decision 0011). A new SDF class needs a branch in `SdfGlsl._emit_node()` and a GLSL function; until then it is reported in `unsupported` and drawn as empty space.
-- `FastNoiseLite` is not mirrored. Its values are baked into a 3D texture with 0.1 m texels and read with trilinear filtering; the gradient of that interpolant jumps at texel faces, so normals and curvature use steps of 0.05 m and 0.1 m (Lesson 10 O3). Baking costs about 35 ms per volume, on the main thread, at every rebuild.
+- `FastNoiseLite` is not mirrored. Its values are baked into a 3D texture with 0.1 m texels and read with trilinear filtering; the gradient of that interpolant jumps at texel faces, so normals and curvature use steps of 0.05 m and 0.1 m (Lesson 10 P6, T3). Baking costs about 35–37 ms per volume (headless, Lesson 10 P7), on the main thread, at every rebuild.
 - Each `RaymarchVolume` compiles its own shader at load time.
 - The proxy casts no shadow; the raymarched rocks receive shadows (through `LIGHT_VERTEX`) but cast none (Lesson 10 E3). No collision: raymarched rocks cannot be walked on.
 - Only uniform node scale is supported; the march runs in the node's local frame.
-- The GPU time of a viewport (`viewport_get_measured_render_time_gpu()`) reads 0 on the Metal backend; performance is measured as frame time with vsync off (`tools/raymarch_perf.sh`).
+- The GPU time of a viewport (`viewport_get_measured_render_time_gpu()`) reads 0 on the Metal backend; performance is measured as frame time with vsync off, with the scene stopped and the views drawn offscreen at 3840 × 2160 so that the GPU is the slower of CPU and GPU (`tools/raymarch_perf.sh`, the method of Lesson 18's `light_perf.sh`).
 - P, X and Z have no gamepad binding.
 
 ## Known limits (Lesson 11)
 
-- The walk cycle is a placeholder: joint angles are sines of a phase. Nothing reads the ground. The stance foot slides (mean 1.37 m/s, up to 3.0 m/s against the ground at 3 m/s walking) and, while walking, the lowest sole point stays 0.016 m or more above the capsule's floor. Lesson 12 places the feet by raycasts and IK.
+- The walk cycle is a placeholder: joint angles are sines of a phase. Nothing reads the ground. The stance foot slides (forward component of its ground velocity: mean 1.37 m/s, up to 3.0 m/s at 3 m/s walking) and, while walking, the lowest sole point stays 0.016 m or more above the capsule's floor (the swing foot late in its swing; the stance sole stays 0.025 m or more above it). Lesson 12 places the feet by raycasts and IK.
 - The rig is visual only. Collision is still the Lesson 00 capsule.
 - All rest rotations are the identity. Rigs from modeling programs point each bone's y axis along the limb (Exercise E4).
 - E has no gamepad binding.
+- `HUD/Label` holds 27 lines once the first footstep has sounded; with the body line its panel ends at 727 px in the 720-pixel window, and the panel's bottom margin is cut off. Lessons 12–16 write their lines into `HUD/RockLabel`.
 
 ## Known limits (Lesson 12)
 
-- Stepping is driven by the walk phase, which moves with distance only. Turning on the spot does not step: the planted feet stay and the legs twist until a foot is 0.9 m from its home point (`replant_distance`). Stopping mid-swing leaves the swing foot where the interpolation stood, on the line from lift-off to target (exercise E2).
+- Stepping is driven by the walk phase, which moves with distance only. Turning on the spot does not step: the planted feet stay and the legs twist until a foot is 0.9 m from its home point (`replant_distance`). Stopping mid-swing leaves the swing foot where the interpolation stood: on the line from lift-off to target on flat ground, and 0.5 |Δy| sin(πu) above it where lift-off and target differ in height (exercise E2).
 - One vertical ray per swinging foot, through the landing point only. The ray does not see the edge of a step under the toes or heel, and the swing arc does not test for obstacles between lift-off and landing (exercise E3).
-- The pelvis only lowers; it never rises above the walk cycle's height. When a target stays out of reach after the 0.35 m limit (after a drop from the stair row), the leg points at the target and the ankle misses it (up to 0.072 m measured).
+- The pelvis only lowers; it never rises above the walk cycle's height, and it stops at the 0.35 m limit. Where a target stays out of reach, the leg points at the target and the ankle misses it: after a landing at the start of a foot's stance, since that foot stays planted under the hip until it is 0.70 m behind it (up to 0.072 m measured), and on slopes with a gradient of about 0.8, steeper than the 30° foot tilt limit (up to 0.12 m measured, past the stair row's far end).
 - The knee pole is the body's heading; there are no joint limits besides the ankle tilt (30°).
-- `TwoBoneIK3D` places the thigh and shin as `TwoBoneIk` does (knees within 2e-7 m), but leaves the foot's local rotation from the walk cycle: foot orientations differ by up to 34° between the two solvers. Its result is visible only inside `Skeleton3D.skeleton_updated`.
-- Ray hits come from the collision shapes (terrain triangles, boulder trimesh), not from `Terrain.height_at()`: plants lie within 0.02 m of the analytic height.
+- `TwoBoneIK3D` places the thigh and shin as `TwoBoneIk` does (knees and ankles within 3.1e-7 m on a flat floor, 4e-7 m in the scene), but leaves the foot's local rotation from the walk cycle: foot orientations differ by up to 26° on a flat floor and 63° walking uphill from the spawn between the two solvers. Its result is visible only inside `Skeleton3D.skeleton_updated`.
+- Ray hits come from the collision shapes (terrain triangles, boulder trimesh), not from `Terrain.height_at()`: plants lie within 0.012 m of the analytic height (measured over 6 s uphill from the spawn; the scene test allows 0.05 m).
 - Q and Y have no gamepad binding. Every letter key A–Z is now bound; later lessons need digits, function keys, or modifiers.
 
 ## Known limits (Lesson 13)

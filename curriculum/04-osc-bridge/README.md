@@ -6,7 +6,7 @@ Lesson scene: `game/scenes/lessons/04_osc_bridge.tscn`. Open it and press **F6**
 
 Until now the game has had no sound and no connection to anything outside Godot. This lesson builds the first half of the audio architecture of decision 0003: Godot describes the player in Open Sound Control (OSC) messages and sends them over UDP to sclang, which prints them. No synth plays yet. The lesson answers four questions:
 
-1. What exactly is an OSC message, byte by byte? (encoding)
+1. What is an OSC message, byte by byte? (encoding)
 2. How does a packet get from one program to another on the same machine, and what happens when nobody listens? (UDP)
 3. How often should continuous state go out, and how is that rate kept independent of the physics tick rate? (rate clock)
 4. Where in a Godot project does a service that every scene can use belong? (autoload)
@@ -95,12 +95,12 @@ Start SuperCollider (the IDE). Open `audio/supercollider/04_player_state.scd`, r
 
 - **O1.** Read the post window. Which values change as you walk? Walk up a slope and watch y. Stand still: does the speed reach exactly 0, and how fast?
 - **O2.** Read the HUD's `msg/s` and `B/s` at each rate. Compare with P6. Why is `msg/s` at "off" not always 0 at the moment you switch?
-- **O3.** Stop the Godot scene, then start it again. What does the post window print first? Then stop SuperCollider's responders (block 3) while the game runs, and run block 1 again. What does `~player.groundName` hold until you next step from floor to steep ground? What does this say about sending events only on change?
+- **O3.** Stop the Godot scene, then start it again. What does the post window print first? Then stop SuperCollider's responders (block 3) while the game runs, and run block 1 again. What does `~player.groundName` hold afterwards, while you walk? What does this say about sending events only on change?
 - **O4.** Run the first block of `00_osc_monitor.scd` (`OSCFunc.trace`). Read one raw `/player/state` message. Which entries tell you where the packet came from? Run `OSCFunc.trace(false)` afterwards.
 - **O5.** Block 2 prints `last interval` in milliseconds: the arrival time difference between the last two `/player/state` messages. Watch it for a minute at 30 Hz. What range do you see, and do values near 0 ms appear? Compare with the answer you kept from §3.3.
-- **O6.** Quit SuperCollider entirely while the game runs. Does Godot print an error? Does the HUD's message count stop?
+- **O6.** Quit SuperCollider (the IDE and its sclang) while the game runs. Does Godot print an error? Does the HUD's message count stop?
 - **O7.** In a terminal, run `tools/osc_roundtrip.sh`. Read the `RECV` lines. Which class does sclang give each argument, and how does it print 1.234? Compare with P5. If the IDE is open, which port does the listener report?
-- **O8.** Restart the scene and read the first `ground:` lines: the capsule spawns above the ground, so the `air` state appears before the first landing. Then walk onto the steep hill until you slide, and walk back to flat ground. How many `ground:` lines does one slide produce?
+- **O8.** Restart the scene and read the first `ground:` lines: the capsule spawns above the ground, so the `air` state appears before the first landing. Then walk up the steepest flank of the central hill, near x = 5.75, z = 21.25 (Lesson 03 found its slope, 40.6°; the post window shows x and z), and back down to flat ground. How many `ground:` lines does the walk produce? Compare the slope with the walkable limit of Lesson 02 (`floor_max_angle`, 45°).
 
 ## 5. Tweak
 
@@ -173,12 +173,19 @@ The nearest float32 to 1.234 is 1.2339999675750732. sclang prints it as `1.23399
 
 <details><summary>P7</summary>
 
-At 60 Hz: every second tick, exactly (1/60 + 1/60 = 1/30 holds in binary floating point). At 144 Hz: a period is 4.8 ticks, so sends are 4 or 5 ticks apart (the test checks that no other spacing occurs). Per second, 30 sends fill 144 ticks: a + b = 30 and 5a + 4b = 144 give 24 gaps of 5 ticks and 6 gaps of 4. A send happens on the first tick at or after its ideal time, so it is late by less than one tick: up to 6.9 ms at 144 Hz.
+At 60 Hz: every second tick, exactly (1/60 + 1/60 = 1/30 holds in binary floating point). At 144 Hz: a period is 4.8 ticks, so sends are 4 or 5 ticks apart (the test checks that no other spacing occurs). Per second, 30 sends fill 144 ticks: a + b = 30 and 5a + 4b = 144 give 24 gaps of 5 ticks and 6 gaps of 4. A send happens on the first tick at or after its ideal time n/30 s, which is tick 4.8 n. The fractional part of 4.8 n is 0, 0.2, 0.4, 0.6, or 0.8, so a send is 0 to 0.8 tick late: at most 0.8/144 s = 5.6 ms at 144 Hz, and 0 at 60 Hz. One tick (6.9 ms) bounds the delay for a period with an arbitrary fraction of a tick; a full tick of delay occurs when rounding delays a send, which the tolerance prevents (T5). A simulation of the clock over 10 s of 144 Hz ticks gives delays of 0, 1.4, 2.8, 4.2, and 5.6 ms.
 </details>
 
 <details><summary>P8</summary>
 
 The kernel finds no socket bound to port 57120 and drops the packet; on loopback it may answer with an ICMP "port unreachable" message. With an unconnected socket (`set_dest_address()`) the game never sees that message: `put_packet()` returned `OK` on 20 sends to a closed port in `test_04_osc_sender.gd`. TCP would first need a connection; with no listener, the connection attempt is refused and the game would have to handle the error and retry.
+</details>
+
+<details><summary>O1</summary>
+
+x and z follow the walk. y is the height of the Player origin, the feet: 1.51 m at the spawn point after landing (the HUD's `height` line shows the same value), and it rises and falls with the ground. The speed climbs to 3 m/s (`walk_speed`) at full stick; ground stays 0.
+
+After you release the stick, the speed falls as 3 e^(−8t) m/s (Lesson 02: exponential blend, `responsiveness` 8 s⁻¹). The post window rounds to 0.01 and shows 0.0 after 0.80 s: 3 e^(−8t) < 0.005 gives t > ln 600 / 8 = 0.80 s. The value sent is not 0 then. It is below 10⁻³ m/s after 1.0 s and below 10⁻⁶ m/s after 1.9 s, and it becomes exactly 0 after 6.65 s, for a numerical reason: `Vector2.length()` squares the components in 32-bit floats, and a square below the smallest 32-bit float (1.4 × 10⁻⁴⁵) becomes 0. `velocity.z` itself was still 2.4 × 10⁻²³ m/s at that tick. A receiver that waits for a speed of exactly 0 waits 6.65 s; a test for standing still needs a threshold (E2). Measured with a harness that walked the capsule forward for 2 s in the lesson scene and then released the stick.
 </details>
 
 <details><summary>O2</summary>
@@ -188,7 +195,20 @@ The HUD reads 30 msg/s and 1320 B/s at 30 Hz; 60 and 2640 at 60 Hz; 10 and 440 a
 
 <details><summary>O3</summary>
 
-On restart, the first line is `ground: air`: the capsule spawns 1 m above the ground, the reporter sends the initial state, and `ground: floor` follows when the capsule lands. After block 1 runs again, `~player.groundName` holds `air` (the default in block 1) until the next change, while the capsule stands on the floor. A receiver that joins late misses every event sent before it joined; continuous state repairs itself within one period. Lesson 05 returns to this.
+On restart, the first line is `ground: air`: the Player origin, at the bottom of the capsule, spawns 1 m above the ground, the reporter sends the initial state on its first tick, and `ground: floor` follows when the capsule lands (O8). After block 1 runs again, `~player.groundName` holds `air` (the default in block 1) while the capsule stands on the floor. It stays wrong until the ground state changes. A walk on the terrain does not change it (O8); a walk past the terrain's edge does, and the new state is `air` (O8). A restart of the scene repairs it. A receiver that joins late misses every event sent before it joined; continuous state repairs itself within one period. Lesson 05 returns to this.
+</details>
+
+<details><summary>O4</summary>
+
+```
+OSC Message Received:
+	time: 2.712259125
+	address: a NetAddr(127.0.0.1, 61883)
+	recvPort: 57120
+	msg: [ /player/state, 0.0, 1.5068408250809, 40.0, 0.0, 0 ]
+```
+
+The five values are x, y, z of the Player origin, the horizontal speed, and the ground state 0 (floor): the capsule stands at its spawn point. `address` holds the sender's IP address and the port of its socket. The sender never binds a fixed port; the operating system assigns a free one at the first send, so the number changes from run to run (61883 and 49958 in two runs of the lesson scene against a batch sclang). `recvPort` is the port sclang received on; `time` is sclang's clock at arrival. SuperCollider could reply to that NetAddr, but the port is unknown before the game runs. E5 binds a fixed port (9000, decision 0003) for that reason.
 </details>
 
 <details><summary>O5</summary>
@@ -201,7 +221,7 @@ Measured with a sclang listener over 4 s (120 messages) while the lesson scene r
 | Headless, 60 Hz ticks | 31.8 ms | 25–40 ms | 6 of 119 below 2 ms |
 | Headless, 144 Hz ticks | 32.8 ms | 26–39 ms | 2 of 119 below 3 ms |
 
-The near-zero intervals come from Godot's catch-up: after a long frame (scene load) it runs several physics ticks back to back, each with Δt = 1/60, so the rate clock sends on two of them within a fraction of a millisecond. The scatter of several milliseconds around 33 ms comes from the frame loop: physics ticks run at the start of a frame, not at evenly spaced times. The mean is below 33.3 ms because the window starts with the catch-up burst.
+The near-zero intervals come from Godot's catch-up: after a long frame (scene load) it runs several physics ticks back to back, each with Δt = 1/60, so the rate clock sends on two of them within a fraction of a millisecond. The scatter of several milliseconds around 33 ms comes from the frame loop: physics ticks run at the start of a frame, not at equal time intervals. The mean is below 33.3 ms because the window starts with the catch-up burst.
 </details>
 
 <details><summary>O6</summary>
@@ -220,6 +240,15 @@ RECV [ /player/ground, steep ] [ class Symbol ] ok
 Godot reports `sent 3 messages, 120 bytes` (48 + 44 + 28). With the IDE's sclang holding 57120, the batch sclang reports 57121 and the script sends there.
 </details>
 
+<details><summary>O8</summary>
+
+Two lines at startup: `ground: air` from the reporter's first tick, and `ground: floor` when the capsule lands. A 1 m drop under 9.8 m/s² takes √(2 · 1 / 9.8) = 0.45 s; a harness measured 26 ticks at 60 Hz (0.43 s) between the two messages.
+
+The walk adds no line. The harness walked uphill through the steepest point (x = 5.75, z = 21.25) to the hilltop: the largest floor angle that `get_floor_angle()` reported was 40.4° on that path and 40.8° on a parallel path 0.3 m to the side, below `floor_max_angle` (45°). The ground state stayed `floor`, and `/player/ground` sent nothing. This terrain has no ground the capsule slides on, and the `RampTower` is not in this scene (§3.5). An event stream stays quiet while nothing changes; a quiet stream is not a sign of a lost connection.
+
+A walk past the terrain's edge adds one line. The terrain is a square of `size_meters` = 128 m centered on the origin (`terrain.gd`), so it ends at x or z = ±64 m, 24 m from the spawn point at z = 40. A harness walked off the edge along eight headings (the four axes and the four diagonals). Each time, the reporter sent `ground: air` when the larger of |x| and |z| passed 64.2–64.3 m, with no `steep` line before it, and the capsule kept falling (4.5 km in 30 s in a longer run). A restart of the scene returns the capsule to the spawn point.
+</details>
+
 <details><summary>T1</summary>
 
 60 messages per second at 60 Hz ticks, 144 at 144 Hz: `tick()` returns `true` at most once per call, and it is called once per physics tick. The test checks 60 sends per second for a 240 Hz clock on 60 Hz ticks.
@@ -227,7 +256,7 @@ Godot reports `sent 3 messages, 120 bytes` (48 + 44 + 28). With the IDE's sclang
 
 <details><summary>T2</summary>
 
-The bytes of each number are reversed. 1000 (`e8 03 00 00` read big-endian) arrives as −402456576. −1 survives: all four bytes are `ff`. `hello` and the address survive: strings are byte sequences with no byte order. 1.234 arrives as about −7.26 × 10⁻⁶; 1.5 arrives as 6.9 × 10⁻⁴¹, a denormal. The listener reports a mismatch on all three messages. (Values computed by reversing the bytes with Python's `struct`.)
+The bytes of each number are reversed. 1000 (`e8 03 00 00` read big-endian) arrives as −402456576. −1 survives: all four bytes are `ff`. `hello` and the address survive: strings are byte sequences with no byte order. 1.234 arrives as about −7.26 × 10⁻⁶; 1.5 arrives as 6.9 × 10⁻⁴¹, a denormal; the int 1 arrives as 16777216 (`01 00 00 00`). The listener reports a mismatch on the two messages with numbers; `/player/ground steep` holds a string alone and matches (`RESULT 1 of 3 messages matched`). (Values computed by reversing the bytes with Python's `struct`, and confirmed with `tools/osc_roundtrip.sh` on a copy of the project.)
 </details>
 
 <details><summary>T3</summary>
@@ -242,7 +271,7 @@ The type tag string becomes `,iffi`; sclang prints x as an Integer (the coordina
 
 <details><summary>T5</summary>
 
-With tolerance 0, the 144 Hz case fails: 299 sends in 10 s instead of 300. With tolerance 0 and `<=`, measured over 10 simulated seconds: 150 sends at 30 Hz ticks, 300 at 60 Hz, 299 at 144 Hz, 299 at 240 Hz. At 30 Hz ticks every tick brings the accumulator to exactly one period, `<=` makes it wait, and only every second tick sends. At 60 Hz the rounded sums land just above the period, so `<=` changes nothing there; the result depends on rounding, which is the reason for an explicit tolerance.
+With tolerance 0, the 144 Hz case fails: 299 sends in 10 s instead of 300. With tolerance 0 and `<=`, measured over 10 simulated seconds: 150 sends at 30 Hz ticks, 300 at 60 Hz, 299 at 144 Hz, 299 at 240 Hz. At 30 Hz ticks every tick brings the accumulator to exactly one period, `<=` makes it wait, and only every second tick sends. At 60 Hz the first sum, 1/60 + 1/60, equals the period exactly (P7), so `<=` delays the first send by one tick, to tick 3. The remainder then lies just above 1/60, the next sum just above the period, and the second send follows on tick 4, 16.7 ms after the first. From there the sends fall on every second tick, and the count stays 300. The result depends on rounding, which is the reason for an explicit tolerance.
 </details>
 
 <details><summary>T6</summary>

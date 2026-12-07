@@ -1,38 +1,116 @@
 // footsteps_nrt.scd
-// Offline (non-real-time) render of the footstep SynthDefs of
-// audio/supercollider/05_footsteps.scd. Called by tools/footsteps_nrt.sh.
-// scsynth renders a score to a file; no real-time server runs and
-// nothing plays through the speakers.
+// Offline checks of audio/supercollider/05_footsteps.scd. Called by
+// tools/footsteps_nrt.sh. No real-time server runs and nothing plays
+// through the speakers.
 //
 // Arguments: <path to 05_footsteps.scd> <output .wav path>
-// Score: for each surface (grass, dirt, rock), impacts 0.5, 1.5, 3.0 m/s
-// and slopes -25, 0, +25 degrees: 27 steps, one every 0.5 s.
-// Report: one line per step with peak and RMS (dBFS), and a final line.
-// Exit 0 if every step is audible (peak above -60 dBFS), below 0 dBFS,
-// and free of NaN and infinity.
+//
+// Part 1, the responder (blocks 2, 3 and 4). Block 2 runs with a
+// stand-in for the server's network address that records what the
+// responder would send to scsynth. This sclang sends itself five
+// /foot/step messages over UDP: three bundles tagged 0.2 s ahead, one
+// tagged 0.05 s in the past, one tagged "immediately". Report: one
+// RESPONDER line per check, then the report line of block 3.
+// Part 2, the SynthDefs (block 1). Score: for each surface (grass, dirt,
+// rock), impacts 0.5, 1.5, 3.0 m/s and slopes -25, 0, +25 degrees:
+// 27 steps, one every 0.5 s, rendered by scsynth in non-real-time mode.
+// Report: one STEP line per step with peak and RMS (dBFS), and a RESULT
+// line. A step passes if it is audible (peak above -60 dBFS), below
+// 0 dBFS, and free of NaN and infinity.
+// Exit code: the number of failed checks of both parts.
 
 (
-var args, sourcePath, outPath, text, lines, block, inBlock, score, steps, spacing, options, analyse;
+var args, sourcePath, outPath, blocks, blockLines, inBlock, score, steps, spacing, options, analyse;
+var checkResponder, responderFailures;
 args = thisProcess.argv;
 sourcePath = args[0];
 outPath = args[1];
 spacing = 0.5;
 
-// Q: How is block 1 found?
-// A: By the block convention of tools/sc/check_syntax.scd: the first
-//    line holding only "(" opens it, the next line holding only ")"
-//    closes it. Running it defines the SynthDefs in SynthDescLib.
-text = File.readAllString(sourcePath);
-lines = text.split($\n);
-block = List.new;
+// Q: How are the blocks found?
+// A: By the block convention of tools/sc/check_syntax.scd: a line
+//    holding only "(" opens a block, the next line holding only ")"
+//    closes it. blocks[0] is block 1 of the file, blocks[1] block 2, ...
+blocks = List.new;
 inBlock = false;
-lines.do { |line|
-	if(block.notNil) {
-		case
-		{ inBlock.not and: { line == "(" } } { inBlock = true }
-		{ inBlock and: { line == ")" } } { block.add(nil); inBlock = false; block = block.select(_.notNil).join("\n").interpret; block = nil }
-		{ inBlock } { block.add(line) };
+File.readAllString(sourcePath).split($\n).do { |line|
+	case
+	{ inBlock.not and: { line == "(" } } { inBlock = true; blockLines = List.new }
+	{ inBlock and: { line == ")" } } { inBlock = false; blocks.add(blockLines.join("\n")) }
+	{ inBlock } { blockLines.add(line) };
+};
+
+// Block 1 defines the SynthDefs in SynthDescLib.
+blocks[0].interpret;
+
+// Runs blocks 2-4 and returns the number of failed checks. Call it
+// inside a Routine: it waits for the messages to arrive.
+checkResponder = {
+	var sent, standIn, realAddr, cases, failures, check;
+	failures = 0;
+	sent = List.new;
+	// Q: How can block 2 run without a server?
+	// A: Block 2 hands its Synth messages to s.makeBundle, which sends
+	//    them through s.addr, the server's network address. Here s.addr
+	//    is an Event that answers the same calls and records the
+	//    messages instead of sending them. Nothing reaches port 57110,
+	//    so a server booted by someone else plays nothing.
+	standIn = (
+		addr: 2130706433, port: 57110, hostname: "127.0.0.1", socket: nil,
+		isLocal: true, hasBundle: false,
+		sendClumpedBundles: { |self, time ... messages| sent.add([time, messages]) },
+		sendBundle: { |self, time ... messages| sent.add([time, messages]) },
+		sendMsg: { |self ... message| sent.add([nil, [message]]) }
+	);
+	realAddr = s.addr;
+	s.addr = standIn;
+	blocks[1].interpret;
+
+	// Each case: time tag in seconds from now (nil: "immediately"), the
+	// /foot/step arguments, the delay range that block 2 should pass to
+	// makeBundle, and the SynthDefs it should start (weight above 0.02).
+	cases = [
+		[0.2, [0, 3.0, 10.0, 1.0, 0.0, 0.0], [0.15, 0.2], [\stepGrass]],
+		[0.2, [1, 3.0, -5.0, 0.5, 0.3, 0.2], [0.15, 0.2], [\stepGrass, \stepDirt, \stepRock]],
+		[0.2, [0, 1.5, 20.0, 0.01, 0.0, 0.99], [0.15, 0.2], [\stepRock]],
+		[-0.05, [1, 3.0, 0.0, 0.0, 1.0, 0.0], [0, 0], [\stepDirt]],
+		[nil, [2, 4.2, 0.0, 0.0, 0.0, 1.0], [0, 0], [\stepRock]]
+	];
+	cases.do { |c|
+		NetAddr.localAddr.sendBundle(c[0], ['/foot/step'] ++ c[1]);
+		0.05.wait;
 	};
+	0.3.wait;
+	s.addr = realAddr;
+
+	check = { |ok, text|
+		"RESPONDER % %".format(if(ok) { "ok  " } { "FAIL" }, text).postln;
+		if(ok.not) { failures = failures + 1 };
+	};
+	check.(~steps.received == cases.size, "steps received: % of %".format(~steps.received, cases.size));
+	check.(~steps.late == 1, "late steps: % (1 expected: the one tagged in the past)".format(~steps.late));
+	check.(sent.size == cases.size, "bundles for scsynth: % of %".format(sent.size, cases.size));
+	cases.do { |c, i|
+		var time, messages, names;
+		time = sent[i] !? { sent[i][0] };
+		messages = (sent[i] !? { sent[i][1] }) ? [];
+		// One /s_new message: [9, name, node id, add action, target, \amp, amp, ...]
+		names = messages.collect { |m| m[1].asSymbol };
+		check.(time.notNil and: { time.inclusivelyBetween(c[2][0], c[2][1] + 0.001) },
+			"step %: bundle delay % s, expected % to % s".format(i + 1, time, c[2][0], c[2][1]));
+		check.(names == c[3], "step %: synths %, expected %".format(i + 1, names, c[3]));
+		messages.do { |m|
+			var weight;
+			weight = c[1][3 + [\stepGrass, \stepDirt, \stepRock].indexOf(m[1].asSymbol)];
+			check.((m[6] - (weight * 0.4)).abs < 1e-6,
+				"step %: % amp %, expected weight * 0.4 = %".format(i + 1, m[1], m[6], weight * 0.4));
+		};
+	};
+	// Block 3 prints the report line; block 4 frees the responder.
+	blocks[2].interpret;
+	blocks[3].interpret;
+	check.(OSCdef.all[\footStep].isNil, "block 4 frees the responder");
+	failures
 };
 
 steps = List.new;
@@ -85,15 +163,21 @@ analyse = {
 		if(peak < -60.dbamp or: { peak >= 1 } or: { bad > 0 }) { failures = failures + 1 };
 	};
 	"RESULT % steps, % failed, overall peak % dB, file %".format(steps.size, failures, peakAll.ampdb.round(0.1), outPath).postln;
-	AppClock.sched(0, { failures.exit; nil });
+	"RESULT responder: % failed check(s)".format(responderFailures).postln;
+	AppClock.sched(0, { (failures + responderFailures).exit; nil });
 };
 
-score.recordNRT(
-	outputFilePath: outPath,
-	sampleRate: 48000,
-	headerFormat: "WAV",
-	sampleFormat: "float",
-	options: options,
-	action: analyse
-);
+// The responder check waits for messages, so it runs in a Routine; the
+// render starts after it.
+fork {
+	responderFailures = checkResponder.value;
+	score.recordNRT(
+		outputFilePath: outPath,
+		sampleRate: 48000,
+		headerFormat: "WAV",
+		sampleFormat: "float",
+		options: options,
+		action: analyse
+	);
+};
 )

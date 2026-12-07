@@ -2,7 +2,7 @@ extends "res://src/lessons/feet_on_the_ground.gd"
 ## Root script of scenes/lessons/13_balance.tscn.
 ##
 ## Extends src/lessons/feet_on_the_ground.gd (Lesson 12), so every key of
-## Lessons 01-12 still works. The scene adds the node BalanceMonitor, a
+## the Lesson 12 scene still works. The scene adds the node BalanceMonitor, a
 ## BalanceMonitor (src/body/balance_monitor.gd) that reads the FootRig of
 ## Player/BodyMesh/Rig. This script adds:
 ##   1  toggles the balance lines (support polygon, center of mass)

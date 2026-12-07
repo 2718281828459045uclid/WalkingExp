@@ -2,6 +2,8 @@
 
 Lesson scene: `game/scenes/lessons/09_implicit_curvature.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–08 are unchanged; the Lesson 08 scene keeps its one-color rock.
 
+Complete Lesson 07 exercise E1 before reading this lesson; it contains one solution. (`SdfTorus` in `src/sdf/sdf_torus.gd` is the torus of that exercise: around the y axis, exact, with its distance derived in a Q/A comment.)
+
 ## 1. Orientation
 
 Lesson 08 turned the boulder field f into triangles. Its normals came from the trilinear interpolant of the grid, and its color was one number. This lesson returns to the field itself and asks what f says about the shape of its zero set at a point. It answers four questions:
@@ -30,11 +32,11 @@ Files:
 | `game/tests/test_09_*.gd` | Formulas on sphere and torus; the scene, the mesh channel, the keys. |
 | `docs/decisions/0010-curvature-per-vertex.md` | Why curvature is computed per vertex on the CPU and carried in `CUSTOM0`. |
 
-U and I are keyboard keys only; no gamepad button is free.
+U and I are keyboard keys only; the two free gamepad buttons, Start and Guide, are kept for Lessons 15 and 16.
 
 Reading: DDG §3.4 (pp. 38–41): normal curvature κₙ(X) = df(X) · dN(X) / |df(X)|², the shape operator, principal curvatures as its eigenvalues, H = (κ₁ + κ₂)/2, K = κ₁κ₂, and κₙ(Y) = κ₁cos²θ + κ₂sin²θ. DDG writes f for the immersion of a parametric surface; here f is the distance field, and the surface is its zero set. Ron Goldman, "Curvature formulas for implicit curves and surfaces" (*CAGD* 22, 2005), Section 4: Eqs. (4.1)–(4.3), Corollary 4.5, Example 4.1. Inigo Quilez, "normals for an SDF". Full entries: `docs/references.md`.
 
-No earlier exercise is needed.
+One earlier exercise touches this lesson: Lesson 07 E1 asks for a torus, and `SdfTorus` is one solution (the notice at the top). The capped cylinder of that exercise stays open.
 
 ## 2. Predict
 
@@ -46,7 +48,7 @@ Notation: g = ∇f (a column vector), Hf = the Hessian, the 3 × 3 matrix of sec
 - **P4.** A central difference [f(x + h) − f(x − h)] / 2h has truncation error (h²/6) f‴. The second difference [f(x + h) − 2f(x) + f(x − h)] / h² has truncation error (h²/12) f⁗. Each f value carries a rounding error ε (Lesson 07: about 10⁻⁷ m for points near 1 m stored in 32-bit `Vector3`). How does the rounding error of each formula scale with h? Estimate the step that balances the two for the second difference on a sphere of radius 1. Is it larger or smaller than the best step for the gradient?
 - **P5.** f of a union is min(f₁, f₂). Where the two stones meet, f has a crease. What does a central difference of width 2h return for the gradient at a point on the crease where the two stone normals are opposite (two stones pressed against each other)? What happens to n, to H, to K there?
 - **P6.** A sphere scaled to f = c(‖p‖ − r) has the same zero set. Which of g, Hf, n, H, K change with c > 0? Which change sign with c = −1?
-- **P7.** The weathering rule lightens vertices with H above 0.9 /m and darkens those below 0.2 /m. A boulder that is roughly an ellipsoid with semi-axes 1.5, 1.0, 0.8 m: which parts are worn, which are plain, which are sheltered? Where would a cylinder-shaped ridge with radius 0.4 m fall?
+- **P7.** The weathering rule lightens vertices with H above 0.9 /m and darkens those below 0.2 /m. A boulder close to an ellipsoid with semi-axes 1.5, 1.0, 0.8 m: which parts are worn, which are plain, which are sheltered? Where would a cylinder-shaped ridge with radius 0.4 m fall?
 - **P8.** One curvature sample costs 26 evaluations of f. The pile mesh has 4225 vertices; one evaluation costs about 5.7 µs (Lesson 08). Estimate the time. Compare it with the 650 ms of sampling in Lesson 08.
 
 ## 3. Read
@@ -77,9 +79,9 @@ Take a unit tangent vector t at a surface point (t · g = 0). Move along the sur
 `CurvatureMesher` extends `SdfMesher` and overrides `rebuild()`: it calls `super()` (Lesson 08, unchanged: grid, cell table, faces, collision), then samples each vertex and calls `_assemble_mesh()`. Read the two Q/A comments:
 
 - Why a second `ArrayMesh`. A surface's vertex format is fixed when it is created.
-- The format flag. `CUSTOM0` can hold 8-bit bytes, half floats or floats; the flag `ARRAY_CUSTOM_RGBA_FLOAT << ARRAY_FORMAT_CUSTOM0_SHIFT` selects four 32-bit floats. Curvature at creases reaches millions per meter (O4); half floats stop at 65504.
+- The format flag. `CUSTOM0` can hold 8-bit bytes, half floats or floats; the flag `ARRAY_CUSTOM_RGBA_FLOAT << ARRAY_FORMAT_CUSTOM0_SHIFT` selects four 32-bit floats. Curvature at creases reaches millions per meter (P5 answer); half floats stop at 65504.
 
-`normal_source` switches between the trilinear normals stored by `SurfaceNets` and the gradient normals; the setter calls `_assemble_mesh()` directly, without resampling. The comment on `_mesh_instance` explains why the subclass touches a member of its parent. `normal_angle_stats()` compares the two normals per vertex.
+`normal_source` switches between the trilinear normals stored by `SurfaceNets` and the gradient normals; the setter calls `_assemble_mesh()` without resampling. The comment on `_mesh_instance` explains why the subclass touches a member of its parent. `normal_angle_stats()` compares the two normals per vertex; `rebuild()` stores its result in `normal_angles`, which the HUD reads (the Q/A on that variable says why).
 
 ### 3.5 `rock_weathering.gdshader`
 
@@ -89,7 +91,7 @@ Read the header's three Q/A. Then `vertex()`: `CUSTOM0` is copied into a `varyin
 
 ### 3.6 `implicit_curvature.gd` (the scene root) and the scene
 
-U writes `curvature_view` into the material. The material is a shared resource: the Lesson 09 scene is its only user, so no copy is made (compare `SdfSlice`, which duplicates its material because two slices share one file). I flips `normal_source`. The HUD appends the view, the normal source, the curvature time, and the mean and largest angle between the two normals.
+U writes `curvature_view` into the material. In the Lesson 09 scene `Rocks/Boulders` is the only node that uses the material, so the script changes the shared resource without making a copy (compare `SdfSlice`, which duplicates its material because two slices share one file). From Lesson 15 on, `ClimbFace` uses the same file, and U recolors it as well. I flips `normal_source`. The HUD appends the view, the normal source, the curvature time, and the mean and largest angle between the two normals.
 
 ## 4. Run and observe
 
@@ -120,13 +122,13 @@ Make each change, run, observe, and revert.
 - **E3 ★★ Tetrahedral normals.** Quilez's "normals for an SDF" estimates the gradient from four samples at the vertices of a tetrahedron, k₀ = (1, −1, −1), k₁ = (−1, −1, 1), k₂ = (−1, 1, −1), k₃ = (1, 1, 1): g ≈ Σ kᵢ f(p + h kᵢ). Show by Taylor expansion that g = 4h ∇f + O(h²), so the estimated direction g / ‖g‖ has error O(h). (Lesson 10 P4 carries the second-order term.) Compare its normals with the six-sample normals on the torus and the pile (angles), and its cost.
 - **E4 ★★ Principal directions.** Extend `sample()` to return the principal directions: the eigenvectors of P Hf P / ‖g‖ in the tangent plane. (Build an orthonormal tangent basis t₁, t₂, form the symmetric 2 × 2 matrix tᵢᵀHf tⱼ / ‖g‖, and diagonalize it.) Draw short line segments along the direction of k₁ at a subset of vertices with an `ImmediateMesh`. Check on the torus: k₁ runs around the tube. Where on the pile are the directions undefined, and how would you detect that?
 - **E5 ★★ Ambient occlusion from the field.** Cavities are dark for a second reason: less sky reaches them. Estimate occlusion at a vertex from f alone: sample f at p + n·dᵢ for d = 0.1, 0.2, 0.4, 0.8 m; on a flat surface f(p + n d) = d, in a hollow it is less. Sum the shortfall with weights, store it in a second custom channel (`CUSTOM1`), and blend it into the shader. Compare with the H-based darkening: where do the two agree, where not?
-- **E6 ★★★ Curvature at the crease.** Vertices on the crease where stones meet carry absurd H and K (O4). Detect them from the samples you already have (small ‖g‖, a large difference between the trilinear and gradient normal, or |f| at the vertex), and replace their values by a robust estimate: the median of the neighbors' values over the mesh's edges. Show the count of replaced vertices in the HUD. What does Lesson 21's halfedge structure make easier here?
+- **E6 ★★★ Curvature at the crease.** Vertices on the crease where stones meet carry H down to −9 × 10⁶ /m and K up to 6 × 10¹³ /m² (P5 answer). Detect them from the samples you already have (small ‖g‖, a large difference between the trilinear and gradient normal, or |f| at the vertex), and replace their values by a robust estimate: the median of the neighbors' values over the mesh's edges. Show the count of replaced vertices in the HUD. What does Lesson 21's halfedge structure make easier here?
 
 ## 7. Reflect
 
 - **R1.** Curvature is a property of the surface, not of f. A smooth union changes f near the seam and so changes the surface. A hard union leaves each stone's surface intact but adds a crease. Which union would you choose for a climbing route, given that Lesson 15 looks for holds by curvature?
 - **R2.** Lesson 10 evaluates f per pixel on the GPU. The weathering rule would then run per pixel, with no mesh. How many evaluations does one pixel need for H, and what would replace the 26-sample stencil? What becomes possible that a per-vertex value cannot show?
-- **R3.** DDG chapter 5 defines curvature on a triangle mesh directly (angle defect, cotangent Laplacian). Lesson 22 does so. Which estimate would you expect to agree better with the field values of this lesson on the smooth parts, and which would behave better at the crease?
+- **R3.** DDG chapter 5 defines curvature on a triangle mesh (angle defect, cotangent Laplacian). Lesson 22 does so. Which estimate would you expect to agree better with the field values of this lesson on the smooth parts, and which would behave better at the crease?
 - **R4.** The rock color now depends on curvature; footsteps on the rock (Lesson 05) still report the terrain under it. A footstep on a convex edge and one in a hollow could sound different. Which of H, K, k₁ would you send over OSC, and how would you append it to `/foot/step` without breaking the SuperCollider side?
 - **R5.** P6 found that K is invariant under f → cf and H changes sign under f → −f. In Lesson 15 a hand may grip the underside of a ledge. Which sign tells concave from convex there, and does the answer depend on the hand's direction?
 
@@ -149,12 +151,12 @@ At the outer equator the tube circle has curvature 1/r and the big circle around
 
 <details><summary>P4</summary>
 
-Rounding: the first difference divides an error near ε by 2h, so it scales as ε / h; the second difference divides by h², so it scales as ε / h². Balancing h² f⁗/12 against 4ε/h² gives h ≈ (48 ε / f⁗)^¼. For a sphere of radius 1, f⁗ is of order 1 near the surface, and ε ≈ 10⁻⁷ m gives h of order 0.05 m. The gradient balances h² against ε/h, balancing h² f‴/6 against ε/h gives h ≈ (6 ε / f‴)^⅓ ≈ 0.008 m for f‴ of order 1, a smaller step. Measured (O5): the H error is smallest near h = 0.03 m for the unit sphere. The default 0.01 m is a compromise for smaller features: the torus tube of radius 0.25 m has its smallest H error at h = 0.01 m (O5 answer).
+Rounding: the first difference divides an error near ε by 2h, so it scales as ε / h; the second difference divides by h², so it scales as ε / h². Balancing h² f⁗/12 against 4ε/h² gives h ≈ (48 ε / f⁗)^¼. For a sphere of radius 1, f⁗ is of order 1 near the surface, and ε ≈ 10⁻⁷ m gives h of order 0.05 m. For the gradient, balancing h² f‴/6 against ε/h gives h ≈ (6 ε / f‴)^⅓ ≈ 0.008 m for f‴ of order 1, a smaller step. Measured (O5): the H error is smallest near h = 0.03 m for the unit sphere. The default 0.01 m is a compromise for smaller features: the torus tube of radius 0.25 m has its smallest H error at h = 0.01 m (O5 answer).
 </details>
 
 <details><summary>P5</summary>
 
-With opposite stone normals n₁ and −n₁, the difference across the crease averages them: f(p + h e) and f(p − h e) are taken on different stones, and the central difference returns roughly the average of the two gradients, which is close to zero. ‖g‖ is small, n is the normalization of a small, noisy vector, and H and K, which divide by ‖g‖³ and ‖g‖⁴, become huge. Measured on the pile at h = 0.01: smallest ‖g‖ 1.2 × 10⁻⁵, smallest H −9.2 × 10⁶ /m, largest K 5.6 × 10¹³ /m²; 21 of 4225 vertices have ‖g‖ < 0.5. The true surface has a crease there; its curvature is infinite along the crease (a concave kink), and the numbers measure the stencil, not the rock (O4).
+With opposite stone normals n₁ and −n₁, the difference across the crease averages them: f(p + h e) and f(p − h e) are taken on different stones, and the central difference returns about the average of the two gradients, which is close to zero. ‖g‖ is small, n is the normalization of a small, noisy vector, and H and K, which divide by ‖g‖³ and ‖g‖⁴, become huge. Measured on the pile at h = 0.01: smallest ‖g‖ 1.2 × 10⁻⁵, smallest H −9.2 × 10⁶ /m, largest K 5.6 × 10¹³ /m²; 21 of 4225 vertices have ‖g‖ < 0.5. The true surface has a crease there; its curvature is infinite along the crease (a concave kink), and the numbers measure the stencil, not the rock (O4).
 </details>
 
 <details><summary>P6</summary>
@@ -164,12 +166,12 @@ g and Hf scale by c; n, H and K do not change for c > 0 (Goldman 2005, the parag
 
 <details><summary>P7</summary>
 
-On an ellipsoid with semi-axes a ≥ b ≥ c, H is smallest at the ends of the short axis (the broad faces) and largest at the ends of the long axis. For (1.5, 1.0, 0.8): at the end of the 0.8 axis, the curvatures are 0.8/1.5² = 0.36 and 0.8/1.0² = 0.8, H = 0.58; at the end of the 1.5 axis, 1.5/1.0² = 1.5 and 1.5/0.8² = 2.34, H = 1.92. So the broad faces stay plain, the long ends are worn, nothing on a convex ellipsoid is sheltered (H > 0 everywhere). A cylinder of radius 0.4 m has k₁ = 2.5, k₂ = 0, H = 1.25: worn, at about a quarter of the full wear weight (smoothstep of t = 0.32 is 0.24). Shelter comes only from concave places: seams between ellipsoids of a smooth union, the cleft, the noise displacement's hollows. Measured over the pile's vertices at h = 0.01: median H 0.67 /m; 1140 of 4225 above 0.9, 72 above 2.0; 629 below 0.2, 33 below −1.0.
+On an ellipsoid with semi-axes a ≥ b ≥ c, H is smallest at the ends of the short axis (the broad faces) and largest at the ends of the long axis. For (1.5, 1.0, 0.8): at the end of the 0.8 axis, the curvatures are 0.8/1.5² = 0.36 and 0.8/1.0² = 0.8, H = 0.58; at the end of the 1.5 axis, 1.5/1.0² = 1.5 and 1.5/0.8² = 2.34, H = 1.92. So the broad faces stay plain, the long ends are worn, nothing on a convex ellipsoid is sheltered (H > 0 everywhere). A cylinder of radius 0.4 m has k₁ = 2.5, k₂ = 0, H = 1.25: worn, at about a quarter of the full wear weight (smoothstep of t = 0.32 is 0.24). Shelter comes only from concave places: seams between ellipsoids of a smooth union, the cleft, the noise displacement's hollows. Measured over the pile's vertices at h = 0.01: median H 0.67 /m, quartiles 0.43 and 0.925 /m; 1140 of 4225 above 0.9, 72 above 2.0; 629 below 0.2, 33 below −1.0.
 </details>
 
 <details><summary>P8</summary>
 
-4225 × 26 × 5.7 µs ≈ 0.63 s, about the same as the 650 ms of sampling the whole grid. Measured: one `sample()` of the pile takes 147 µs; the curvature pass took 620 ms headless and 627 ms in a windowed run. `total_milliseconds` of `SdfMesher` does not include it: 1274 ms headless (CPU pass 1) plus 620 ms. The two counts of evaluations are close: 113 652 for the grid, 4225 × 26 = 109 850 for the curvature. A vertex is cheap to find and expensive to measure.
+4225 × 26 × 5.7 µs ≈ 0.63 s, about the same as the 650 ms of sampling the whole grid. Measured: one `sample()` of the pile takes 147 µs; the curvature pass took 620 ms headless and 627 ms in a windowed run. `total_milliseconds` of `SdfMesher` does not include it: 1274 ms headless (CPU pass 1) plus 620 ms. The two counts of evaluations are close: 113 652 for the grid, 4225 × 26 = 109 850 for the curvature.
 </details>
 
 <details><summary>O1</summary>
@@ -194,24 +196,32 @@ The smooth parts keep their color: the median H is 0.664, 0.665, 0.668, 0.666 /m
 
 <details><summary>O5</summary>
 
-Largest |H − 1| on the unit sphere, 200 points (|K − 1| about twice as large):
+Largest |H − 1| and |K − 1| on the unit sphere at 200 points. The directions are drawn as in `test_09_implicit_curvature.gd` (`RandomNumberGenerator` with seed 9, each coordinate from `randf_range(-1, 1)`, then normalized); both centers use the same directions.
 
 | h (m) | 10⁻⁴ | 10⁻³ | 3 × 10⁻³ | 10⁻² | 3 × 10⁻² | 10⁻¹ |
 |---|---|---|---|---|---|---|
-| centered at 0 | 13.3 | 0.148 | 0.0204 | 0.00157 | 0.00023 | 0.0025 |
-| centered at (5, 5, 5) | 16.7 | 0.165 | 0.0215 | 0.00203 | 0.00026 | 0.0025 |
+| H, centered at 0 | 16.4 | 0.182 | 0.0197 | 0.00189 | 0.00024 | 0.0024 |
+| H, centered at (5, 5, 5) | 16.6 | 0.204 | 0.0208 | 0.00200 | 0.00024 | 0.0024 |
+| K, centered at 0 | 300 | 0.397 | 0.0398 | 0.00378 | 0.00048 | 0.0048 |
+| K, centered at (5, 5, 5) | 306 | 0.449 | 0.0420 | 0.00401 | 0.00047 | 0.0048 |
 
-Left of the minimum the error falls by about 100 per factor 10 in h (rounding, ε/h²); right of it, it rises by about 10 per factor 3 (truncation, h²). Moving the sphere to (5, 5, 5) raised the rounding error by 10–30 %, less than the factor 9.7 in ‖p‖ would suggest; the rounding of the evaluations near the origin is not the only source of error at small h. The torus (r = 0.25) at 360 points: H error 0.113, 0.0016, 0.0071 /m and K error 0.78, 0.012, 0.047 /m² for h = 10⁻³, 10⁻², 3 × 10⁻²; its fourth derivative is larger (smaller radius), so its best step is smaller.
+Left of the minimum the error falls by about 100 per factor 10 in h (rounding, ε/h²); right of it, it rises by about 10 per factor 3 (truncation, h²).
+
+For h ≥ 10⁻³ the K error is about twice the H error. K = k₁k₂, so an error δ in both principal curvatures changes K by k₂δ + k₁δ + δ² = 2δ + δ² on the unit sphere. At h = 10⁻⁴ the error δ exceeds 1, the δ² term dominates, and the K error is 18 times the H error.
+
+Moving the sphere to (5, 5, 5) changes little. With seeds 1, 2, 3 and 9 the change in the largest H error lies between −9 % and +36 % for h ≤ 10⁻³; over 2000 points the root-mean-square H error rises by 20 % at h = 10⁻⁴ and by 11 % at 10⁻³. The spacing of 32-bit floats near 5 is 8 times the spacing near 0.6, so the rounding of p + h e cannot be the main source. p is itself a 32-bit vector, and p + h e and p − h e lie symmetric about it, so the two round by the same amount: the step changes by at most 0.24 % at h = 10⁻⁴, and the difference stays balanced. Most of the error comes from `length()` in `SdfSphere.evaluate()`, which rounds a number near 1 at either center. A scratch copy of the sphere that computes the length in 64-bit from the same 32-bit point has a largest H error of 0.0014 at (5, 5, 5) and h = 10⁻⁴. The 64-bit probe does not explain the remaining rise of 10–20 % in the root-mean-square error.
+
+The torus (r = 0.25) at 360 points (θ = 2π i / 360, φ = 1.3 i): H error 0.113, 0.0016, 0.0073 /m and K error 0.80, 0.0082, 0.048 /m² for h = 10⁻³, 10⁻², 3 × 10⁻²; its fourth derivative is larger (smaller radius), so its best step is smaller.
 </details>
 
 <details><summary>O6</summary>
 
-Largest ‖`gradient(p, h)` − `analytic_gradient(p)`‖ over 100 points of the torus tube: 1.5 × 10⁻³ (h = 10⁻⁵), 2.5 × 10⁻⁴ (10⁻⁴), 5.2 × 10⁻⁵ (10⁻³), 4.0 × 10⁻⁴ (10⁻²), 4.0 × 10⁻² (10⁻¹). The minimum lies near 10⁻³, the default of `SdfShape.gradient()` (Lesson 07), smaller than the best Hessian step because rounding enters as ε/h instead of ε/h² (P4). The normals from `sample()` at h = 10⁻² differ from the analytic ones by at most 0.013° on the torus.
+Largest ‖`gradient(p, h)` − `analytic_gradient(p)`‖ over 100 points of the torus tube (the rule of `test_09_implicit_curvature.gd`, θ = 2π i / N and φ = 0.7 i, with N = 100 in place of 72): 7.1 × 10⁻³ (h = 10⁻⁵), 6.5 × 10⁻⁴ (10⁻⁴), 7.7 × 10⁻⁵ (10⁻³), 4.0 × 10⁻⁴ (10⁻²), 4.0 × 10⁻² (10⁻¹). Five sets of 100 random (θ, φ), each uniform on [0, 2π) (`RandomNumberGenerator` seeds 1, 2, 3, 4, 9), give 5.8–6.9 × 10⁻³, 5.9–8.7 × 10⁻⁴ and 0.7–1.1 × 10⁻⁴ at the three smallest steps and the same values at the two largest. Left of the minimum the error follows ε/(2h) with ε ≈ 1.2 × 10⁻⁷ m (6 × 10⁻³ at h = 10⁻⁵). The minimum lies near 10⁻³, the default of `SdfShape.gradient()` (Lesson 07), smaller than the best Hessian step because rounding enters as ε/h instead of ε/h² (P4). The normals from `sample()` at h = 10⁻² differ from the analytic ones by at most 0.013° on the torus.
 </details>
 
 <details><summary>T1</summary>
 
-Half of the vertices have H between 0.43 and 0.92 /m (quartiles, P7 answer). With the new thresholds every vertex below 0.6 /m gets some shelter, and every vertex above 0.5 /m some wear; between 0.5 and 0.6 both act. The second `mix()` (cavity) is applied last and wins where both act, so the rock darkens over a large part of its surface. The order of the `mix()` calls is a priority rule; the default thresholds avoid needing one.
+Half of the vertices have H between 0.43 and 0.925 /m (quartiles, P7 answer). With the new thresholds every vertex below 0.6 /m gets some shelter, and every vertex above 0.5 /m some wear; between 0.5 and 0.6 both act. The second `mix()` (cavity) is applied last and wins where both act, so the rock darkens over a large part of its surface. The order of the `mix()` calls is a priority rule; the default thresholds avoid needing one.
 </details>
 
 <details><summary>T2</summary>
@@ -231,10 +241,10 @@ Measured: Godot reports `Condition "p_arrays[ai].get_type() != Variant::PACKED_B
 
 <details><summary>T5</summary>
 
-H = 1 /m lies just above `wear_start`: smoothstep(0.9, 2.0, 1.0) = 0.023, so the weathered view shows nearly plain rock everywhere, with dust on top faces (the normal still varies). The H map shows uniform pink (t = 1/2 of `map_scale` = 2). The K map is white (K = 0). The normal view does not change: it does not read `CUSTOM0`.
+H = 1 /m lies just above `wear_start`: smoothstep(0.9, 2.0, 1.0) = 0.023, so the weathered view shows rock close to the base color everywhere, with dust on top faces (the normal still varies). The H map shows uniform pink (t = 1/2 of `map_scale` = 2). The K map is white (K = 0). The normal view does not change: it does not read `CUSTOM0`.
 </details>
 
 <details><summary>T6</summary>
 
-At h = 10⁻³ the rounding error of the second difference is of order ε/h² ≈ 0.1–1 /m on a pile placed a few meters from shape origin (O5: 0.15–0.16 on a unit sphere). That is the size of the curvature itself, so neighboring vertices get random-looking H: speckle in the H view and spotty wear in the weathered view.
+At h = 10⁻³ the rounding error of the second difference is of order ε/h² ≈ 0.1 /m; O5 measured up to 0.2 /m on a unit sphere. On the pile, at every tenth vertex with ‖g‖ > 0.9 (131 vertices), H at h = 10⁻³ differs from H at 10⁻² by a median of 0.044 /m and by up to 1.2 /m. At h = 5 × 10⁻³ the median difference is 0.002 /m, 1/25 as large, as ε/h² predicts for a step 5 times larger. The larger differences are of the size of the curvature itself (median 0.67 /m), so neighboring vertices get random-looking H: speckle in the H view and spotty wear in the weathered view.
 </details>

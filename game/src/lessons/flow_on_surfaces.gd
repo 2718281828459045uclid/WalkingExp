@@ -2,7 +2,7 @@ extends "res://src/lessons/laplacian_and_flow.gd"
 ## Root script of scenes/lessons/24_flow_on_surfaces.tscn.
 ##
 ## Extends src/lessons/laplacian_and_flow.gd (Lesson 23), so every key of
-## Lessons 01-23 still works. The scene is the Lesson 23 scene plus:
+## the Lesson 23 scene still works. The scene is the Lesson 23 scene plus:
 ##   SurfaceFlow     a SurfaceFlow (src/water/surface_flow.gd): −∇h on the
 ##                   terrain (Lesson 01's height field sampled into a
 ##                   HalfedgeMesh) and on the rocks (Lesson 21's cached

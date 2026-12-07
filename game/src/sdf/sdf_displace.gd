@@ -6,8 +6,11 @@ extends SdfShape
 ## The noise is a FastNoiseLite Resource (data/rocks/granite_noise.tres)
 ## whose get_noise_3dv() returns values in about [-1, 1]. A positive
 ## noise value raises the field, which moves the surface inward; a
-## negative value moves it outward. The surface therefore shifts by up
-## to `amplitude` meters (for a child with L = 1).
+## negative value moves it outward. For an exact child the surface
+## therefore shifts by up to `amplitude` meters. A child that
+## underestimates distance (an SdfEllipsoid) shifts farther: its field
+## grows slower than distance, so the same change of value moves the zero
+## set farther (see level_bounds()).
 ##
 ## Q: What does the noise do to the Lipschitz bound?
 ## A: If the noise changes by at most S per meter, then
@@ -26,14 +29,18 @@ extends SdfShape
 		_watch(noise, value)
 		noise = value
 		emit_changed()
-## Largest shift of the surface in meters.
+## Largest change of the field value in meters (the noise lies in about
+## [-1, 1]).
 @export var amplitude: float = 0.1:
 	set(value):
 		amplitude = value
 		emit_changed()
 ## Largest |grad n| divided by noise.frequency, measured by sampling
 ## (Lesson 07, section 3.4). Used only by lipschitz_bound().
-@export var noise_slope_per_frequency: float = 3.0:
+## The default, 12, lies above the largest slope found for a new
+## FastNoiseLite (Simplex Smooth, fBm, 5 octaves): 9.66. A sample maximum
+## is not a proof; set the value from a measurement of the noise in use.
+@export var noise_slope_per_frequency: float = 12.0:
 	set(value):
 		noise_slope_per_frequency = value
 		emit_changed()

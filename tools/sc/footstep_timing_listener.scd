@@ -37,8 +37,8 @@ report = {
 	if(a.size >= 5) {
 		// Q: Why compare intervals rather than absolute times?
 		// A: The listener cannot know when Godot detected a step. It can
-		//    measure how evenly the steps are spaced: that is what the
-		//    ear hears as rhythm.
+		//    measure the spacing between steps: that is what the ear hears
+		//    as rhythm.
 		("ARRIVAL intervals  " ++ stats.(intervals.(a))).postln;
 		("TAG     intervals  " ++ stats.(intervals.(t))).postln;
 		// The tag intervals are the rhythm of the simulation; the arrival

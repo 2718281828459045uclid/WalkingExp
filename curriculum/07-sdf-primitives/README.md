@@ -9,7 +9,7 @@ Phase 3 builds rock. The terrain of Lesson 01 is a graph, y = h(x, z): one heigh
 1. What is a signed distance function (SDF), and what are the exact ones for a sphere, a box, a capsule? (distance functions)
 2. Why has an ellipsoid no exact formula, and what can stand in for one? (bounds, estimates)
 3. How do shapes combine: union, intersection, subtraction, and a union with a fillet? (min, max, smooth minimum)
-4. How does one move, copy, and roughen a shape without touching its formula? (domain operators, repetition, displacement)
+4. How does one move, copy, and roughen a shape without touching its formula? (domain operators, repetition, displacement; warping in E3)
 5. How fast can such a function change, and why does that number matter later? (the Lipschitz bound)
 
 The result is a set of boulders after the monzogranite piles of Joshua Tree, stored as `.tres` files, and a tool that shows any SDF as a colored plane cut. Nothing is meshed yet; Lesson 08 turns the zero set into a walkable mesh through the `evaluate()` interface built here.
@@ -20,17 +20,17 @@ Files:
 
 | File | Role |
 |---|---|
-| `game/src/sdf/sdf_shape.gd` | `SdfShape` Resource: the interface every shape shares (`evaluate`, `lipschitz_bound`, `bounds`, `gradient`). |
+| `game/src/sdf/sdf_shape.gd` | `SdfShape` Resource: the interface every shape shares (`evaluate`, `lipschitz_bound`, `bounds`, `level_bounds`, `evaluate_bounded`, `gradient`). |
 | `game/src/sdf/sdf_sphere.gd`, `sdf_box.gd`, `sdf_capsule.gd`, `sdf_ellipsoid.gd` | Primitives. |
 | `game/src/sdf/sdf_union.gd`, `sdf_intersection.gd`, `sdf_subtraction.gd`, `sdf_smooth_union.gd` | Operators that combine children. |
 | `game/src/sdf/sdf_transform.gd`, `sdf_repeat.gd`, `sdf_displace.gd` | Operators that move the point, copy the shape, or add noise. |
 | `game/src/sdf/sdf_slice.gd` | `SdfSlice` (`@tool` Node3D): samples a shape in one plane and draws the result. |
 | `game/shaders/sdf_slice.gdshader` | Colors a slice texture: distance bands, gradient length, sign. |
-| `game/data/rocks/*.tres` | `granite_noise.tres` (FastNoiseLite), `tor_boulder.tres`, `split_boulder.tres`, `boulder_pile.tres`. |
+| `game/data/rocks/granite_noise.tres`, `tor_boulder.tres`, `split_boulder.tres`, `boulder_pile.tres` | The noise (`FastNoiseLite`) and the three rock shapes. Later lessons add more files to this folder. |
 | `game/data/debug/sdf_slice_material.tres` | The slice material. |
 | `game/src/lessons/sdf_primitives.gd` | Scene root. Extends `spatial_audio.gd` (Lesson 06); places the rocks; G and H keys; HUD lines. |
 | `game/scenes/lessons/07_sdf_primitives.tscn` | The Lesson 06 scene plus a `Rocks` node with two `SdfSlice` children. |
-| `game/project.godot` | Input actions `cycle_slice_view` (G, gamepad A) and `step_slice` (H, right stick click); `run/main_scene`. |
+| `game/project.godot` | Input actions `cycle_slice_view` (G, gamepad A) and `step_slice` (H, right stick click). `run/main_scene` pointed to this scene while it was the newest lesson scene. |
 | `game/tests/test_07_*.gd` | The shape library; the scene. |
 | `docs/decisions/0008-sdf-resource-trees.md` | Why shapes are Resource trees evaluated in GDScript. |
 
@@ -48,22 +48,22 @@ Work these on paper before reading the code. Notation: f(p) is the signed distan
 - **P4.** An ellipsoid with semi-axes (a, b, c) = (2, 0.5, 1). Let k₀ = ‖(x/a, y/b, z/c)‖. Then k₀ = 1 on the surface. Show that (k₀ − 1) · min(a, b, c) never exceeds the true distance outside. (Hint: the map (x, y, z) → (x/a, y/b, z/c) turns the ellipsoid into the unit sphere; by how much can it lengthen a segment?) Evaluate this estimate at (4, 0, 0) and at (0, 1, 0), and compare with the true distances.
 - **P5.** The quadratic smooth minimum with width k: h = max(k − |a − b|, 0) / k, smin(a, b) = min(a, b) − h² k / 4. Show that smin ≤ min, that the two agree when |a − b| ≥ k, and that the largest difference, k/4, occurs at a = b. Show that ∂smin/∂a and ∂smin/∂b lie in [0, 1] and sum to 1. For the two spheres of P3 with k = 0.5, at what height does the smooth union cross the y axis?
 - **P6.** A shape is moved by t and scaled by a factor s about the origin. Why is the new SDF s · f((p − t) / s), with the point moved backward and the result multiplied? A unit sphere scaled by (2, 1, 1) along the axes, evaluated as f(p / (2, 1, 1)): what does this give at (3, 0, 0) and at (0, 3, 0), and what are the true distances?
-- **P7.** A function is L-Lipschitz if |f(p) − f(q)| ≤ L ‖p − q‖ for all p, q. Using DDG §4.6.3 (df(u) = u · ∇f) and the Cauchy–Schwarz inequality, show that sup ‖∇f‖ along the segment from q to p bounds the slope of f along it. Then show: if f is L-Lipschitz and zero on the surface, f(p) / L never exceeds the distance from p to the surface. A boulder adds noise to an exact SDF: f + a · n(p), with a = 0.12 m and ‖∇n‖ ≤ 6 · ν, where ν = 0.35 per meter is the noise frequency. What Lipschitz bound results?
+- **P7.** A function is L-Lipschitz if |f(p) − f(q)| ≤ L ‖p − q‖ for all p, q. Using DDG §4.6.3 (df(u) = u · ∇f) and the Cauchy–Schwarz inequality, show that sup ‖∇f‖ along the segment from q to p bounds the slope of f along it. Then show: if f is L-Lipschitz and zero on the surface, f(p) / L never exceeds the distance from p to the surface. A boulder adds noise to a 1-Lipschitz field f (a smooth union of ellipsoid estimates, section 3.2): f + a · n(p), with a = 0.12 m and ‖∇n‖ ≤ 6 · ν, where ν = 0.35 per meter is the noise frequency. What Lipschitz bound results?
 - **P8.** Domain repetition replaces p.x by p.x − 4 · clamp(round(p.x / 4), −1, 1) before asking a child (and the same for z). The child is a sphere of radius 0.5 at the origin. Evaluate at (4, 0, −4), at (8, 0, 0), and at (2, 0, 0). Now move the child sphere to center (1.5, 0, 0) with radius 1.5. Evaluate just left and just right of x = −2. What has gone wrong?
 
 ## 3. Read
 
 ### 3.1 `sdf_shape.gd`
 
-Read the header: it lists every file of `src/sdf/` and how they relate. An `SdfShape` is a Resource, as `HeightField` was in Lesson 01: its numbers live in `.tres` files, and changing them changes the world without changing code (decision 0004). Unlike `HeightField`, a shape can hold other shapes. A boulder is a tree: operators at the inner nodes, primitives at the leaves. Decision 0008 records why.
+Read the header: it lists the files of `src/sdf/` that this lesson adds and how they relate. Later lessons add more files to the folder; `docs/architecture.md` names the lesson of each. An `SdfShape` is a Resource, as `HeightField` was in Lesson 01: its numbers live in `.tres` files, and changing them changes the world without changing code (decision 0004). Unlike `HeightField`, a shape can hold other shapes. A boulder is a tree: operators at the inner nodes, primitives at the leaves. Decision 0008 records why.
 
-The interface has five functions:
+The interface has six functions:
 
 | Function | Answers |
 |---|---|
 | `evaluate(p)` | the signed distance (or an estimate of it) at p |
 | `lipschitz_bound()` | how fast `evaluate()` can change per meter (P7) |
-| `bounds()` | a box that contains the solid; Lesson 08 samples inside it and nowhere else |
+| `bounds()` | a box that contains the solid; Lesson 08 samples inside it, plus one spare layer of cells |
 | `level_bounds(c)` | a box that contains every point with f ≤ c; smooth union and displacement use it |
 | `evaluate_bounded(p)` | `evaluate(p) / lipschitz_bound()`: never more than the true distance |
 | `gradient(p, h)` | ∇f by central differences |
@@ -97,9 +97,11 @@ The unit of `blend` is meters. In the boulders, 0.8 m of blend joins ellipsoids 
 
 `sdf_transform.gd`: read the header. Every domain operator answers "how far is p from the moved shape?" by asking the unmoved shape about the moved-back point (P6). `scale` is uniform; P6 shows what a non-uniform scale does to distances, and E2 asks for an operator that handles it.
 
-`sdf_repeat.gd` folds the point into the nearest cell (P8). Its header states the condition under which the result is exact. T5 breaks it.
+`sdf_repeat.gd` folds the point into the nearest cell (P8). Its header states two conditions under which the result is exact: the child lies inside half a period around its cell center, and it is mirror-symmetric about that center along each repeated axis. Why the second? (Reflect in the plane between cell 0 and cell 1. When is the copy of cell 1 the mirror image of the copy of cell 0, and which copy is then nearer to a point of cell 0?) P8 and T5 break the first condition; the P8 answer has a child that breaks only the second.
 
-`sdf_displace.gd` adds `amplitude · n(p)` to the child's value. The noise is a `FastNoiseLite` Resource; `get_noise_3dv()` returns values in about [−1, 1]. Read the Q/A comment on the Lipschitz bound. The bound needs the largest slope of the noise, S, which the FastNoiseLite documentation does not state. It was measured: 200 000 random points in a cube of side 40 m, central differences with step 10⁻³ m, frequency 1, seed 7:
+Domain warping generalizes the transform: the child is asked at φ(p) for a map φ that bends space, not only moves it. By the chain rule, f(φ(p)) changes at most ‖Jφ‖ times as fast as f, where Jφ is the Jacobian matrix of φ, so the Lipschitz bound is multiplied by the largest norm of Jφ. A rigid transform has ‖Jφ‖ = 1; a uniform scale by s has ‖Jφ‖ = 1/s, and the multiplication by s in P6 cancels it. This lesson builds no warp; E3 does.
+
+`sdf_displace.gd` adds `amplitude · n(p)` to the child's value. The noise is a `FastNoiseLite` Resource; `get_noise_3dv()` returns values in about [−1, 1]. Read the Q/A comment on the Lipschitz bound. The bound needs the largest slope of the noise, S, which the FastNoiseLite documentation does not state. It was measured: 200 000 random points in a cube of side 40 m (`RandomNumberGenerator` seed 1), central differences with step 10⁻³ m, noise frequency 1, noise seed 7:
 
 | Noise (Simplex Smooth) | largest ‖∇n‖ found | largest \|n\| found |
 |---|---|---|
@@ -107,7 +109,9 @@ The unit of `blend` is meters. In the boulders, 0.8 m of blend joins ellipsoids 
 | fBm, 2 octaves | 5.84 | 0.902 |
 | fBm, 3 octaves | 6.84 | 0.855 |
 
-The slope scales with the frequency (n(νp) has gradient ν ∇n), so `noise_slope_per_frequency` stores S / ν. The rocks use 2 octaves and store 6.0, above the measured 5.84. A sample maximum is a measurement, not a proof; a larger slope may exist between the samples. With more octaves the slope grows while the range shrinks: why? (Each octave has half the amplitude and twice the frequency of the one before.)
+The slope scales with the frequency (n(νp) has gradient ν ∇n), so `noise_slope_per_frequency` stores S / ν. The rocks use 2 octaves and store 6.0, above the 5.84 of this sample. A sample maximum is a measurement, not a proof. Other samples of 200 000 points of the same noise (`RandomNumberGenerator` seeds 0, 7, 42) found 5.63 to 5.70 for 2 octaves; 2 000 000 points (seed 7) found 6.25, and a local search around that point reached 6.36. The stored 6.0 is therefore below the largest slope of the noise, and the bound of P7 is not proven for the rocks. The field itself stays below that bound where it was sampled (P7: ‖∇f‖ up to 1.157 against 1.252): a steep point of the noise adds its full slope to the field's slope only where the two gradients point the same way. A bound that holds needs an analytic bound on the noise (Lesson 10, E6). With more octaves the slope grows while the range shrinks: why? (Each octave has half the amplitude and twice the frequency of the one before.)
+
+The default of `noise_slope_per_frequency` is 12. A new `FastNoiseLite` has 5 octaves; for it, 2 000 000 points found 9.02 and a local search 9.66. Set the value from a measurement of the noise in use.
 
 ### 3.5 The boulders: Joshua Tree monzogranite
 
@@ -121,17 +125,17 @@ The data files follow that history:
 
 Open `boulder_pile.tres` in the Inspector and unfold the tree. The two tor boulders are one file, used twice: editing it changes both.
 
-The HUD shows the pile's Lipschitz bound, 1 + 0.12 · 6.0 · 0.35 = 1.252 ("L").
+The HUD shows the pile's Lipschitz bound ("L"): 1 + 0.12 · 6.0 · 0.35 = 1.252, printed as 1.25.
 
 ### 3.6 `sdf_slice.gd` and `sdf_slice.gdshader`
 
-`SdfSlice` places a plane in its own local space, which is the shape's space. Read `plane_basis()`: its Q/A comment derives the three bases from the requirement u × v = n. Check the X case by hand.
+`SdfSlice` places a plane in its own local space, which is the shape's space. Read `plane_basis()`: its Q/A comment states the requirement u × v = n and checks the Y case. Check the X case by hand.
 
 `rebuild()` samples three layers: the plane, and one grid spacing to each side along the normal. Why three layers, when the picture shows one? (The gradient has a component across the plane.) Read the Q/A comment on the finite differences at the border. The values go into an `Image` with two 32-bit float channels (`FORMAT_RGF`): R holds f, G holds ‖∇f‖. Read the Q/A comment on duplicating the material.
 
-The shader evaluates nothing; its header says why. It colors: orange inside, blue outside, dark near the surface; a line every `band_meters` (0.25 m) of distance; a white line on the zero set. Read the header's Q/A on the bands: bands at equal spacing, parallel to the surface, are what a true distance looks like. `line_coverage()` uses `fwidth`, as the contour lines of Lesson 03 did.
+The shader evaluates nothing; its header says why. It colors: orange inside, blue outside, dark near the surface; a line every `band_meters` (0.25 m) of distance; a white line on the zero set. Read the header's Q/A on the bands: bands at equal spacing, parallel to the surface, are what a true distance looks like. `line_coverage()` uses `fwidth`, as the contour lines of Lesson 03 did. The gradient view colors ‖∇f‖: gray at 1, red above, blue below, near-black below 0.5. Read the two Q/As on the third color in `fragment()`.
 
-`_queue_rebuild()` defers the work to the end of the frame. A rebuild at the default resolution takes about 115 ms (O5).
+`_queue_rebuild()` defers the work to the end of the frame. A rebuild at the default resolution takes about 114 ms (O5).
 
 ### 3.7 `sdf_primitives.gd` and the scene
 
@@ -143,7 +147,7 @@ Start the lesson scene. The two slices stand 10 m ahead and to the right of the 
 
 - **O1.** In the distance view, walk around the slices. Count the band lines between the white zero line and a point you choose. How far apart are the bands outside a single boulder? Where do bands of two boulders meet, what shape does the meeting line have?
 - **O2.** Watch "f at feet" in the HUD as you walk toward the pile, and stop where it reads +1.00. Look at the horizontal slice from above: how far is your capsule from the white line? Press **H** several times and watch the horizontal cut climb through the pile. At which heights does the cut pass through the gap between the large tor boulder and the stone perched on it? What is the smallest value of f in the cut at each height?
-- **O3.** Press **G** for the gradient view. Gray means ‖∇f‖ = 1, red larger, blue smaller. Where is the field gray, where blue, where red? Find the thin dark lines inside the boulders and between them; what lies on those lines? Compare the HUD's "|grad f|" range with "L".
+- **O3.** Press **G** for the gradient view. Gray means ‖∇f‖ = 1, red larger, blue smaller, near-black below 0.5. Where is the field gray, where blue, where red? Find the dark marks (dashed lines and patches) inside the boulders and between them; what lies on them? Compare the HUD's "|grad f|" range with "L". Then press **H** until the HUD reads "cut y = 0.75 m". A curved dark band appears beyond the split boulder. Is there a ridge under it? (Recall the slope of the P4 estimate along the longest axis.)
 - **O4.** Close the game. Open `data/rocks/tor_boulder.tres` in the Inspector, unfold `shape` → `shapes`, and set `estimate` of the first ellipsoid to `GRADIENT`. Run the scene and compare both views with O1 and O3. Then set it back. (The editor saves the change into the `.tres`; reverting restores the file.)
 - **O5.** Read the HUD line with the sample count and the milliseconds. Set `resolution` of `SliceHorizontal` to 192 and run again. How does the build time scale with the resolution? Press H with each setting and feel the pause.
 - **O6.** In the editor, open the lesson scene and select `Rocks/SliceVertical`. In the Inspector, open its `shape` and change the `blend` of the tor boulder's smooth union (`shapes[0]` → `shape` → `shape` → `blend`). Watch the slice redraw. Which signal chain carries the change from the smooth union to the slice?
@@ -156,14 +160,14 @@ Make each change in the `.tres` file or the Inspector, run, observe, and revert.
 - **T2.** Set the tor boulder's `amplitude` from 0.12 to 0.3. Predict the new Lipschitz bound, then read it on the HUD. In the gradient view, does any part of the slice turn red?
 - **T3.** Set the frequency of `granite_noise.tres` from 0.35 to 1.5. Predict the new bound. What does the surface look like in the slices: still a boulder, or a sponge? Which physical scale does each frequency describe?
 - **T4.** Build three spheres of radius 0.6 at (−0.8, 0, 0), (0.8, 0, 0), (0, 1, 0) in a smooth union with blend 1.0 (in a scratch `.tres`, assigned to `SliceVertical`). Then reverse the order of the children. Does the slice change? Where is the difference largest?
-- **T5.** Make an `SdfRepeat` with period (4, 0, 4), count (2, 0, 2), and a child sphere of radius 1.5 at center (1.5, 0, 0). Draw it with `SliceHorizontal` at origin height 0. What do you see at x = −2, 2, 6? Explain with P8.
+- **T5.** Make an `SdfRepeat` with period (4, 0, 4), count (2, 0, 2), and a child sphere of radius 1.5 at center (1.5, 0, 0). Draw it with `SliceHorizontal` at origin height 0, and widen the slice to `size` (24, 7) so that it spans x from −10.5 to 13.5. What do you see at x = −6, −2, 2, 6, and at the rightmost copy? Explain with P8.
 - **T6.** `SdfIntersection.bounds()` returns the merged box of its children. Replace it with the intersection of the children's boxes (`AABB.intersection()`). Why is the result still a valid bound? Which test would show that a bound is too small?
 
 ## 6. Exercises
 
-- **E1 ★ More primitives.** Write `SdfTorus` (major radius R, minor radius r, in the xz plane) and `SdfCylinder` (capped, radius and half-height). Derive each formula on paper first. Add tests at chosen points with known distances, and a sampled check that ‖∇f‖ ≤ 1.
+- **E1 ★ More primitives.** Write a torus (major radius R, minor radius r, in the xz plane) and a capped cylinder (radius and half-height). Derive each formula on paper first. Add tests at chosen points with known distances, and a sampled check that ‖∇f‖ ≤ 1. Name the classes `MyTorus` and `MyCylinder`: a `class_name` must be unique in the project, and Lesson 09 adds an `SdfTorus` of its own.
 - **E2 ★ Non-uniform scale.** Write `SdfScale` with a `Vector3` factor. From P6, find the factor by which f(p / s) must be multiplied so that the result never overestimates the distance. What is its Lipschitz bound? Measure with the gradient view how far from 1 ‖∇f‖ falls for s = (2, 1, 1).
-- **E3 ★★ Domain warping.** Write `SdfWarp`, which asks the child at p + a · w(p), where w is a vector of three noise values (three seeds or three offsets of one noise). Derive its Lipschitz bound from the chain rule: the Jacobian of p → p + a · w(p) has norm at most 1 + a · S · ν. Use a warp to bend the split boulder's cleft. Compare the look with displacement at the same amplitude: which one makes overhangs?
+- **E3 ★★ Domain warping.** Write `SdfWarp`, which asks the child at p + a · w(p), where w is a vector of three noise values (three seeds or three offsets of one noise). Derive its Lipschitz bound from the chain rule (section 3.4): each row of the Jacobian of w is the gradient of one noise, of length at most S · ν. Show that the Jacobian of p → p + a · w(p) has norm at most 1 + √3 · a · S · ν (bound the matrix norm by the square root of the sum of the squared entries). When is the factor √3 reached? Use a warp to bend the split boulder's cleft. Compare the look with displacement at the same amplitude: which one makes overhangs?
 - **E4 ★★ A formation of your own.** Find a photograph of a Joshua Tree formation (Skull Rock, Arch Rock, a split boulder, a stack). Sketch it in Procreate from two directions, mark the ellipsoids and cuts on the sketch, and build it as a `.tres` tree in `data/rocks/`. Draw it with an `SdfSlice` in a scene of your own. Keep the sketch in your notes folder.
 - **E5 ★★ The true ellipsoid distance.** The nearest point on an ellipsoid satisfies q − s = λ ∇g(s) for the surface point s. Reduce it to one equation in λ and solve it by Newton's method or bisection (Eberly's method). Measure the ratio estimate / true for both estimates over a shell of points, for radii (1.7, 1.05, 1.35) and (2, 0.5, 1), and compare with the figures in the O4 answer.
 - **E6 ★★★ Order-free smooth union.** The fold of `SdfSmoothUnion` depends on the order of its children (T4). Design an n-ary smooth minimum that does not: for example, an exponential smooth minimum −k ln Σ exp(−dᵢ / k), or a symmetric pairwise scheme. Derive its largest difference from min, its Lipschitz bound, and its behavior far from all children. Measure the cost per evaluation against the fold.
@@ -172,7 +176,7 @@ Make each change in the `.tres` file or the Inspector, run, observe, and revert.
 ## 7. Reflect
 
 - **R1.** Lesson 08 builds a mesh from the zero set by sampling f on a grid. Which properties of f does a mesher need: exact distances, a sign, values near zero, a bound? What does it need from `bounds()`? The `GRADIENT` ellipsoid has no Lipschitz bound; would it still mesh?
-- **R2.** The height field of Lesson 01 answers "how high is the ground at (x, z)". The SDF answers "how far is the rock from p". The capsule's collision in Godot uses neither: it uses triangles. Where in a walking game would a distance query be cheaper or better than triangles? (Consider foot placement, Lesson 13, and the camera's spring arm.)
+- **R2.** The height field of Lesson 01 answers "how high is the ground at (x, z)". The SDF answers "how far is the rock from p". The capsule's collision in Godot uses neither: it uses triangles. Where in a walking game would a distance query be cheaper or better than triangles? (Consider foot placement, Lesson 12, and the camera's spring arm.)
 - **R3.** Lesson 09 takes the normal of an implicit surface as n = ∇f / ‖∇f‖. Why does a field with ‖∇f‖ = 1 near the surface make that division harmless, and what happens on the dark ridge lines of O3?
 - **R4.** Lesson 10 evaluates SDFs on the GPU. The shapes will then exist twice, in GDScript and in shader code. Decision 0008 keeps the GDScript version as the reference. How would you test that the two agree?
 - **R5.** Lesson 06 R5 asked how distance to rock could shape sound without ray tracing. The HUD now shows f at the feet. Which audio parameters could f drive (early reflections, a low-frequency boost near a wall, footstep reverb), and how often would it have to be sent?
@@ -211,12 +215,12 @@ A point p lies in the moved shape when (p − t) / s lies in the original, and n
 
 <details><summary>P7</summary>
 
-Parameterize the segment γ(t) = q + t (p − q), t ∈ [0, 1]. Then d/dt f(γ(t)) = df(p − q) = (p − q) · ∇f (DDG §4.6.3), and |(p − q) · ∇f| ≤ ‖p − q‖ ‖∇f‖ (Cauchy–Schwarz). Integrating over t: |f(p) − f(q)| ≤ sup ‖∇f‖ · ‖p − q‖. For the second part, let s be the nearest surface point; f(s) = 0, so |f(p)| = |f(p) − f(s)| ≤ L ‖p − s‖, and |f(p)| / L ≤ distance. For the boulder: the noise term changes by at most a · S · ν = 0.12 · 6 · 0.35 = 0.252 per meter, so L = 1 + 0.252 = 1.252, the HUD's value. Sampling 100 000 points around the pile found ‖∇f‖ up to 1.157 outside and 1.090 inside: below the bound, above 1.
+Parameterize the segment γ(t) = q + t (p − q), t ∈ [0, 1]. Then d/dt f(γ(t)) = df(p − q) = (p − q) · ∇f (DDG §4.6.3), and |(p − q) · ∇f| ≤ ‖p − q‖ ‖∇f‖ (Cauchy–Schwarz). Integrating over t: |f(p) − f(q)| ≤ sup ‖∇f‖ · ‖p − q‖. For the second part, let s be the nearest surface point; f(s) = 0, so |f(p)| = |f(p) − f(s)| ≤ L ‖p − s‖, and |f(p)| / L ≤ distance. For the boulder: the noise term changes by at most a · S · ν = 0.12 · 6 · 0.35 = 0.252 per meter, so L = 1 + 0.252 = 1.252, printed on the HUD as 1.25. Sampling 100 000 points around the pile found ‖∇f‖ up to 1.157 outside and 1.090 inside: below the bound, above 1. The bound rests on S = 6 · ν, a sample maximum that a larger sample exceeds (section 3.4).
 </details>
 
 <details><summary>P8</summary>
 
-(4, 0, −4) folds into cell (1, −1) at local (0, 0, 0): −0.5. (8, 0, 0): the cell index round(2) = 2 is clamped to 1, the local point is (4, 0, 0): 3.5, the distance to the last copy. (2, 0, 0): round(0.5) = 1 in Godot (halves round away from zero), local (−2, 0, 0): 1.5, the same as from the copy at the origin. With the child at (1.5, 0, 0), radius 1.5: at x = −1.999 the point belongs to cell 0, whose copy is centered at 1.5: f = 3.499 − 1.5 = 1.999. At x = −2.001 it belongs to cell −1, whose copy at −2.5 contains it: f = −1.001. The field jumps by 3 m across the cell boundary. The copy of cell −1 reaches into cell 0, but points of cell 0 never ask it. Measured with `SdfRepeat`: 1.999 and −1.001.
+(4, 0, −4) folds into cell (1, −1) at local (0, 0, 0): −0.5. (8, 0, 0): the cell index round(2) = 2 is clamped to 1, the local point is (4, 0, 0): 3.5, the distance to the last copy. (2, 0, 0): round(0.5) = 1 in Godot (halves round away from zero), local (−2, 0, 0): 1.5, the same as from the copy at the origin. With the child at (1.5, 0, 0), radius 1.5: at x = −1.999 the point belongs to cell 0, whose copy is centered at 1.5: f = 3.499 − 1.5 = 1.999. At x = −2.001 it belongs to cell −1, whose copy at −2.5 contains it: f = −1.001. The field jumps by 3 m across the cell boundary. The copy of cell −1 reaches into cell 0, but points of cell 0 never ask it. Measured with `SdfRepeat`: 1.999 and −1.001. A child that stays inside its cell fails as well when it is not symmetric about the cell center: a sphere of radius 0.4 at (1.4, 0, 0) spans [1.0, 1.8]. At x = −1.999 it gives 3.399 − 0.4 = 2.999, while the copy of cell −1, centered at −2.6, lies 0.201 m away; at x = −2.001 it gives 0.199. Measured: 2.999 and 0.199.
 </details>
 
 <details><summary>O1</summary>
@@ -237,7 +241,11 @@ At 2.25 m the cut passes near the top of the large tor boulder and below most of
 
 <details><summary>O3</summary>
 
-Outside, near the surface, the field is near gray: the ellipsoids' `SCALED_SPHERE` estimate has ‖∇f‖ ≤ 1 and the displacement adds or subtracts up to 0.252. Away from the surface along the long axes the field turns blue: the estimate grows slower than distance (P4). Inside the boulders it is blue as well. The thin dark lines are ridges of the field, the medial axis: points with two nearest surface points (inside the boulders) or two nearest children (between them). There the finite differences straddle a crease, the two slopes cancel, and the measured ‖∇f‖ falls toward 0: the HUD's lower figure, 0.03 at the default cut. The upper figure was 1.00 at the default cut and at most 1.13 over all seven heights (2.75 m), below L = 1.25. The vertical cut measured 0.0008 to 1.063.
+Gray means ‖∇f‖ near 1. The `SCALED_SPHERE` estimate has ‖∇f‖ = min(r) · ‖q / r²‖ / k₀. This depends on the direction of q from the ellipsoid's center and not on its length: 1 along the shortest axis, min(r) / max(r) along the longest (0.62 for the large ellipsoid of the tor boulder, radii 1.7, 1.05, 1.35). In every ellipsoid of the rocks the shortest axis is vertical or tilted by at most 12°. The horizontal cut therefore contains the two long axes, and most of it is blue: at the default height, 3481 of its 5244 outside texels have ‖∇f‖ < 0.75 (full blue), 1606 lie between 0.75 and 0.9, and 157 between 0.9 and 1.1 (gray). The vertical cut contains the short axis: above and below the boulders it is gray (1152 of its 3496 outside texels lie between 0.9 and 1.1), beside them blue. Inside the boulders the colors follow the same directions. The displacement changes the slope by up to about 0.25 (P7) and mottles both cuts. No texel is red at the default cut (largest 1.00).
+
+At the default cut the dark marks are ridges of the field: points with two nearest surface points or two nearest children. In the horizontal cut, a dashed dark line runs between the tor boulder and the split boulder; dark dots follow the middle of the cleft and, sparser, the inside of the split boulder on both sides of it; a dark patch lies inside the tor boulder where two of its ellipsoids overlap with opposite slopes, and the smooth union mixes their gradients (P5) until they cancel. In the vertical cut, a dark line marks the gap between the tor boulder and the stone perched on it, and the same kinds of marks lie between and inside the stones. On a ridge the finite differences straddle a crease, the two slopes cancel, and the measured ‖∇f‖ falls toward 0: the HUD's lower figure, 0.03 at the default cut. The lines are dashed: the measured length is smallest where the crease passes through a grid point and grows where it passes between two (about 0.5 halfway, with the slope along the crease added). The upper figure was 1.00 at the default cut and at most 1.13 over all seven heights (2.75 m), below L = 1.25. The vertical cut measured 0.0008 to 1.063. The shader darkens texels below 0.5: 96 of the 6432 at the default cut. Twelve of them lie outside the split boulder, where f is 1.4 to 1.6 m, with ‖∇f‖ between 0.48 and 0.5, too faint to see: the edge of the band of the next paragraph. The two of them nearest the tor boulder also lie next to the crease between the stones: `gradient()`, with its 1 mm step, gives 0.58 and 0.56 there, and the grid difference lowers them to 0.48 and 0.49.
+
+The band at 0.75 m has no ridge under it. It lies outside the split boulder, at the far right corner of the slice as seen from the spawn; a second patch of the same kind lies at the near edge, where the dashed line between the stones ends. Both lie in the cone around the long axis of the split boulder's flat ellipsoid (radii 1.4, 0.7, 1.1), on its two ends, more than the blend width from the other ellipsoid. Its `SCALED_SPHERE` slope along that axis is 0.7 / 1.4 = 0.5 (P4 and the first paragraph of this answer). Where the noise slope points against it, the displacement lowers it to as little as 0.37: 64 texels lie below 0.45 at 0.75 m, 9 at 0.25 m, none at 1.25 m. On these 73 texels f is 1.1 to 1.8 m, while the true distance to the rock is 1.9 to 2.9 m (measured headless against the surface sampled every 4 cm): along the long axis f lags the distance (O2). At 2.75 m 23 texels outside the perched stone darken the same way, on the long-axis slopes of its flatter ellipsoids (ratios 0.57 and 0.62); 3 of them lie below 0.45. Two of those three lie next to the crease between the perched stone and the split boulder: `gradient()` gives 0.47 and 0.49 there, and the grid difference lowers them to 0.37 and 0.39. With that one ellipsoid of the split boulder set to `GRADIENT`, the band and the patch vanish from the cuts at 0.25, 0.75 and 1.25 m (measured headless). Why not a lower threshold? At the default cut 38 ridge texels are more than half dark; with a threshold low enough to skip the band (darkening from 0.35 to 0.25), 14 are.
 </details>
 
 <details><summary>O4</summary>
@@ -251,12 +259,12 @@ With `GRADIENT`, the bands outside the first ellipsoid stay 0.25 m apart farther
 | 2, 0.5, 1 | `SCALED_SPHERE` | 0.288 – 1.000 | 0.460 – 0.992 | 1.000 |
 | 2, 0.5, 1 | `GRADIENT` | 0.638 – 1.000 | 1.004 – 1.901 | 10.1 |
 
-`GRADIENT` never overestimated outside, but it overestimated depth inside by up to 90 %, and even outside its gradient reached 3.4 for the flat ellipsoid (near the long axis, beyond the tip): it underestimates distance without being 1-Lipschitz. A bound on the value and a bound on the slope are different properties. With all three ellipsoids of the tor boulder set to `GRADIENT`, sampled ‖∇f‖ inside it reached 17.4. The rock files keep `SCALED_SPHERE`.
+`GRADIENT` never overestimated outside, but it overestimated depth inside by up to 90 %. Even outside, its gradient is not bounded by 1: for the flat ellipsoid, a grid over the points within 4 m of the center found ‖∇f‖ up to 2.55 outside, near the long axis beyond the tip, and the largest value grows with the distance along that axis (3.09 within 5 m, 3.45 within 6 m). It underestimates distance without being 1-Lipschitz. A bound on the value and a bound on the slope are different properties. With all three ellipsoids of the tor boulder set to `GRADIENT`, sampled ‖∇f‖ inside it reached 17.4. The rock files keep `SCALED_SPHERE`.
 </details>
 
 <details><summary>O5</summary>
 
-Resolution 96 gives a grid of 96 × 67 for the 10 × 7 m cut: 6432 texels, three evaluations each, 19 296 samples, about 114 ms (seven heights measured headless: 113–140 ms, the first build slowest). Resolution 192 took 455 ms: four times the texels, four times the time. One evaluation of the pile costs about 5.4 µs in GDScript. The vertical cut (96 × 48) has 13 824 samples and took 81 ms.
+Resolution 96 gives a grid of 96 × 67 for the 10 × 7 m cut: 6432 texels, three evaluations each, 19 296 samples, about 114 ms (all seven heights, two headless runs: 113–115 ms). Resolution 192 took 452–458 ms: four times the texels, four times the time. One evaluation of the pile costs about 5.4 µs in GDScript (5.45–5.50 µs over 20 000 random points). The vertical cut (96 × 48) has 13 824 samples and took about 82 ms.
 </details>
 
 <details><summary>O6</summary>
@@ -281,15 +289,15 @@ L = 1 + 0.12 · 6 · 1.5 = 2.08. The surface ripples at a wavelength under 1 m: 
 
 <details><summary>T4</summary>
 
-Yes. Measured on a 81 × 81 grid in the z = 0 plane: the largest difference between the orders [left, right, top] and [top, left, right] was 0.034 m, at (−0.05, 0.64, 0), the region where all three spheres have similar distances and the two folds blend different pairs first.
+Yes. Measured on an 81 × 81 grid over [−2, 2]² in the z = 0 plane: the largest difference between the orders [left, right, top] and [top, left, right] was 0.034 m, at (−0.05, 0.65, 0), the region where all three spheres have similar distances and the two folds blend different pairs first.
 </details>
 
 <details><summary>T5</summary>
 
-Copy n is centered at x = 4n + 1.5 and spans [4n, 4n + 3]; cell n spans [4n − 2, 4n + 2]. The part [4n + 2, 4n + 3] of each copy lies in the next cell, whose points ask their own copy and no other. The slice shows each circle cut by a straight line at x = −2, 2, 6, and the field jumps there by 3 m (P8: 1.999 and −1.001 at x = −2). The rightmost copy (n = 2) is not cut: beyond x = 10 the clamped index still names copy 2.
+Copy n is centered at x = 4n + 1.5 and spans [4n, 4n + 3]; cell n spans [4n − 2, 4n + 2]. The part [4n + 2, 4n + 3] of each copy lies in the next cell, whose points ask their own copy and no other. The slice shows four circles cut by a straight line, at x = −6, −2, 2, 6, and the field jumps there by 3 m (P8: 1.999 and −1.001 at x = −2). The rightmost copy (n = 2, spanning [8, 11]) is not cut: beyond x = 10 the clamped index still names copy 2. The default slice, 10 m wide, spans x from −3.5 to 6.5 and shows only the cuts at −2, 2 and 6.
 </details>
 
 <details><summary>T6</summary>
 
-The solid of an intersection lies inside every child's solid, so inside every child's box, so inside their intersection. A box that is too small would leave solid points outside it; `test_07_sdf_shapes.gd` samples points with f ≤ 0 and checks `bounds().has_point()`, which would catch it.
+The solid of an intersection lies inside every child's solid, so inside every child's box, so inside their intersection. A box that is too small would leave solid points outside it. `test_07_sdf_shapes.gd` samples points around an intersection of two overlapping spheres and checks `bounds().has_point()` for every point with f ≤ 0. Make `bounds()` return a box of 1 mm and run the test to see it fail; the intersected box passes.
 </details>

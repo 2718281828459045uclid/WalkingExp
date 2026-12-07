@@ -6,7 +6,7 @@ extends SceneTree
 ##      the distance walked / stride_length, and raises the walk amount.
 ##   3. E cycles the body view: rig, rig + capsule, capsule.
 ##   4. The Lesson 10 scene still uses the plain Player. (run/main_scene
-##      moved to Lesson 12; test_12_feet_scene.gd checks it.)
+##      is checked by the newest lesson's scene test.)
 ## Run: Godot --headless --path game -s res://tests/test_11_body_scene.gd
 
 var _failures := 0

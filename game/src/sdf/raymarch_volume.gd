@@ -8,8 +8,9 @@ extends Node3D
 ##   template   shaders/sdf/raymarch.gdshader; its stub sdf_map() is
 ##              replaced by the code SdfGlsl (src/sdf/sdf_glsl.gd) writes
 ##              for `shape`
-##   an internal MeshInstance3D with a BoxMesh (the proxy) that covers
-##   shape.bounds(); its ShaderMaterial runs the march
+##   an internal MeshInstance3D (the proxy) whose ArrayMesh box, built
+##   from BoxMesh arrays, covers shape.bounds(); its ShaderMaterial runs
+##   the march
 ##
 ## The node's transform places the shape in the world, as the Rocks node
 ## does for the meshed pile. Use uniform scale only: the march measures
@@ -116,9 +117,9 @@ func rebuild() -> void:
 		push_warning("RaymarchVolume: the shape has no finite Lipschitz bound; stepping by f / 2")
 		lipschitz = 2.0
 
-	# Q: Why level_bounds(0) and a margin?
-	# A: bounds() holds the zero set. The margin keeps the surface away from
-	#    the box faces, where the march starts.
+	# Q: Why bounds() and a margin?
+	# A: bounds() holds the zero set (it equals level_bounds(0)). The margin
+	#    keeps the surface away from the box faces, where the march starts.
 	proxy_bounds = shape.bounds().grow(0.05)
 	_proxy.mesh = _box_mesh(proxy_bounds)
 

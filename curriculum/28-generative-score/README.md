@@ -41,7 +41,7 @@ Files:
 | `game/tests/test_28_osc_decoder.gd`, `test_28_score_mapper.gd`, `test_28_beat_follower.gd`, `test_28_score_scene.gd` | Tests (section 3.8). |
 | `docs/decisions/0028-generative-score.md` | Why a receiver node and not an autoload, why fixed `/music/*` addresses, why the mapping layer lives in Godot, why a chain with rules, why time-tagged beats. |
 
-Controls, in the running game: none new. Every key of Lessons 01–27 still works. No gamepad button is free.
+Controls, in the running game: none new. Every key of the Lesson 27 scene still works. No gamepad button is free.
 
 The HUD label `ScoreLabel` sits below Lesson 27's `WindLabel` and is shown with it (F7 swaps the labels with the other lessons' labels). To make room, `StreamLabel` and `PlantLabel` keep their key lines while `ScoreLabel` is shown; Lessons 25 and 26 show them in full in their own scenes. The first line: the traversal state, intensity, density, tension, register, mode, and, when smoothing or hysteresis is off, which of the two is on (T1, T2). The second: the inputs (speed, altitude and filtered altitude, balance margin, lean, sun elevation, |w| at the player, distance to the water) and the number of `/music/controls` sent. The third: the return channel (its port, or why it could not bind), then the last beat: bar, beat, tempo, chord and mode, latency median, jitter, smallest headroom, late beats. The disc to the right of the label flashes on each beat: full on the downbeat, at 0.55 on the other three. While Lesson 24's `WaterLabel` is shown (Space), `ScoreLabel` keeps its first line only.
 

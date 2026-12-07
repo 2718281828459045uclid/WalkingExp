@@ -41,7 +41,7 @@ Controls, in the running game:
 | Keypad + | Reload every name now (`reload_assets`) |
 | Shift+keypad + | Pause or resume polling |
 
-Every key of Lessons 01–29 still works. No gamepad button is free. The registry polls without any key; a keyboard without a keypad loses only the forced reload.
+Every key of the Lesson 29 scene still works. No gamepad button is free. The registry polls without any key; a keyboard without a keypad loses only the forced reload.
 
 The HUD label `AssetLabel` sits below Lesson 29's `MixLabel` and is shown with `LightLabel` (F7 swaps the labels with the other lessons' labels). The first line: the number of names, the number of files watched, the poll interval, "(paused)" while polling is off, and the names with an active override. The second: "no reload yet" with the number of polls and the last poll's duration, or the last reload (name, kind "in place", "replaced" or "failed", its load time, its time on the registry's clock) with the counts. The third: missing names, then, when present, stray override files, rejected overrides, sources awaiting import, unresolved bindings. While Lesson 24's `WaterLabel` is shown (Space), `AssetLabel` keeps its first line only.
 

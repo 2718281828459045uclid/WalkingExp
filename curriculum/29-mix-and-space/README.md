@@ -48,7 +48,7 @@ Controls, in the running game:
 | F11 or keypad Enter | Play the voice line (`play_voice_line`) |
 | Shift+F11 or Shift+keypad Enter | Next voice route: auto, SuperCollider, Godot |
 
-Every key of Lessons 01–28 still works. No gamepad button is free. macOS assigns F11 to Show Desktop by default; use keypad Enter, or fn+F11, or turn the shortcut off in System Settings.
+Every key of the Lesson 28 scene still works. No gamepad button is free. macOS assigns F11 to Show Desktop by default; use keypad Enter, or fn+F11, or turn the shortcut off in System Settings.
 
 The HUD label `MixLabel` sits below Lesson 28's `ScoreLabel` and is shown with `LightLabel` (F7 swaps the labels with the other lessons' labels). The first line: the zones at the player with their shares above 0.005 ("open_field 1.00" at the spawn). The second: the number of `/env/zone` bundles sent and the room size and damping of the dominant zone's Godot reverb bus. The third: the voice's route, the engine it would use now and why ("no /mix/ready" or "SuperCollider ready"), and the engine of the last play. While Lesson 24's `WaterLabel` is shown (Space), `MixLabel` keeps its first line only.
 

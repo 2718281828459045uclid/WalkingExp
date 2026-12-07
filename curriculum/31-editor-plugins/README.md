@@ -42,7 +42,7 @@ Files:
 | `game/tests/test_31_handle_math.gd`, `test_31_editor_tools.gd`, `test_31_editor_scene.gd` | Tests (section 3.9). |
 | `docs/decisions/0031-editor-plugins.md` | Why two layers, preview against live writes, the node as undo context, snapping. |
 
-Controls: none in the running game; every key of Lessons 01–30 still works. In the editor: select a node in the Scene dock or the 3D view, drag a handle with the left mouse button, cancel a drag with the editor's cancel gesture (not checked for this lesson; the checklist in section 3.9 asks you to find it), undo with Cmd+Z (Ctrl+Z on Linux and Windows), redo with Shift+Cmd+Z.
+Controls: none in the running game; every key of the Lesson 30 scene still works. In the editor: select a node in the Scene dock or the 3D view, drag a handle with the left mouse button, cancel a drag with the editor's cancel gesture (not checked for this lesson; the checklist in section 3.9 asks you to find it), undo with Cmd+Z (Ctrl+Z on Linux and Windows), redo with Shift+Cmd+Z.
 
 Reading:
 

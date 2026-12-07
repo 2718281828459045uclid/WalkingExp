@@ -10,7 +10,7 @@ extends SceneTree
 ##      torus_curvatures(); K changes sign; normals against the analytic
 ##      gradient within 0.1 degree.
 ##   4. The Hessian of a linear field is zero; that of the quadratic
-##      x^2 + 2 y z is returned exactly (up to rounding).
+##      x^2 + 2 y z is returned within 1e-3.
 ##   5. principal_curvatures() inverts (H, K), and clamps at umbilics.
 ##   6. A field that is not a distance, f = |p|^2 - r^2 (Goldman's
 ##      Example 4.1), gives the same H and K as the distance field.
@@ -41,7 +41,8 @@ func _check_formulas() -> void:
 		hess[i] = (Basis.IDENTITY[i] - outer[i]) / r
 	_near(ImplicitCurvature.mean_curvature(n, hess), 1.0 / r, 1e-6, "exact sphere H")
 	_near(ImplicitCurvature.gaussian_curvature(n, hess), 1.0 / (r * r), 1e-6, "exact sphere K")
-	# Scaling f by c > 0 changes neither (Goldman 2005, after Eq. 4.5).
+	# Scaling f by c > 0 changes neither (Goldman 2005, the paragraph
+	# after Corollary 4.5).
 	_near(ImplicitCurvature.mean_curvature(n * 3.0, hess * 3.0), 1.0 / r, 1e-6, "H of 3 f")
 	_near(ImplicitCurvature.gaussian_curvature(n * 3.0, hess * 3.0), 1.0 / (r * r), 1e-6, "K of 3 f")
 	# -f flips the normal and the sign of H, not K.
@@ -138,7 +139,7 @@ func _check_squared_sphere() -> void:
 
 
 ## f = |p|^2 - 1.5^2: the sphere of radius 1.5 as a field that grows
-## quadratically; |grad f| = 2 |p|.
+## with |p|^2; |grad f| = 2 |p|.
 class SquaredSphere:
 	extends SdfShape
 

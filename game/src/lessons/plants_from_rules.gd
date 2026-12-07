@@ -2,7 +2,7 @@ extends "res://src/lessons/flowing_water.gd"
 ## Root script of scenes/lessons/26_plants_from_rules.tscn.
 ##
 ## Extends src/lessons/flowing_water.gd (Lesson 25), so every key of
-## Lessons 01-25 still works. The scene is the Lesson 25 scene with:
+## the Lesson 25 scene still works. The scene is the Lesson 25 scene with:
 ##   Plants          a PlantField (src/plants/plant_field.gd) with three
 ##                   layers from data/plants/: grass tufts, L-system scrub
 ##                   (creosote.tres) and space-colonized trees

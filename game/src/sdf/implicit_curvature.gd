@@ -22,12 +22,12 @@ extends RefCounted
 ## Default step in meters for the differences of sample().
 ##
 ## Q: Why 0.01 m here, when SdfShape.gradient() uses 0.001?
-## A: A second difference divides by h^2. evaluate() at a point near 5 m
-##    is off by about 5e-7 m (32-bit Vector3 rounding of p + h); divided
-##    by h^2 = 1e-6 that is an error near 0.5 per meter, as large as the
-##    curvature being measured. With h = 0.01 it is near 0.005. The
-##    truncation error grows as h^2 instead; README P4 and O5 measure
-##    where the two balance.
+## A: A second difference divides by h^2. evaluate() works in 32-bit
+##    floats: the length of a vector near 1 m is off by about 1e-7 m.
+##    Divided by h^2 = 1e-6 that is an error up to about 0.2 per meter,
+##    a large part of the curvature being measured. With h = 0.01 it is
+##    near 0.002. The truncation error grows as h^2 instead; README P4
+##    and O5 measure where the two balance.
 const DEFAULT_STEP := 0.01
 
 
@@ -79,7 +79,7 @@ static func hessian(shape: SdfShape, p: Vector3, h: float = DEFAULT_STEP) -> Bas
 ##                  = tr Hf / |g| - (g . Hf g) / |g|^3.
 ##    The first term counts the bending in all three directions; the
 ##    second removes the direction along n, in which the surface does
-##    not bend. README section 3.2 derives it step by step.
+##    not bend. README P2 (answer) and section 3.3 derive it step by step.
 static func mean_curvature(g: Vector3, hess: Basis) -> float:
 	var len2 := float(g.length_squared())
 	if len2 == 0.0:

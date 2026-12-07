@@ -84,5 +84,8 @@ tools/render_check.sh
 | Toggle contour lines (Lesson 03 scene and scenes built on it) | C | D-pad right |
 | Cycle tonemapper (Lesson 03 scene and scenes built on it) | M | Left shoulder |
 | Toggle fog (Lesson 03 scene and scenes built on it) | F | Right shoulder |
+| Cycle OSC state rate off / 10 / 30 / 60 Hz (Lesson 04 scene and scenes built on it) | O | X (west) |
+
+The keys of the Lesson 05–33 scenes are listed in `docs/architecture.md`, section "Input actions".
 
 

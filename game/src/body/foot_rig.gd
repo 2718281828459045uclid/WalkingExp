@@ -5,7 +5,8 @@ extends BodyRig
 ##
 ## How the files relate:
 ##   BodyRig (body_rig.gd, Lesson 11)   builds the skeleton; this subclass
-##                                      overrides advance() only
+##                                      overrides rebuild() (engine IK
+##                                      nodes, debug lines) and advance()
 ##   WalkCycle (walk_cycle.gd)          still decides the phase, the arms,
 ##                                      the torso and which foot swings
 ##   TwoBoneIk (two_bone_ik.gd)         hip, ankle target, pole -> knee
@@ -142,25 +143,32 @@ func rebuild() -> void:
 	var skeleton := skeleton()
 	if skeleton == null or skeleton.get_bone_count() == 0:
 		return
-	_engine_targets.clear()
-	_engine_poles.clear()
 	skeleton.skeleton_updated.connect(_on_skeleton_updated)
 	_engine_ik = TwoBoneIK3D.new()
 	_engine_ik.name = "EngineIK"
 	skeleton.add_child(_engine_ik, false, Node.INTERNAL_MODE_FRONT)
 	_engine_ik.set_setting_count(2)
+	# Q: Why are the target and pole nodes made only once?
+	# A: rebuild() runs again whenever the proportions change. BodyRig
+	#    frees the old skeleton, and EngineIK with it, but these nodes are
+	#    children of the rig. Made anew on every rebuild, the old ones
+	#    would stay in the tree.
+	if _engine_targets.is_empty():
+		for side in 2:
+			var target := Node3D.new()
+			target.name = "EngineTarget" + SIDE_NAMES[side]
+			# The targets are placed in world space every tick.
+			target.top_level = true
+			add_child(target, false, Node.INTERNAL_MODE_FRONT)
+			_engine_targets.append(target)
+			var pole := Node3D.new()
+			pole.name = "EnginePole" + SIDE_NAMES[side]
+			pole.top_level = true
+			add_child(pole, false, Node.INTERNAL_MODE_FRONT)
+			_engine_poles.append(pole)
 	for side in 2:
-		var target := Node3D.new()
-		target.name = "EngineTarget" + SIDE_NAMES[side]
-		# The targets are placed in world space every tick.
-		target.top_level = true
-		add_child(target, false, Node.INTERNAL_MODE_FRONT)
-		_engine_targets.append(target)
-		var pole := Node3D.new()
-		pole.name = "EnginePole" + SIDE_NAMES[side]
-		pole.top_level = true
-		add_child(pole, false, Node.INTERNAL_MODE_FRONT)
-		_engine_poles.append(pole)
+		var target := _engine_targets[side]
+		var pole := _engine_poles[side]
 		var suffix := SIDE_NAMES[side]
 		_engine_ik.set_root_bone_name(side, "UpperLeg." + suffix)
 		_engine_ik.set_middle_bone_name(side, "LowerLeg." + suffix)
@@ -271,10 +279,17 @@ static func swing_progress(side: int, phi: float) -> float:
 ##
 ## Q: Why u - sin(2 pi u) / (2 pi)?
 ## A: Its derivative is 1 - cos(2 pi u): zero at both ends and largest in
-##    the middle. The foot leaves the ground and arrives on it with zero
-##    horizontal speed relative to the ground, the property a planted foot
-##    needs. It is the horizontal motion of a point on a rolling wheel (a
-##    cycloid), scaled to one turn.
+##    the middle. It is the horizontal motion of a point on a rolling wheel
+##    (a cycloid), scaled to one turn.
+##
+## Q: Does the foot then leave and reach the ground at rest?
+## A: It leaves at rest, but it does not land at rest. ankle_target()
+##    blends from the lift-off point toward a target that moves with the
+##    body. With T the swing time, the foot's velocity is
+##    s'(u) (target - lift) / T + s(u) target'. At lift-off s' = 0 and
+##    s = 0, so both terms vanish. At u = 1 the first term vanishes, but
+##    the second is the body's velocity: the foot lands at walking speed
+##    and stops in the tick it is planted (Lesson 12, P7).
 static func swing_ease(u: float) -> float:
 	return u - sin(TAU * u) / TAU
 
@@ -417,8 +432,9 @@ func _solve_and_pose(pose: WalkCycle.Pose, delta: float) -> void:
 		var highest := target.y + sqrt(maxf(reach * reach - h * h, 0.0))
 		wanted = minf(wanted, highest - hip.y)
 	wanted = maxf(wanted, -max_pelvis_drop)
-	# Lower at once, rise smoothly: a foot must never be out of reach
-	# because the pelvis lagged behind, but a rising pelvis may ease.
+	# Lower at once, rise by an exponential blend: a foot must never be
+	# out of reach because the pelvis lagged behind, but a rising pelvis
+	# may ease.
 	if wanted < pelvis_offset:
 		pelvis_offset = wanted
 	else:

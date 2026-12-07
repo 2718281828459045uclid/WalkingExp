@@ -8,8 +8,9 @@ extends SceneTree
 ##   3. smin(): equals min when |a - b| >= k, is k / 4 lower at a = b,
 ##      never above min; the smooth union of two spheres meets the y axis
 ##      at the height derived in the lesson.
-##   4. Union, intersection, subtraction signs; transform (move, turn,
-##      uniform scale); repetition with a count limit.
+##   4. Union, intersection, subtraction signs; the intersection's solid
+##      lies inside its bounds() (Lesson 07, Tweak T6); transform (move,
+##      turn, uniform scale); repetition with a count limit.
 ##   5. Displacement moves values by at most the amplitude; the boulder
 ##      Resources in data/rocks/ have sampled |grad f| below their bound
 ##      and contain their solid inside bounds().
@@ -166,6 +167,20 @@ func _check_operators() -> void:
 		_expect((union.evaluate(p) < 0.0) == expected_union[key], "union, " + key)
 		_expect((meet.evaluate(p) < 0.0) == expected_meet[key], "intersection, " + key)
 		_expect((cut.evaluate(p) < 0.0) == expected_cut[key], "subtraction, " + key)
+
+	# Q: How would a bounds() that is too small show itself?
+	# A: As a solid point (f <= 0) outside the box. The two spheres
+	#    overlap in a lens around x = 0.75; sample around it.
+	var lens_box := meet.bounds()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 14
+	var solid_samples := 0
+	for i in 2000:
+		var p := Vector3(rng.randf_range(0.0, 1.5), rng.randf_range(-1, 1), rng.randf_range(-1, 1))
+		if meet.evaluate(p) <= 0.0:
+			solid_samples += 1
+			_expect(lens_box.has_point(p), "intersection: solid point %s outside bounds()" % p)
+	_expect(solid_samples > 0, "no sample fell inside the intersection")
 
 	var moved := SdfTransform.new()
 	moved.shape = a

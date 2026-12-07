@@ -2,7 +2,7 @@ extends "res://src/lessons/flow_on_surfaces.gd"
 ## Root script of scenes/lessons/25_flowing_water.tscn.
 ##
 ## Extends src/lessons/flow_on_surfaces.gd (Lesson 24), so every key of
-## Lessons 01-24 still works. The scene is the Lesson 24 scene with:
+## the Lesson 24 scene still works. The scene is the Lesson 24 scene with:
 ##   Terrain.field   data/terrain/valley_height_field.tres (a
 ##                   ValleyHeightField): Lesson 01's terrain with a
 ##                   meandering valley north of the mound

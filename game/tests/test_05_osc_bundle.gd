@@ -58,7 +58,7 @@ func _check_loopback() -> void:
 	if receiver.get_available_packet_count() > 0:
 		var messages: Array[PackedByteArray] = [OscEncoder.encode_message("/foot/step", args)]
 		_expect(receiver.get_packet() == OscBundle.encode_bundle(when, messages), "received bundle differs")
-	# /foot/step ,iffff f: 12 + 8 + 24 = 44 bytes; bundle 16 + 4 + 44 = 64.
+	# /foot/step ,ifffff: 12 + 8 + 24 = 44 bytes; bundle 16 + 4 + 44 = 64.
 	_expect(sender.bundles_sent == 1 and sender.messages_sent == 1 and sender.bytes_sent == 64,
 		"counters: %d bundles, %d messages, %d bytes" % [sender.bundles_sent, sender.messages_sent, sender.bytes_sent])
 	receiver.close()

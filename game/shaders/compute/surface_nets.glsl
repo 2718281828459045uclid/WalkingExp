@@ -26,7 +26,7 @@
 // Q: Why workgroups of 4 x 4 x 4 = 64?
 // A: GPUs run invocations in batches of 32 or 64 that execute the same
 //    instruction together. A workgroup of 64 fills one batch. A cube
-//    shape keeps neighbouring cells, which read overlapping corners, in
+//    shape keeps neighboring cells, which read overlapping corners, in
 //    the same batch.
 layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
 
@@ -73,9 +73,9 @@ void main() {
 	ivec3 cells = params.dims.xyz - ivec3(1);
 
 	// Q: Why can an invocation lie outside the grid?
-	// A: The CPU dispatches whole workgroups. With 61 cells along x and
-	//    groups of 4, it asks for 16 groups = 64 invocations; the last 3
-	//    have no cell and must return before reading memory.
+	// A: The CPU dispatches whole workgroups. With, for example, 61 cells
+	//    along x and groups of 4, it asks for 16 groups = 64 invocations;
+	//    the last 3 have no cell and must return before reading memory.
 	if (any(greaterThanEqual(cell, cells))) {
 		return;
 	}

@@ -58,8 +58,9 @@ func _physics_process(delta: float) -> void:
 	#    position after _ready)?
 	# A: A jump of many meters would advance the phase by many cycles in
 	#    one tick. Since only the fractional part of the phase is used, the
-	#    pose stays valid; the walk amount ignores it below because the
-	#    speed is clamped to walk_speed.
+	#    pose stays valid. BodyRig.advance() clamps the speed fraction to
+	#    1, so the amount moves by at most one tick of its blend toward
+	#    full walk (about 0.1 at 60 Hz) and decays again.
 	rig.advance(distance, ground_speed / walk_speed, delta)
 
 

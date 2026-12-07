@@ -2,7 +2,7 @@ extends "res://src/lessons/writing_light.gd"
 ## Root script of scenes/lessons/18_shadows_and_gi.tscn.
 ##
 ## Extends src/lessons/writing_light.gd (Lesson 17), so every key of
-## Lessons 01-17 still works. The scene adds two nodes:
+## the Lesson 17 scene still works. The scene adds two nodes:
 ##   VoxelGI    a VoxelGI box over the play area, without baked data
 ##   Lighting   a LightPresetSwitch (src/render/light_preset_switch.gd)
 ##              with the presets of data/lighting/

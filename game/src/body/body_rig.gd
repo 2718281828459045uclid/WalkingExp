@@ -137,13 +137,14 @@ func apply_pose(pose: WalkCycle.Pose) -> void:
 ##    send +y to the unit direction d = (b - a) / |b - a|. The quaternion
 ##    of the shortest arc from +y to d does that: Quaternion(UP, d).
 ## Q: Why the special case for d close to -y?
-## A: Opposite vectors have infinitely many shortest arcs: a half turn
-##    about any axis perpendicular to them. The textbook formula builds
-##    the axis from the cross product, which is zero there. Godot 4.6
-##    picks an axis itself (a half turn about z); the branch states the
-##    choice instead of relying on it. Every leg and arm segment points
-##    along -y, so the case occurs on most segments. A segment shorter
-##    than 1 mm keeps the identity basis and is drawn as a sphere.
+## A: Opposite vectors have an infinite number of shortest arcs: a half
+##    turn about any axis perpendicular to them. The textbook formula
+##    builds the axis from the cross product, which is zero there. Godot
+##    4.6 picks an axis itself (a half turn about z); the branch states the
+##    choice instead of relying on it. The thigh, shin, upper arm and
+##    forearm segments point along -y: the case occurs on 8 of the 17
+##    segments. A segment shorter than 1 mm keeps the identity basis and
+##    is drawn as a sphere.
 func _capsule(a: Vector3, b: Vector3, radius: float) -> MeshInstance3D:
 	var length := a.distance_to(b)
 	var mesh := CapsuleMesh.new()

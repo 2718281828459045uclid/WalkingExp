@@ -4,7 +4,7 @@ Status: accepted, 2026-11-22 (Lesson 12).
 
 ## Context
 
-Decision 0002, stage 3, calls for foot placement by raycast and two-bone IK, a hand-written solver first and `TwoBoneIK3D` later. Lesson 11 left a body whose legs follow a sine cycle: the stance foot slides (mean 1.37 m/s at 3 m/s walking) and the soles ignore the ground. Lesson 05 sends footsteps from a distance clock (`GaitClock`, 0.75 m) that does not agree with the visible steps (0.70 m).
+Decision 0002, stage 3, calls for foot placement by raycast and two-bone IK, a hand-written solver first and `TwoBoneIK3D` later. Lesson 11 left a body whose legs follow a sine cycle: the stance foot slides (forward component of its speed: mean 1.37 m/s at 3 m/s walking) and the soles ignore the ground. Lesson 05 sends footsteps from a distance clock (`GaitClock`, 0.75 m) that does not agree with the visible steps (0.70 m).
 
 Three questions needed an answer: what decides when a foot steps, where the IK runs, and where footstep events come from.
 
@@ -20,5 +20,5 @@ Three questions needed an answer: what decides when a foot steps, where the IK r
 - Stance feet stand still on the ground (measured drift below 2e-5 m/s), and sound and picture share one clock.
 - A body that turns without moving does not step; a body that stops mid-swing leaves one foot where the interpolation stood.
 - Code that reads bone poses outside `skeleton_updated` sees the pose `FootRig` wrote, not the pose `TwoBoneIK3D` produced. The HUD's ankle error for `TwoBoneIK3D` is therefore read inside that callback.
-- One ray per swinging foot per tick: the cost is about 0.12 ms per tick for the whole update in a headless run.
+- One ray per swinging foot per tick, plus one per plant: the whole update costs 0.06–0.21 ms per tick in the scene in headless runs (the figure varies with the load of the machine).
 - Lesson 13 can read the plants (`FootRig.feet`) as the contact set of the support polygon.

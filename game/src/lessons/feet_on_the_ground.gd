@@ -2,9 +2,9 @@ extends "res://src/lessons/skeleton_from_code.gd"
 ## Root script of scenes/lessons/12_feet_on_the_ground.tscn.
 ##
 ## Extends src/lessons/skeleton_from_code.gd (Lesson 11), so every key of
-## Lessons 01-11 still works. In this scene the node Player is an instance
-## of scenes/grounded_player.tscn: a BodyPlayer whose BodyMesh/Rig runs
-## FootRig (src/body/foot_rig.gd). The node Footsteps runs
+## the Lesson 11 scene still works. In this scene the node Player is an
+## instance of scenes/grounded_player.tscn: a BodyPlayer whose
+## BodyMesh/Rig runs FootRig (src/body/foot_rig.gd). The node Footsteps runs
 ## PlantFootstepReporter, which sends a step when a foot is planted.
 ## This script adds:
 ##   Q  cycles the leg solver: own IK, TwoBoneIK3D, walk cycle (Lesson 11)

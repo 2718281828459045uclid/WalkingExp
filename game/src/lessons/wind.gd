@@ -2,7 +2,7 @@ extends "res://src/lessons/plants_from_rules.gd"
 ## Root script of scenes/lessons/27_wind.tscn.
 ##
 ## Extends src/lessons/plants_from_rules.gd (Lesson 26), so every key of
-## Lessons 01-26 still works. The scene is the Lesson 26 scene with:
+## the Lesson 26 scene still works. The scene is the Lesson 26 scene with:
 ##   Wind             a WindDriver (src/wind/wind_driver.gd) with
 ##                    data/wind/valley_wind.tres: the one wind field, sent
 ##                    to every shader as global shader parameters; it takes

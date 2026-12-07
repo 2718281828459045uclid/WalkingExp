@@ -37,6 +37,13 @@ var gradient_normals := PackedVector3Array()
 var mean_curvatures := PackedFloat32Array()
 var gaussian_curvatures := PackedFloat32Array()
 var curvature_milliseconds := 0.0
+## normal_angle_stats() of the last rebuild, Vector2(mean, max) degrees.
+##
+## Q: Why store the result instead of calling normal_angle_stats()?
+## A: The scene's HUD is rebuilt every frame (Lesson 02), and the function
+##    loops over every vertex: 0.4 ms for the boulder pile. Its result
+##    changes only when the mesh is rebuilt.
+var normal_angles := Vector2.ZERO
 
 
 func rebuild() -> void:
@@ -45,6 +52,7 @@ func rebuild() -> void:
 	mean_curvatures.clear()
 	gaussian_curvatures.clear()
 	curvature_milliseconds = 0.0
+	normal_angles = Vector2.ZERO
 	if nets == null or nets.triangle_count() == 0:
 		return
 	var started := Time.get_ticks_usec()
@@ -58,6 +66,7 @@ func rebuild() -> void:
 		mean_curvatures[i] = s.mean
 		gaussian_curvatures[i] = s.gaussian
 	curvature_milliseconds = (Time.get_ticks_usec() - started) / 1000.0
+	normal_angles = normal_angle_stats()
 	_assemble_mesh()
 
 

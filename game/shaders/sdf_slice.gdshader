@@ -32,10 +32,21 @@
 //   0  distance   orange inside, blue outside; brightness falls toward the
 //                 surface; a thin dark line every `band_meters` of distance;
 //                 a white line on the zero set (the surface itself)
-//   1  gradient   gray where |grad f| = 1 (a true distance field), red
-//                 where it is larger (the field overestimates distance
-//                 somewhere), blue where smaller (the field underestimates)
+//   1  gradient   gray where |grad f| = 1, as for a true distance; red
+//                 where it is larger (f changes faster than distance, so
+//                 f itself is no longer a safe step; f / L is); blue where
+//                 it is smaller (f changes slower than distance); near-black
+//                 where it falls below 0.5, which marks ridges of the field
+//                 and the long-axis slopes of flat ellipsoids (the two Q/As
+//                 in fragment())
 //   2  sign       flat orange inside, flat blue outside
+//
+// The gradient view shows the length of a finite-difference gradient,
+// not the error of f. An exact field also turns dark on its ridges. A
+// SCALED_SPHERE ellipsoid turns dark in a cone of directions around its
+// longest axis, where no ridge lies, when its smallest radius is less
+// than half its largest; a displacement can push a less flat ellipsoid
+// below 0.5 as well.
 //
 // Q: Why are bands at equal spacing a test of the distance property?
 // A: If f is a true distance, moving 0.25 m straight away from the surface
@@ -84,9 +95,31 @@ void fragment() {
 		//    error the full color, so small errors are visible.
 		float excess = clamp((grad_length - 1.0) * 4.0, 0.0, 1.0);
 		float shortfall = clamp((1.0 - grad_length) * 4.0, 0.0, 1.0);
+		// Q: Why a third color below 0.5?
+		// A: On a ridge of the field (the medial axis: points with two
+		//    nearest surface points, or two nearest children of a union)
+		//    the central differences of the grid straddle a crease. The
+		//    two slopes cancel and the measured length falls toward 0.
+		//    Blue is already full at 0.75, so without a third color a ridge
+		//    looks like any other blue texel. The color darkens from 0.5
+		//    to near-black at 0.4; smoothstep makes the change gradual.
+		// Q: Is every dark texel a ridge?
+		// A: No. A SCALED_SPHERE ellipsoid has |grad f| = min(radii) /
+		//    max(radii) along its longest axis, and the displacement of
+		//    the rocks adds a noise slope of up to about 0.25, which can
+		//    point against the ellipsoid's slope. The split boulder's flat
+		//    ellipsoid (radii 1.4, 0.7, 1.1, ratio 0.5) falls as low as
+		//    0.37 in a cone around its long axis: a dark band outside the
+		//    stone in the cuts at 0.25 m and 0.75 m, with no ridge under
+		//    it. On the band f is 1.1 to 1.8 m; the true distance is 1.9 to
+		//    2.9 m, since along that axis f lags the distance.
+		//    A threshold below the band would also leave most ridge texels
+		//    blue (Lesson 07, O3 answer).
+		float ridge = 1.0 - smoothstep(0.4, 0.5, grad_length);
 		color = vec3(0.5);
 		color = mix(color, vec3(0.9, 0.15, 0.1), excess);
 		color = mix(color, vec3(0.15, 0.3, 0.9), shortfall);
+		color = mix(color, vec3(0.03, 0.04, 0.1), ridge);
 	} else if (view == 2) {
 		color = d > 0.0 ? outside_color : inside_color;
 	} else {

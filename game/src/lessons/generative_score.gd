@@ -1,8 +1,8 @@
 extends "res://src/lessons/wind.gd"
 ## Root script of scenes/lessons/28_generative_score.tscn.
 ##
-## Extends src/lessons/wind.gd (Lesson 27), so every key of Lessons 01-27
-## still works. The scene is the Lesson 27 scene with:
+## Extends src/lessons/wind.gd (Lesson 27), so every key of the
+## Lesson 27 scene still works. The scene is the Lesson 27 scene with:
 ##   Score            a ScoreMapper (src/music/score_mapper.gd) with
 ##                    data/music/score_mapping.tres: traversal state ->
 ##                    /music/controls and /music/traversal to SuperCollider

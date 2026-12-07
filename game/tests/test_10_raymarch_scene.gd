@@ -7,8 +7,8 @@ extends SceneTree
 ##   2. The root placed each formation relative to the terrain height.
 ##   3. step_scale is 1 / L of the shape.
 ##   4. P cycles debug_view, X cycles max_steps, Z hides the formations.
-##   5. The Lesson 09 scene has no Formations node. (run/main_scene moved
-##      to Lesson 11; test_11_body_scene.gd checks it.)
+##   5. The Lesson 09 scene has no Formations node. (run/main_scene points
+##      to the newest lesson scene; test_33_menu_scene.gd checks it.)
 ## Run: Godot --headless --path game -s res://tests/test_10_raymarch_scene.gd
 
 var _failures := 0

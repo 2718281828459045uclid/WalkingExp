@@ -2,7 +2,7 @@ extends "res://src/lessons/detail_normals.gd"
 ## Root script of scenes/lessons/21_halfedge_mesh.tscn.
 ##
 ## Extends src/lessons/detail_normals.gd (Lesson 20), so every key of
-## Lessons 01-20 still works. The scene is the Lesson 20 scene plus:
+## the Lesson 20 scene still works. The scene is the Lesson 20 scene plus:
 ##   Halfedges     a HalfedgeInspector (src/mesh/halfedge_inspector.gd):
 ##                 builds a HalfedgeMesh of the Terrain, the Boulders or
 ##                 the ClimbFace when the crosshair first lands on it, and

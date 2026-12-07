@@ -17,7 +17,7 @@ Phase 3 builds rock from signed distance functions (SDFs). Lesson 07 defines sha
 
 ## Consequences
 
-- An evaluation of the three-boulder pile takes about 5.4 µs (measured, Lesson 07); a 96-column slice (19296 evaluations) takes about 115 ms. A mesh of a boulder on a fine grid in GDScript will take seconds; Lesson 08 measures it and decides about compute shaders.
+- An evaluation of the three-boulder pile takes about 5.4 µs (measured, Lesson 07); a 96-column slice (19296 evaluations) takes about 114 ms. A mesh of a boulder on a fine grid in GDScript will take seconds; Lesson 08 measures it and decides about compute shaders.
 - Shapes are edited in the Inspector, and an `SdfSlice` in the editor redraws on every change (`changed` propagates from child to parent through `SdfShape._watch()`).
 - A shape exists twice once Lesson 10 adds GPU code; the tests of that lesson compare the two.
 - The smooth union folds left to right; its result depends on the order of three or more children (Lesson 07, T4).

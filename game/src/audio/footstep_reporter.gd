@@ -41,8 +41,6 @@ const FOOT_BOTH := 2
 @export_range(0.0, 0.5, 0.001) var latency_seconds: float = 0.05
 ## Meters per step for the gait clock.
 @export_range(0.2, 2.0, 0.01) var step_length: float = 0.75
-## Distance from the capsule center down to the soles, in meters.
-@export var foot_offset: float = 0.9
 ## If the simulated clock drifts more than this from the wall clock, it
 ## is reset to the wall clock (after a long pause or a debugger break).
 @export var max_clock_drift: float = 0.25
@@ -154,7 +152,12 @@ func _advance_clock(delta: float) -> float:
 
 
 func _emit(foot: int, impact: float, event_time: float) -> void:
-	var feet := player.global_position + Vector3.DOWN * foot_offset
+	# Q: Where are the feet?
+	# A: At the Player origin. player.tscn lifts the capsule by half its
+	#    height (0.9 m), so the origin lies at the bottom of the capsule:
+	#    on flat ground at the ground, on a slope a few centimeters above
+	#    it (the rounded bottom touches the slope off center).
+	var feet := player.global_position
 	var n := player.get_floor_normal()
 	var direction := Vector2(player.velocity.x, player.velocity.z)
 	var weights := classifier.weights_at(feet, n)

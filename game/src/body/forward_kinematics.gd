@@ -3,7 +3,7 @@ extends RefCounted
 ## Forward kinematics by hand (Lesson 11): the global transform of every
 ## bone from the local transforms along its chain.
 ##
-## Skeleton3D computes the same transforms internally
+## Skeleton3D computes the same transforms in engine code
 ## (get_bone_global_pose()). This class exists so that the computation is
 ## visible and testable; test_11_forward_kinematics.gd compares the two.
 ##

@@ -1,10 +1,10 @@
 extends "res://src/lessons/balance.gd"
 ## Root script of scenes/lessons/14_analog_stances.tscn.
 ##
-## Extends src/lessons/balance.gd (Lesson 13), so every key of Lessons
-## 01-13 still works. The scene adds the node Stance, a StanceController
-## (src/body/stance_controller.gd) placed after BalanceMonitor. This
-## script adds:
+## Extends src/lessons/balance.gd (Lesson 13), so every key of the
+## Lesson 13 scene still works. The scene adds the node Stance, a
+## StanceController (src/body/stance_controller.gd) placed after
+## BalanceMonitor. This script adds:
 ##   4  toggles the stance: standing, crouched (gamepad: D-pad up)
 ##   5  shifts the weight left while held (gamepad: left trigger)
 ##   6  shifts the weight right while held (gamepad: right trigger)

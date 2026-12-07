@@ -8,7 +8,7 @@ Lessons 21–24 ("DDG on meshes") compute on the triangle meshes the game alread
 
 - GDScript objects are slow to create and to reach through; packed arrays of integers are stored in one block and indexed by the engine.
 - The meshes share vertices (one per surface-nets cell or grid point), so no weld is needed for them; Godot's `BoxMesh` and `SphereMesh` duplicate vertices at seams (24 and 2210 vertices where 8 and 2050 are distinct).
-- The boulder pile is not a manifold surface: 8 edges in four triangles each and 33 vertices whose triangles form more than one fan (measured; Lesson 08 P5 reports the 8 edges and χ = −17; all lie at the floor of the split boulder's cleft). The climbing face is a closed manifold sphere (χ 2); the terrain a disk with one boundary loop of 512 edges.
+- The boulder pile is not a manifold surface: 8 edges in four triangles each and 33 vertices whose triangles form more than one fan (measured; Lesson 08 P5 reports the 8 edges and χ = −17; all lie inside the split boulder's cleft, where the grid bridges the 0.20 m gap between its halves). The climbing face is a closed manifold sphere (χ 2); the terrain a disk with one boundary loop of 512 edges.
 - Measured build times on an Apple M1 Pro (headless, Godot 4.6.2): 28 ms for the pile (8500 triangles), 56 ms for the climbing face (16 980), 108 ms for the terrain (32 768); about 3.3 µs per triangle. Memory 0.77, 1.53 and 2.97 MB.
 
 ## Decision

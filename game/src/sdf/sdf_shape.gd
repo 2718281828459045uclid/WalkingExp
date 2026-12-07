@@ -102,7 +102,8 @@ func _watch_all(old_children: Array, new_children: Array) -> void:
 		_watch(null, child)
 
 
-## Union of the bounds of an array of shapes (empty shapes skipped).
+## Union of level_bounds(level) of an array of shapes (empty shapes
+## skipped).
 static func merged_level_bounds(shapes: Array, level: float) -> AABB:
 	var box := AABB()
 	var first := true
@@ -115,6 +116,7 @@ static func merged_level_bounds(shapes: Array, level: float) -> AABB:
 	return box
 
 
+## Union of the bounds of an array of shapes (empty shapes skipped).
 static func merged_bounds(shapes: Array) -> AABB:
 	var box := AABB()
 	var first := true

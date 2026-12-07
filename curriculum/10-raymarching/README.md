@@ -16,7 +16,7 @@ Lessons 07–09 evaluated the boulder field f on the CPU: on two plane cuts, on 
 
 The method: a box around each rock is drawn with a shader. For every pixel of the box, the shader shoots the camera ray through the pixel, steps along it by f / L until f falls below the width of half a pixel, writes the depth of that point, and shades it with a normal and a mean curvature taken from f. The function f in the shader is written by a GDScript class, `SdfGlsl`, from the same `.tres` file the CPU code reads. The result: three rock formations (a pile beside the meshed pile, a pile four times larger and a field of nine tors on the far side of the hill) drawn with no mesh, cut by the terrain where they sink into it.
 
-Goal served (`plan.md`): "a natural environment with rocks"; "as much as possible I want to use (differential) geometry ... to create surfaces". Distant rocks cost no meshing time and no memory per vertex. Lesson 15 (climbing) will march rays through the same fields to find holds.
+Goal served (`plan.md`): "a natural environment with rocks"; "as much as possible I want to use (differential) geometry ... to create surfaces". Distant rocks cost no meshing time and no memory per vertex. Lesson 15 (climbing) uses `SphereTracer` to look over the top edge of its climbing face (the top-out test); its holds come from the per-vertex curvature of Lesson 09.
 
 Files:
 
@@ -32,10 +32,10 @@ Files:
 | `game/scenes/lessons/10_raymarching.tscn` | The Lesson 09 scene plus `Formations` with three `RaymarchVolume` nodes. |
 | `game/project.godot` | Input actions `cycle_raymarch_view` (P), `cycle_march_budget` (X), `toggle_formations` (Z). `run/main_scene` pointed to this scene while it was the newest lesson scene. |
 | `game/tests/test_10_*.gd` | Translation and compilation of every node type; the CPU march; the scene and its keys. |
-| `tools/raymarch_perf.sh`, `tools/godot/raymarch_perf.gd` | Windowed frame-time measurement at fixed views and step budgets. |
+| `tools/raymarch_perf.sh`, `tools/godot/raymarch_perf.gd` | Frame-time measurement at fixed views and step budgets, drawn offscreen at 3840 × 2160 in a window. |
 | `docs/decisions/0011-generated-glsl-from-sdf-trees.md` | Why the formulas are copied by hand and the composition is generated. |
 
-P, X and Z are keyboard keys only; no gamepad button is free.
+P, X and Z are keyboard keys only; the two free gamepad buttons, Start and Guide, are kept for Lessons 15 and 16.
 
 Reading: John C. Hart, "Sphere tracing" (1996), sections 2–3: the unbounding sphere, the march, Lipschitz bounds of combined functions. Inigo Quilez, "raymarching SDFs" and "normals for an SDF" (the tetrahedral stencil). DDG §4.6.3 (p. 69): df(u) = u · ∇f, which Lesson 07 P7 used to show that f / L never exceeds the distance to the surface; that inequality is the whole safety argument of the march. DDG §3.4 (pp. 38–41) for the mean curvature H. Godot documentation, "Spatial shaders": `DEPTH`, `LIGHT_VERTEX`, `CAMERA_POSITION_WORLD`. Full entries: `docs/references.md`.
 
@@ -48,23 +48,23 @@ Notation: the ray is r(t) = o + t d with ‖d‖ = 1, starting at the camera o. 
 - **P3.** The march stops when f(r(t)) / L < ε t. The player camera has a vertical field of view of 65° and the window is 720 pixels high. Show that one pixel subtends about 2 tan(32.5°) / 720 radians. How wide is one pixel at 5 m and at 50 m? With `epsilon_pixels` = 0.5, what tolerance in meters does each distance get? Which way does a larger tolerance move the silhouette of a rock: outward or inward?
 - **P4.** Four vectors k₀ = (1, −1, −1), k₁ = (−1, −1, 1), k₂ = (−1, 1, −1), k₃ = (1, 1, 1). Show Σ kᵢ = 0 and Σ kᵢ kᵢᵀ = 4I. Expand fᵢ = f(p + h kᵢ) to second order and derive: ∇f ≈ Σ kᵢ fᵢ / (4h) and tr(Hf) ≈ (Σ fᵢ − 4 f(p)) / (2h²). Carry the second-order term of the gradient estimate: does it cancel, as it does for a central difference? What is the order of the error in h? For a true distance function (‖∇f‖ = 1), why is 2H = tr(Hf)? (Differentiate ‖∇f‖² = 1 along n; then use Lesson 09 P2.) Count the evaluations per hit pixel for a normal and H. Compare with the 26 of Lesson 09.
 - **P5.** The shader draws the back faces of a box. Without a `DEPTH` write, the depth buffer receives the depth of that back face. The near pile sits half a meter into a slope. Which pixels of the rock does the terrain hide, and which pixels of the terrain does the rock hide, with and without `DEPTH`? Write the depth of a hit point p_view (view space) given the projection matrix P.
-- **P6.** The pile's displacement noise is baked into a grid of 0.1 m texels and interpolated trilinearly. In one dimension, linear interpolation of samples of a smooth function is continuous; what about its derivative at a sample point? What does a normal measured with a step h = 2 mm see on such a surface? With h = 50 mm?
-- **P7.** The baked region for the pile is about 6.1 × 5.7 × 5.7 m. How many texels does it hold at 0.1 m, and how many bytes at 4 bytes per texel? How long would GDScript take to fill it at about 0.11 µs per `get_noise_3d()` call plus the loop?
+- **P6.** The pile's displacement noise is baked into a grid of 0.1 m texels and read by trilinear interpolation. In one dimension, linear interpolation of samples of a smooth function is continuous; what about its derivative at a sample point? What does a normal measured with a step h = 2 mm see on such a surface? With h = 50 mm?
+- **P7.** The baked region for the pile is about 6.1 × 5.7 × 5.7 m. How many texels does it hold at 0.1 m, and how many bytes at 4 bytes per texel? How long would GDScript take to fill it at about 0.074 µs per `get_noise_3d()` call (measured in a loop of 200 000 calls, the loop included), before the cost of writing each value into an `Image`?
 - **P8.** Decision 0011 splits the library: formulas by hand in GLSL, composition generated from `.tres`. List what you would have to change, and in which files, for (a) moving the perched stone 20 cm up, (b) a new `blend` of a smooth union, (c) a new primitive `SdfCone`, (d) changing `SdfSmoothUnion.smin()` from the quadratic to a cubic polynomial.
 
 ## 3. Read
 
 ### 3.1 The two libraries: `sdf_library.gdshaderinc` and `sdf_glsl.gd`
 
-Open `sdf_library.gdshaderinc` and, beside it, `sdf_box.gd` and `sdf_ellipsoid.gd` (Lesson 07). Each GLSL function names the GDScript method it mirrors; compare `sdf_box()` with `SdfBox.evaluate()` line by line. The header's three Q/A state the split: formulas by hand, composition generated. `SDF_FAR` (10³⁰) stands in for `INF`.
+Open `sdf_library.gdshaderinc` and, beside it, `sdf_box.gd` and `sdf_ellipsoid.gd` (Lesson 07). Each GLSL function names the GDScript method it mirrors; compare `sdf_box()` with `SdfBox.evaluate()` line by line. The header's first two Q/A state the split: formulas by hand, composition generated. The third lists how the mirror is checked; the fourth explains why `SDF_FAR` (10³⁰) stands in for `INF`.
 
-Then `sdf_glsl.gd`. Read the header's example output and `translate()`. `_emit_node()` has one branch per class. Each branch appends one line to `_lines` (through `_assign()` or `_new_point()`) and returns the name of the variable that holds its distance. Follow three cases:
+Then `sdf_glsl.gd`. Read the header's example output and `translate()`. `_emit_node()` has one branch per class. Each branch appends its lines to `_lines`, most of them through `_assign()` or `_new_point()` (a primitive writes one line, a transform two, a union one per child after the first), and returns the name of the variable that holds its distance. Follow three cases:
 
 - `SdfSmoothUnion`. The GDScript `evaluate()` starts at d = INF and folds `smin(d, e)` over the children. Since `smin(INF, e) = e`, the first fold is skipped and the code starts at the first child. The folding order is kept, so the generated code gives the same order-dependent fillets (Lesson 07 known limits).
 - `SdfTransform`. The point is moved into the child's frame with the inverse matrix, `vec3 pN = mat3(...) * p + vec3(...)`, and the child's distance is multiplied by `scale`. Read the Q/A on why the transform is rebuilt from the exported values. `_m()` writes a `Basis` as `mat3(x, y, z)`: both store columns.
 - `SdfDisplace`. `FastNoiseLite` has no GLSL version. `_noise_index()` gives each distinct noise resource one index, and grows its region by the bounds of the displaced child (in the displaced child's own frame, the frame in which `get_noise_3dv()` is called). The pile's three displaced boulders share `granite_noise.tres`, so they share one texture. `bake_noise_slices()` samples the noise at the grid points; `sdf_noise()` in the library reads the texture. Read its two Q/A.
 
-Then run `SdfGlsl.new().translate(load("res://data/rocks/boulder_pile.tres"))` in a scratch script and print the result: 35 lines for the pile's 21 nodes. Find the three noise calls and the three transforms.
+Then run `SdfGlsl.new().translate(load("res://data/rocks/boulder_pile.tres"))` in a scratch script and print the result: 35 lines for the pile's 21 nodes. Find the three noise calls and the four transforms: three place the boulders (one of them is the identity), one places the cutter inside the split boulder.
 
 ### 3.2 `raymarch.gdshader`: from pixel to ray
 
@@ -95,7 +95,7 @@ Then the miss handling: pixels whose ray missed are discarded, except in the ste
 
 `tetra_samples()` and `tetra_gradient()`: P4, in code. The normal uses `normal_step` (5 cm), the curvature `curvature_step` (10 cm). Read the Q/A at the `normal_step` uniform: Lesson 09 found 1 mm best for a gradient of an exact function, but here f contains a trilinear grid (P6).
 
-The curvature line `h_mean = trace_h / (2 |g|)` is P4's 2H = tr(Hf) with a division by ‖g‖ for fields that are not exact distances. For the scaled-sphere ellipsoids of the rocks it is an approximation: their ‖∇f‖ ranges over min(radii) / max(radii) on the surface, and Hf n ≠ 0. Exercise E4 computes the full Lesson 09 formula per pixel.
+The curvature line `h_mean = trace_h / (2 |g|)` is P4's 2H = tr(Hf) with a division by ‖g‖ for fields that are not exact distances. For the scaled-sphere ellipsoids of the rocks it is an approximation: their ‖∇f‖ ranges from min(radii) / max(radii) to 1 on the surface, and Hf n ≠ 0. Exercise E4 computes the full Lesson 09 formula per pixel.
 
 The transforms at the end: `MODEL_MATRIX` takes local to world, `VIEW_MATRIX` world to view, `PROJECTION_MATRIX` view to clip. `DEPTH = p_clip.z / p_clip.w` is the value the rasterizer would have stored for a triangle through that point. `NORMAL` must be in view space. `LIGHT_VERTEX`: read the Q/A. The weathering rule is the one of `rock_weathering.gdshader` (Lesson 09), fed with the per-pixel H instead of the per-vertex one. The thresholds are in 1/m of the node's local frame: the four-times-larger `PileFar` has a quarter of the curvature in world units, but the same coloring.
 
@@ -104,10 +104,10 @@ The transforms at the end: `MODEL_MATRIX` takes local to world, `VIEW_MATRIX` wo
 `rebuild()` runs the pipeline of decision 0011: translate, bake, splice, compile, set uniforms. Read:
 
 - the Q/A on an infinite Lipschitz bound (the `GRADIENT` ellipsoid of Lesson 07);
-- the Q/A on `level_bounds` and the 0.05 m margin;
+- the Q/A on `bounds()` and the 0.05 m margin;
 - `_box_mesh()` and its Q/A: why the box vertices are moved instead of the `MeshInstance3D`. This is the reason `MODEL_MATRIX` equals the node's transform and the shader needs no offset.
 
-The setters of `max_steps`, `epsilon_pixels` and `debug_view` write the uniform directly; `shape`, `template` and `noise_cell` queue a rebuild. The proxy casts no shadow (Q/A in `_ready()`).
+The setters of `max_steps`, `epsilon_pixels` and `debug_view` write the uniform without a rebuild; `shape`, `template` and `noise_cell` queue a rebuild. The proxy casts no shadow (Q/A in `_ready()`).
 
 ### 3.6 `sphere_tracer.gd`
 
@@ -123,12 +123,12 @@ In the scene: `PileNear` at (−9, ground − 0.5, 31), 13 m left of the meshed 
 
 Start the lesson scene.
 
-- **O1.** Turn left from the spawn toward `PileNear`. Walk around it and compare it with the meshed pile 13 m to its right. Where does the terrain cut the raymarched rock? Walk into it: the capsule passes through. Why? Press P to cycle the views (steps, normals, mean H). In the H view, compare with the Lesson 09 H view (U on the meshed pile): which features does the per-pixel H show that the per-vertex one does not?
+- **O1.** Turn left from the spawn toward `PileNear`. Walk around it and compare it with the meshed pile 13 m to its right. Where does the terrain cut the raymarched rock? Walk into it. What happens to the capsule, and why? Press P to cycle the views (steps, normals, mean H). In the H view, compare with the Lesson 09 H view (U on the meshed pile): which features does the per-pixel H show that the per-vertex one does not?
 - **O2.** The silhouette check of the sync between the two libraries. In a scratch SceneTree script (not in the repository), place an `SdfMesher` with an unshaded white material and a `RaymarchVolume` for `boulder_pile.tres` at the same transform, a black background, and a camera at (1.5, 2, 9) looking at (1.5, 1.2, 0). Render the mesh alone and the march alone, and count the pixels each covers and the pixels covered by one but not the other. Images saved under `res://` become part of the project: the editor imports each one and writes an `.import` file beside it. Count from the `Image` in memory, or save next to the script. Repeat with mesher cell sizes 0.15 and 0.05, and `epsilon_pixels` 0.5, 0.1, 2. What does the difference measure: the GLSL mirror, the mesher, or the march?
 - **O3.** Press P for the step view at the spawn and at `PileNear`. Where are the steps highest? Press X to set the budget to 16. What disappears from the lit view, and where? Read the CPU numbers of O6 before you answer.
 - **O4.** Walk into `PileNear` until the camera is inside a stone (the spring arm lets the camera follow the head; lower the camera with the arrow keys). What fills the screen, and why? What would happen with `cull_back` (T6)?
-- **O5.** Run `tools/raymarch_perf.sh`. It prints the mean frame time with vsync off at two camera views (an overview of all three formations from 16 m up, and a close view where `PileNear` fills most of the window), with the formations hidden and at budgets 16 to 192. How much does a formation cost in the overview? In the close view? How much of the cost depends on the budget, and why does a fourfold budget (16 → 64) not cost four times as much?
-- **O6.** In a scratch script, trace the 160 × 90 rays of a camera at (1.5, 2, 9) looking at (1.5, 1.2, 0) (vertical field of view 75°) against the pile with `SphereTracer.trace()` inside `box_interval()` of `bounds().grow(0.05)`. Count hits, mean steps for hits and misses, the largest step count, and rays that exhaust the budget. Vary L (1.252, 1.0, 0.5), `epsilon_pixels` (0.5, 0.1, 2) and the budget (96, 16). For each hit, evaluate f at the hit point: how many hits lie more than 1 cm inside the rock?
+- **O5.** Read the three Q/A at the top of `tools/godot/raymarch_perf.gd`, then run `tools/raymarch_perf.sh` (about five minutes). It stops the scene and draws two camera views into an offscreen image of 3840 × 2160 pixels, with vsync off: an overview of all three formations from 16 m up, and a close view beside `PileNear`, with the formations hidden and at budgets 16 to 192. It prints percentiles of the frame time and what each budget adds to the hidden case. How much do the formations cost in the overview? In the close view? What would they cost in a 1280 × 720 window? Which pixels pay: those of the rock or those of its proxy box (press P near `PileNear` in the game)? How much of the cost depends on the budget, and why does a fourfold budget (16 → 64) not cost four times as much?
+- **O6.** In a scratch script, trace 160 × 90 rays of a camera at (1.5, 2, 9) looking at (1.5, 1.2, 0) (vertical field of view 75°) against the pile with `SphereTracer.trace()` inside `box_interval()` of `bounds().grow(0.05)`. The rays sample a 1280 × 720 window, one per 8 × 8 block of pixels, and use that window's tolerance: `tolerance` = `epsilon_pixels` · 2 tan(37.5°) / 720 (P3). Count hits, mean steps for hits and misses, the largest step count, and exhausted rays (3.3: still inside the box after `max_steps` evaluations, without a hit). Vary L (1.252, 1.0, 0.5), `epsilon_pixels` (0.5, 0.1, 2) and the budget (96, 16). For each hit, evaluate f at the hit point: how many hits lie more than 1 cm inside the rock?
 
 ## 5. Tweak
 
@@ -148,11 +148,11 @@ Make each change, run, observe, and revert.
 - **E3 ★★★ Shadows cast by the formations.** The proxy casts no shadow. Let it cast one: enable shadow casting and make the march run in the shadow pass (the shader then needs the light's camera, not the player's; find out which matrices Godot supplies in a shadow pass). Then compare with a cheaper approach: Quilez's soft shadows, marching from the hit point toward the sun inside `fragment()`, for self-shadowing only. Measure both with `tools/raymarch_perf.sh`.
 - **E4 ★★ The full curvature per pixel.** Replace the trace estimate by Lesson 09's formula: build the Hessian from finite differences in the shader (how many evaluations?) and compute H and K. Compare the H view of both on `PileNear` and the frame time. Where does the trace estimate fail, and by how much? (Hint: the scaled-sphere ellipsoid, P4.)
 - **E5 ★★ Level of detail.** Draw `PileNear` as the Lesson 09 mesh when the camera is within 20 m and as a raymarch beyond, with the same weathering colors. Make the switch invisible: what has to agree, and where does it not (silhouette, normals, curvature)? Use O2's comparison.
-- **E6 ★★★ Noise in GLSL.** Remove the texture: write a 3D gradient noise in GLSL and use the same function in GDScript (a new `SdfNoise` resource, not `FastNoiseLite`), so that the two libraries agree to rounding. Derive its Lipschitz bound analytically and compare with the measured `noise_slope_per_frequency`. What does the shader gain (memory, the P6 grid) and lose (evaluations per step)?
+- **E6 ★★★ Noise in GLSL.** Remove the texture: write a 3D gradient noise in GLSL and use the same function in GDScript (a new `SdfNoise` resource, not `FastNoiseLite`), so that the two libraries agree to rounding. Derive an analytic Lipschitz bound for it and compare with the measured `noise_slope_per_frequency`. What does the shader gain (memory, the P6 grid) and lose (evaluations per step)?
 
 ## 7. Reflect
 
-- **R1.** A raymarched rock has no triangles and no collision. Lesson 15 needs the player's hands to touch rock. Which queries can a physics engine ask of a triangle mesh that sphere tracing answers directly from f, and which can it not?
+- **R1.** A raymarched rock has no triangles and no collision. Lesson 15 needs the player's hands to touch rock. Which queries can a physics engine ask of a triangle mesh that sphere tracing answers from f alone, and which can it not?
 - **R2.** The weathering rule now runs per pixel. Decision 0010 computed curvature per vertex on the CPU. Which choice would you keep for a rock the player stands beside, and which for one 60 m away? What does each cost when the rock moves?
 - **R3.** Sphere tracing is safe because f / L never exceeds the distance (Lesson 07 P7, DDG §4.6.3). Lesson 07's `SdfDisplace` adds noise to f, and finer relief added to f the same way would be steeper still. Each displacement raises L, so the march slows everywhere, also far from the detail. How could the march use a small L far from the surface and the large one only near it? (Lesson 20 draws its fine relief by bending normals instead; that leaves f and L unchanged.)
 - **R4.** The `.tres` tree is now the source of three consumers: the slices, the mesher and the shader. A fourth one, sound, could use f: an echo from a rock face, or wind noise that depends on the distance to the nearest rock. Which number would you send over OSC, at which rate, and which GDScript call would compute it?
@@ -166,7 +166,7 @@ Head-on: t₀ = 0, f = 4, t₁ = 4, f = 0. Two evaluations; an exact distance fu
 
 <details><summary>P2</summary>
 
-At o = (0, 0, 5), g = 2 (5 − 0.25) = 9.5. The first step lands at t = 9.5, at z = −4.5, beyond the sphere; g there is 8.5, positive, and the march goes on until it leaves the box: a miss. Stepping by g / 2 lands at t = 4.75 in two steps. `test_10_sphere_tracer.gd` checks both. For the pile, a step of f / 1.252 is 80 % of f, so each step covers less: O6 measured 6.0 mean steps for hits at L = 1.252 and 5.0 at L = 1.0, a ratio of 1.2. Stepping by 2f overshoots whenever the remaining distance is less than f: O6 measured 586 of 722 hits more than 1 cm inside the rock, the deepest at f = −0.589 m.
+At o = (0, 0, 5), g = 2 (5 − 0.25) = 9.5. The first step lands at t = 9.5, at z = −4.5, beyond the sphere; g there is 8.5, positive, and the march goes on until it leaves the box: a miss. Stepping by g / 2 lands at t = 4.75 in two steps. `test_10_sphere_tracer.gd` checks both. For the pile, a step of f / 1.252 is 80 % of f, so each step covers less: O6 measured 9.9 mean steps for hits at L = 1.252 and 7.9 at L = 1.0, a ratio of 1.25. Stepping by 2f overshoots whenever the distance D to the surface along the ray is less than 2f. Since f never exceeds D, this includes every approach where f is close to D, for example a ray that meets a surface head-on (D = f): the step lands f beyond the surface. O6 measured 594 of 675 hits more than 1 cm inside the rock, the deepest at f = −0.589 m.
 </details>
 
 <details><summary>P3</summary>
@@ -181,7 +181,7 @@ The screen spans 2 tan(fov / 2) at distance 1 over 720 pixels: 2 tan(32.5°) / 7
 
 <details><summary>P5</summary>
 
-Without `DEPTH`, every pixel of the rock carries the depth of the box's back face, which lies behind the rock and, where the box reaches into the slope, behind the terrain. The terrain then hides all rock pixels whose back face lies below the ground: most of the rock. Rock pixels in front of the sky keep showing, and the rock hides terrain that lies between the rock and the back face. With `DEPTH`, each pixel carries the hit point's depth, and the terrain hides exactly the part of the rock below ground. Depth of p_view: p_clip = P p_view, depth = p_clip.z / p_clip.w (perspective division). T4 shows the case without.
+Without `DEPTH`, every pixel of the rock carries the depth of the box's back face, which lies behind the rock and, where the box reaches into the slope, behind the terrain. The terrain then hides all rock pixels whose back face lies below the ground: most of the rock. Rock pixels in front of the sky keep showing. The rock hides only terrain behind the box's back face; terrain between the hit point and the back face hides the rock there. With `DEPTH`, each pixel carries the hit point's depth, and the terrain hides the part of the rock below ground and nothing more. Depth of p_view: p_clip = P p_view, depth = p_clip.z / p_clip.w (perspective division). T4 shows the case without.
 </details>
 
 <details><summary>P6</summary>
@@ -191,7 +191,7 @@ Linear interpolation between samples is continuous with a derivative that is con
 
 <details><summary>P7</summary>
 
-⌈6.11 / 0.1⌉ + 1 = 63, ⌈5.71 / 0.1⌉ + 1 = 59, 59: 63 × 59 × 59 = 219 303 texels, 877 KB as 32-bit floats. At 0.11 µs per noise call the noise alone is 24 ms. Measured: `bake_milliseconds` 34.6–34.8 ms per volume headless; the rebuild including translation and compilation took 37–38 ms per volume. `TorField` bakes the same region (only the tor boulder is displaced, and its local bounds cover the region of both boulders of the pile).
+⌈6.11 / 0.1⌉ + 1 = 63, ⌈5.71 / 0.1⌉ + 1 = 59, 59: 63 × 59 × 59 = 219 303 texels, 877 KB as 32-bit floats. At 0.074 µs per noise call the noise alone is 16 ms; the rest goes to the loop around it, the point arithmetic and one `Image.set_pixel()` per texel. Measured headless over repeated runs: `bake_milliseconds` 35–37 ms per volume (the number depends on the machine and its load); the whole rebuild, with translation and compilation, took about 3 ms more. `TorField` bakes the same region (only the tor boulder is displaced, and its local bounds cover the region of both boulders of the pile).
 </details>
 
 <details><summary>P8</summary>
@@ -220,7 +220,7 @@ A second view from (9, 6, 5) gave 2.6 %, 1.4 %, 0.45 % and 7.5 %. A distant view
 
 <details><summary>O3</summary>
 
-The steps are highest on the rims of each silhouette (grazing rays, P1) and on misses that pass close to a stone; the inside of a silhouette is cheap, a few steps. O6 measured from 9 m: 6.0 mean steps for hits, 4.1 for misses, at most 26. At a budget of 16, rays near the rims run out (169 of 5694 rays in O6), and from 9 m all of them are misses; the hits are the same 801 rays. Farther away the budget bites: in a windowed overview from (0, 16, 45), the `TorField` lost parts of its tors at budget 16 (5465 pixels changed against budget 96). A ray over a field of nine tors passes close to several stones in turn and pays the grazing cost at each.
+The steps are highest on the rims of each silhouette (grazing rays, P1) and on misses that pass close to a stone; the inside of a silhouette is cheap, a few steps. O6 measured from 9 m, at the window's tolerance: 9.9 mean steps for hits, 4.8 for misses, at most 68. At a budget of 16, 286 of the 5 694 rays that meet the box run out inside it, and 36 of the 689 hits are lost: rays near a silhouette that needed more than 16 steps. The lit view loses a band along every silhouette, where the lost hits are discarded and the background shows through. In 1280 × 720 captures of the two views of `raymarch_perf.gd`, budget 16 changed 28 608 pixels of the close view against budget 96, all along the rims. In the overview it changed 6 557 pixels, most of them on `TorField`, which lost large parts of its tors: a ray over a field of nine tors passes close to several stones in turn and pays the grazing cost at each. Budget 64 changed 6 pixels of the overview and none of the close view (O6: 2 rays run out at 64).
 </details>
 
 <details><summary>O4</summary>
@@ -230,40 +230,52 @@ The screen fills with one flat rock color. A camera inside a stone starts the ma
 
 <details><summary>O5</summary>
 
-Measured, 1280 × 720 window, Apple M1 Pro, Metal, 240 frames per row, two runs (the second in brackets where it differed by more than 0.01 ms):
+Measured on an Apple M1 Pro (Metal, AC power, display on), 3840 × 2160 offscreen, 240 frames × 3 rounds per row, two runs (the second in brackets): the median frame time with the formations hidden, and what each budget adds to it (median minus the hidden median), in ms:
 
 | view | hidden | 16 | 32 | 64 | 96 | 192 |
 |---|---|---|---|---|---|---|
-| overview | 1.74 | 2.57 [2.58] | 2.78 | 2.87 | 2.86 | 2.87 |
-| close | 1.69 | 5.03 | 5.58 | 5.94 | 6.07 | 6.16 [6.20] |
+| overview | 8.16 [7.76] | +5.65 [+6.06] | +6.37 [+6.79] | +6.61 [+7.02] | +6.61 [+7.03] | +6.61 [+7.03] |
+| close | 8.31 [8.29] | +39.51 [+39.54] | +42.54 [+42.64] | +43.77 [+43.88] | +44.12 [+44.23] | +44.18 [+44.28] |
 
-In the overview the three formations add about 1.1 ms per frame; in the close view one formation covering most of the window adds about 4.4 ms. The cost follows the covered pixels, not the formations. The budget matters little above 64 because almost every ray stops earlier (O6: at most 26 steps from 9 m); the budget only limits the rare long rays. From 16 to 64 the close view rises by 0.9 ms, a fifth of the cost: the work of a pixel is dominated by its first few steps and by the 9 evaluations for the normal and curvature after a hit. The GPU time per viewport reads 0 on this backend (`raymarching.gd`, Q/A at `_process()`); the frame time with vsync off is the measure.
+The medians of the rows with the formations shown agree between the two runs within 0.1 ms (two more runs: within 0.2 ms), and in each run their 5th and 95th percentiles lie within about 0.5 ms of the median. The hidden rows spread more (overview, second run: 6.2 to 14.4 ms between the percentiles) and their medians moved by 0.4 ms between the runs; the additions of the overview carry that uncertainty.
+
+Two runs with the display asleep separate the two kinds of row. The hidden rows fall to 6.22 ms (overview) and 7.77 ms (close), with their 5th and 95th percentiles within 0.2 ms of the median; the rows with the formations shown stay within 0.25 ms of the four runs with the display on. With the display on, waits to present the window (last paragraph) raise and spread the hidden rows; the rows with the formations shown do not change, so there the waits fall within the GPU's work. The additions with the display asleep, 8.5–8.6 ms in the overview and 44.7–44.9 ms in the close view at budget 96, are the closer measure of what the formations cost the GPU.
+
+The three formations of the overview add 6.6–7.0 ms at 3840 × 2160 (8.5–8.6 ms with the display asleep); the close view, where the proxy box of `PileNear` fills almost the whole window, adds 44–45 ms. Since `epsilon_pixels` was scaled, every ray stops where it would stop in a 1280 × 720 window with the same 75° camera, and that window has a ninth of the pixels. If the cost scales with the number of pixels, such a window pays about 0.75–0.95 ms and 5 ms.
+
+Which pixels pay? Every pixel of a proxy box runs the fragment shader and marches; a miss is discarded only after its march. The step view (P) shows the box from near `PileNear` over almost the whole window. Measured in 1280 × 720 captures of the two views: the rock covers 22.7 % of the close view and 5.3 % of the overview, the boxes 97.0 % and 28.0 %. The march of O6, run on the two views (160 × 90 rays, the window's tolerance, 9 more evaluations after each hit), counts 10.9 evaluations per box pixel in the close view and 10.6 in the overview; in the close view, 3 672 rays also march through the boxes of `PileFar` and `TorField` behind `PileNear`. The close view needs 4.5 times the evaluations of the overview and costs 5.2 times as much with the display asleep (6.3–6.7 times with the display on, where the overview's addition reads low): the count explains a factor of 4.5, and the remaining factor of about 1.2 is not measured here.
+
+The budget: from 16 to 64 the close view rises by 4.3 ms, a tenth of its cost; from 64 to 96 it rises by a further 0.35 ms in each of the six runs (the 95th percentile of 64 lies below the 5th percentile of 96), and above 96 the rows differ by less than the noise. The overview does not change above 64. O6 shows why the budget matters little: at the window's tolerance the rays from 9 m take 9.9 steps per hit and 4.8 per miss on average and at most 68, and 2 of 5 694 run out at 64. A budget of 16 cuts only the long rays near the silhouettes. The work of most pixels lies in their first few steps and, after a hit, in the 9 evaluations for the normal and the curvature. The CPU count points the same way: budget 16 removes 15 % of the evaluations in the close view and 13 % in the overview; measured, it removes 10 % and 11 % of the cost with the display asleep (10 % and 14 % with it on). From 64 to 96 the two disagree: in the close view 0.28 % of the box pixels need more than 64 steps, and budget 96 adds 0.36 % of the evaluations, while the measured cost rises by 0.8 %. The cost of a pixel is not its evaluations alone. A GPU runs neighboring pixels in groups that execute each instruction together, and a group leaves the march loop only when its slowest ray does. Whether this accounts for the difference is not measured here.
+
+Why not measure in the 1280 × 720 window? There the frame time of a light scene does not follow the GPU's work: with the display on, an empty scene with one camera had a median frame time of about 1.8 ms, but at least 5 % of its frames took about 12.5 ms or more, and its mean was about 4.2 ms. With the display asleep, the same scene had a median of about 0.45 ms and a 95th percentile of about 0.8 ms: the long frames are waits to present the window, not work (Q/A in `raymarch_perf.gd`). The GPU time per viewport reads 0 on this backend (`raymarching.gd`, Q/A at `_process()`).
 </details>
 
 <details><summary>O6</summary>
 
-Measured (14 400 rays, 5 694 of them inside the box):
+Measured at the tolerance of the 1280 × 720 window (14 400 rays, 5 694 of them meet the box):
 
 | L | `epsilon_pixels` | budget | hits | mean steps (hit) | mean steps (miss) | max steps | exhausted | hits > 1 cm inside |
 |---|---|---|---|---|---|---|---|---|
-| 1.252 | 0.5 | 96 | 801 | 6.0 | 4.1 | 26 | 0 | 0 |
-| 1.0 | 0.5 | 96 | 779 | 5.0 | 3.4 | 23 | 0 | 0 |
-| 0.5 | 0.5 | 96 | 722 | 2.2 | 2.0 | 15 | 0 | 586 |
-| 1.252 | 0.1 | 96 | 699 | 8.9 | 4.7 | 53 | 0 | 0 |
-| 1.252 | 2.0 | 96 | 1205 | 3.9 | 3.1 | 14 | 0 | 0 |
-| 1.252 | 0.5 | 16 | 801 | 6.0 | 4.0 | 16 | 169 | 0 |
+| 1.252 | 0.5 | 96 | 689 | 9.9 | 4.8 | 68 | 0 | 0 |
+| 1.0 | 0.5 | 96 | 687 | 7.9 | 3.9 | 54 | 0 | 0 |
+| 0.5 | 0.5 | 96 | 675 | 2.4 | 2.1 | 50 | 0 | 594 |
+| 1.252 | 0.1 | 96 | 678 | 13.3 | 4.9 | 96 | 4 | 0 |
+| 1.252 | 2.0 | 96 | 742 | 7.2 | 4.4 | 37 | 0 | 0 |
+| 1.252 | 0.5 | 16 | 653 | 9.2 | 4.3 | 16 | 286 | 0 |
 
-L = 1.0 makes no hit fall inside: the true largest ‖∇f‖ of the pile is below 1.252 (Lesson 07 P7 measured 1.157 outside), so L = 1.0 is unsafe in principle and safe at these rays. The hit count depends on L because the test compares f / L with the tolerance: a larger L is a larger tolerance in units of f. One evaluation of the pile took 6.4–7.6 µs in GDScript.
+At budget 16, 327 rays used all 16 evaluations: 10 of them hit on the 16th, 31 left the box on it and are ordinary misses, and the other 286 are exhausted. 36 of the 689 hits of budget 96 are lost.
+
+L = 1.0 makes no hit fall inside here. The largest sampled ‖∇f‖ of the pile is 1.157 (Lesson 07 P7), above 1, so L = 1.0 is unsafe in principle and safe at these rays. The bound 1.252 is not proven either: it rests on a sampled slope of the noise (Lesson 07 section 3.4). The hit count depends on L because the test compares f / L with the tolerance: a larger L is a larger tolerance in units of f. The tolerance in pixels matters more. One pixel of a 90-row image subtends eight times the angle of one window pixel; at that tolerance (`epsilon_pixels` 4 here) the same rays give 801 hits with 6.0 mean steps and at most 26. One evaluation of the pile took about 5.4 µs in GDScript.
 </details>
 
 <details><summary>T1</summary>
 
-`step_scale` 1.0: O6 found no hit inside the rock at L = 1.0, with a sixth fewer steps. The bound 1.252 is a guarantee; the field's actual slope is lower. `step_scale` 2.0 (stepping by 2f): rays overshoot into the rock and stop inside (O6: 586 of 722 hits more than 1 cm inside). In windowed captures the near pile kept its outline but changed its shading (23 423 pixels changed in a close-up), and the far tors showed notches where rays skipped thin parts (18 846 pixels changed in the overview).
+`step_scale` 1.0: O6 found no hit inside the rock at L = 1.0, with a fifth fewer steps per hit (7.9 against 9.9). 1.252 is the bound the code uses; Lesson 07 did not prove it (it rests on the sampled noise slope 6.0), and the sampled slope of the field is lower (1.157). In 1280 × 720 captures of the two views of `raymarch_perf.gd`, 1 607 pixels of the overview and 468 of the close view changed. `step_scale` 2.0 (stepping by 2f): rays overshoot into the rock and stop inside (O6: 594 of 675 hits more than 1 cm inside). In the close view the outline stays and the shading changes (63 791 pixels changed); in the overview (29 462 pixels changed) the far tors show notches where rays skipped thin parts, and most of the split boulder of `PileNear` disappears.
 </details>
 
 <details><summary>T2</summary>
 
-0.05: the silhouette shrinks and grazing rays need more steps: the rims in the step view brighten, and at budget 16 more of them run out. 4: the silhouette grows on every side (O2 at 2.0: 7.5 % of the union differs near, 35 % at a distance), and the steps fall (O6 at 2.0: 3.9 per hit, 14 at most).
+0.05: the silhouette shrinks and grazing rays need more steps: the rims in the step view brighten, and at budget 16 more of them run out (O6 at 0.1: 13.3 steps per hit, and 4 rays exhaust even the budget of 96). 4: the silhouette grows on every side (O2 at 2.0: 7.5 % of the union differs near, 35 % at a distance), and the steps fall (O6 at 2.0: 7.2 per hit, 37 at most).
 </details>
 
 <details><summary>T3</summary>
@@ -283,5 +295,5 @@ With `LIGHT_VERTEX` the player's shadow falls on the rock where the capsule bloc
 
 <details><summary>T6</summary>
 
-From outside the image does not change (P5's argument: every pixel of the box has a front and a back face); measured, 2 to 399 pixels differed in three views. Inside the box the front faces are behind the camera and are clipped, so the rock disappears when the camera crosses a box face, also outside the stones. A capture from inside the box of `PileNear`, 1 m from the large tor, showed the whole pile with `cull_front` and none of it with `cull_back`. `cull_front` keeps the back faces, which surround the camera.
+From outside the image does not change (the `cull_front` Q/A in `raymarch.gdshader`: every pixel of the box has a front and a back face); measured, 2 to 399 pixels differed in three views. Inside the box the front faces are behind the camera and are clipped, so the rock disappears when the camera crosses a box face, also outside the stones. A capture from inside the box of `PileNear`, 1 m from the large tor, showed the whole pile with `cull_front` and none of it with `cull_back`. `cull_front` keeps the back faces, which surround the camera.
 </details>

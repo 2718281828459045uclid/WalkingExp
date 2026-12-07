@@ -23,9 +23,11 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 - Inigo Quilez, articles: https://iquilezles.org/articles/ — in particular "distance functions" (3D primitives), "smooth minimum", "normals for an SDF", "raymarching SDFs", "value noise derivatives", "gradient noise derivatives", "fBM". Lessons 07–10, 01 (exercise on noise), 20 (the analytic gradient of gradient noise and of fBm).
 - Inigo Quilez, articles "distance functions" (sphere, box, rounded box, capsule, ellipsoid, opRepLim), "smooth minimum" (quadratic polynomial smin and its k/4 bound), "ellipsoid SDF" (the k0(k0 − 1)/k1 estimate), "domain warping". Lesson 07.
 - John C. Hart, "Sphere tracing: a geometric method for the antialiased ray tracing of implicit surfaces", *The Visual Computer* 12(10), 1996. Lipschitz bounds of distance functions and of their combinations. Lessons 07, 10 (the march loop, the step f / L, the hit tolerance).
+- Benjamin Keinert, Henry Schäfer, Johann Korndörfer, Urs Ganse, Marc Stamminger, "Enhanced sphere tracing", *Smart Tools and Apps for Graphics* (STAG), Eurographics Italian Chapter Conference, 2014. Over-relaxed steps ω f / L with a fallback when consecutive unbounding spheres do not overlap. Lesson 10 (exercise E1).
 - Sarah F. F. Gibson, "Constrained elastic surface nets: generating smooth surfaces from binary segmented data", MICCAI 1998. Origin of surface nets. Lesson 08.
 - Mikola Lysenko, "Smooth voxel terrain (part 2)", 0fps.net, 2012. Marching cubes and naive surface nets compared. Lesson 08.
 - William E. Lorensen and Harvey E. Cline, "Marching cubes: a high resolution 3D surface construction algorithm", SIGGRAPH 1987. Lesson 08 (exercise E1).
+- Paul Bourke, "Polygonising a scalar field", paulbourke.net, 1994 (http://paulbourke.net/geometry/polygonise/). Marching-cubes edge and triangle tables. Lesson 08 (exercise E1).
 - Tao Ju, Frank Losasso, Scott Schaefer, Joe Warren, "Dual contouring of Hermite data", SIGGRAPH 2002. Lesson 08 (exercise E2).
 - Godot documentation, "Spatial shaders" (tutorials/shaders/shader_reference/spatial_shader): fragment built-ins `DEPTH`, `LIGHT_VERTEX`, `NORMAL`, `CAMERA_POSITION_WORLD`, `render_mode cull_front`; "Shader preprocessor" (`#include` of `.gdshaderinc` files). Lesson 10.
 - Godot documentation, "Using compute shaders" (tutorials/shaders/compute_shaders) and the `RenderingDevice` class reference. Lesson 08.
@@ -112,9 +114,9 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 
 ## Audio
 
-- Andy Farnell, *Designing Sound*, MIT Press, 2010. Procedural models of footsteps, wind, water, and fire, written in Pure Data; the models translate to SuperCollider. Lessons 05–06, 27.
-- Perry Cook, *Real Sound Synthesis for Interactive Applications*, A K Peters, 2002. Modal and physical models. Lesson 05.
-- Kees van den Doel, Paul Kry, Dinesh Pai, "FoleyAutomatic: Physically-based Sound Effects for Interactive Simulation and Animation", SIGGRAPH 2001. Contact sound from modal synthesis. Lesson 05.
+- Andy Farnell, *Designing Sound*, MIT Press, 2010. Procedural models of footsteps, wind, water, and fire, written in Pure Data; the models translate to SuperCollider. Chapter "Footsteps" (practical series "Human"): heel and ball phases, surface textures as granular processes; Lesson 05. Practical "Wind": noise sources, gusts, whistling edges; Lesson 06. Lessons 05–06, 27.
+- Perry R. Cook, *Real Sound Synthesis for Interactive Applications*, A K Peters, 2002. Modal and physical models; PhISEM particle models for gravel and shakers. Lesson 05 (exercise E5).
+- Kees van den Doel, Paul G. Kry, Dinesh K. Pai, "FoleyAutomatic: Physically-based Sound Effects for Interactive Simulation and Animation", *SIGGRAPH 2001*. Modal synthesis of impacts; contact sounds driven by simulation. Lesson 05.
 - Open Sound Control 1.0 specification: https://opensoundcontrol.stanford.edu/spec-1_0.html. Message layout, type tags, padding, address patterns. Lesson 04.
 - Godot documentation, class reference `PacketPeerUDP`, `StreamPeerBuffer`; manual page "Singletons (Autoload)". Lesson 04.
 - SuperCollider help: "OSC Communication", `OSCdef`, `OSCFunc`, `NetAddr`. Lesson 04.
@@ -122,16 +124,12 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 - IEEE 754-2019, *Standard for Floating-Point Arithmetic*. The binary32 format. Lesson 04.
 - OSC 1.0 specification, sections "OSC Bundles" and "Temporal Semantics and OSC Time Tags". Lesson 05.
 - D. Mills et al., RFC 5905, *Network Time Protocol Version 4*, 2010. Section 6: the 64-bit timestamp format (seconds since 1900, 32-bit fraction). Lesson 05.
-- A. Farnell, *Designing Sound*, MIT Press, 2010. Chapter "Footsteps" (practical series "Human"): heel and ball phases, surface textures as granular processes. Lesson 05.
-- K. van den Doel, P. G. Kry, D. K. Pai, "FoleyAutomatic: Physically-based Sound Effects for Interactive Simulation and Animation", *SIGGRAPH 2001*. Modal synthesis of impacts; contact sounds driven by simulation. Lesson 05.
-- P. R. Cook, *Real Sound Synthesis for Interactive Applications*, A K Peters, 2002. Modal synthesis; PhISEM particle models for gravel and shakers. Lesson 05 (exercise E5).
 - ITU-R Recommendation BT.1359-1, *Relative timing of sound and vision for broadcasting*, 1998. Detectability thresholds of audio–video offset (sound early about 45 ms, sound late about 125 ms). Lesson 05.
 - SuperCollider help: `Server` (`makeBundle`, `latency`), `Score` (`recordNRT`), `Klank`, `Dust2`. Lesson 05.
 - Ambisonic Toolkit for SuperCollider: https://www.ambisonictoolkit.net. Binaural and higher-order decoders; its UGens are installed with sc3-plugins, its class library (the `atk-sc3` quark) is not, and Lesson 06 does not use it (decision 0007, exercise E4). Lesson 06.
 - V. Pulkki, "Virtual Sound Source Positioning Using Vector Base Amplitude Panning", *Journal of the Audio Engineering Society* 45(6), 1997. Pairwise and triplet amplitude panning; the constant-power condition. Lesson 06.
 - D. G. Malham, A. Myatt, "3-D Sound Spatialization using Ambisonic Techniques", *Computer Music Journal* 19(4), 1995. First-order B-format (W, X, Y, Z), encoding and decoding. Lesson 06.
 - ISO 9613-1:1993, *Acoustics — Attenuation of sound during propagation outdoors — Part 1: Calculation of the absorption of sound by the atmosphere*. Absorption coefficients by frequency, temperature, humidity. Lesson 06 (exercise E6).
-- A. Farnell, *Designing Sound*, MIT Press, 2010. Practical "Wind": noise sources, gusts, whistling edges. Lesson 06.
 - R. S. Woodworth, *Experimental Psychology*, Holt, 1938. The interaural time difference of a spherical head, (a/c)(θ + sin θ). Lesson 06 (exercise E4).
 - SuperCollider help: `PanAz`, `PanB`, `DecodeB2`, `Lag`. Lesson 06.
 - M. Minnaert, "On musical air-bubbles and the sounds of running water", *Philosophical Magazine* 16, 1933, 235–248. The resonance of an air bubble in water, f0 r ≈ 3 m/s. Lesson 25.
@@ -164,7 +162,7 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 
 ## Software architecture
 
-- Robert Nystrom, *Game Programming Patterns*: https://gameprogrammingpatterns.com — game loop, update method, event queue, component. Lessons 02, 05, 30. Lesson 30 also reads the chapters "Observer" (signals that announce a reload), "Singleton" and "Service Locator" (why the registry is a scene node and not a global) and "Dirty Flag" (coalescing many `changed` signals into one rebuild). Lesson 32 reads "Observer" again (the dialogue runner's signals, which name no listener) and "State" (a conversation as a walk through states).
+- Robert Nystrom, *Game Programming Patterns*: https://gameprogrammingpatterns.com — game loop, update method, event queue, component. Lessons 02, 05 (chapter "Event Queue": scsynth's queue of time-tagged bundles), 30. Lesson 30 also reads the chapters "Observer" (signals that announce a reload), "Singleton" and "Service Locator" (why the registry is a scene node and not a global) and "Dirty Flag" (coalescing many `changed` signals into one rebuild). Lesson 32 reads "Observer" again (the dialogue runner's signals, which name no listener) and "State" (a conversation as a walk through states).
 - Godot documentation, manual pages "Resources" (loading, caching, sub-resources), "Import process" (the `.import` file, `.godot/imported/`, reimport), "Data paths" (`res://`, `user://`, the user folder per platform), "File system", "Background loading" (`load_threaded_request()`, `load_threaded_get_status()`, `load_threaded_get()`), "Exporting packs, patches, and mods" (`.pck` files, `ProjectSettings.load_resource_pack()`). Lesson 30.
 - Godot documentation, class reference `ResourceLoader` (`CacheMode`: `CACHE_MODE_IGNORE`, `REUSE`, `REPLACE`, `IGNORE_DEEP`, `REPLACE_DEEP`; `has_cached()`), `Resource` (`changed`, `resource_path`), `FileAccess` (`get_modified_time()`, `get_size()`, `get_md5()`), `DirAccess`, `ConfigFile`, `Image` (`load_from_file()`), `ImageTexture`, `AudioStreamWAV` and `AudioStreamOggVorbis` (`load_from_file()`), `PCKPacker`, `OS` (`has_feature()`, `execute_with_pipe()`), `NodePath` (`get_as_property_path()`), `Object` (`set_indexed()`, `get_indexed()`), `EditorFileSystem` (`scan()`, `filesystem_changed`, `resources_reimporting`, `resources_reimported`, `sources_changed`). Lesson 30.
 - Godot documentation, manual pages "Running code in the editor" (tutorials/plugins/running_code_in_the_editor: `@tool`, `Engine.is_editor_hint()`), "Making plugins" (tutorials/plugins/editor/making_plugins: `plugin.cfg`, enabling in Project Settings, docks), "3D gizmo plugins" (tutorials/plugins/editor/3d_gizmos), "Inspector plugins" (tutorials/plugins/editor/inspector_plugins). Lesson 31.

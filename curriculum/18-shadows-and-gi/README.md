@@ -29,7 +29,7 @@ Files:
 | `tools/light_perf.sh`, `tools/godot/light_perf.gd` | The measurement (section 3.8). |
 | `docs/decisions/0018-lighting-presets.md` | Why presets are Resources, why VoxelGI is baked at run time, why SDFGI frees the formations, why LightmapGI is not a preset. |
 
-Controls, in the running game (in the editor, F5 and F6 run scenes, as stated at the top): **F8** steps through the fifteen presets; the HUD names the preset in use. **F9** overrides the shadow bias of whatever preset is in use: the preset's own (0.1, 2.0), then (bias 0, normal bias 0), (3, 0), (0.1, 8), then the preset's own again. **F7** (Lesson 17) switches between `HUD/LightLabel` and the labels of earlier lessons. No gamepad button is free; F8 and F9 have none. Every key of Lessons 01–17 still works.
+Controls, in the running game (in the editor, F5 and F6 run scenes, as stated at the top): **F8** steps through the fifteen presets; the HUD names the preset in use. **F9** overrides the shadow bias of whatever preset is in use: the preset's own (0.1, 2.0), then (bias 0, normal bias 0), (3, 0), (0.1, 8), then the preset's own again. **F7** (Lesson 17) switches between `HUD/LightLabel` and the labels of earlier lessons. No gamepad button is free; F8 and F9 have none. Every key of the Lesson 17 scene still works.
 
 The HUD label (bottom left) keeps the three lines of Lesson 17 and adds two: the preset and its summary; the bias in force, the draw calls and triangles that the shadow pass and the main pass rendered in the last frame, and a smoothed frame time.
 

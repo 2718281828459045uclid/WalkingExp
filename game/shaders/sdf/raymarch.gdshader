@@ -32,8 +32,9 @@
 // A: Sphere tracing (Hart 1996). At the point p = ro + t rd the value f(p)
 //    is the distance to the nearest surface point (or a lower bound of it).
 //    So a ball of radius f(p) around p holds no surface, and the march may
-//    advance by f(p) safely. Near the surface f(p) shrinks and the steps
-//    shrink with it; the march stops when f(p) falls below a tolerance.
+//    advance by f(p) without crossing it. Near the surface f(p) shrinks
+//    and the steps shrink with it; the march stops when f(p) falls below a
+//    tolerance.
 //
 // Q: What if f is not a true distance?
 // A: If |f(a) - f(b)| <= L |a - b| (Lipschitz bound L), then f(p) / L is a
@@ -46,7 +47,8 @@
 //    Without DEPTH the GPU would store the depth of the proxy box face, and
 //    the terrain, the player and the meshed rocks would be sorted against
 //    the box, not against the rock. Writing the depth of the hit point lets
-//    raymarched and rasterized geometry cut through each other correctly.
+//    raymarched and rasterized geometry cut through each other at the rock's
+//    true surface.
 // ---------------------------------------------------------------------------
 
 shader_type spatial;
@@ -79,7 +81,7 @@ uniform vec3 proxy_max = vec3(1.0);
 // Q: Why 5 cm, when Lesson 09 found 1 mm best for a gradient?
 // A: The displacement noise is a trilinear grid with 0.1 m cells, whose
 //    gradient jumps at every cell face. A step of half a cell or more
-//    averages over the jumps; a 2 mm step shows the grid (README O3).
+//    averages over the jumps; a 2 mm step shows the grid (README P6, T3).
 uniform float normal_step = 0.05;
 uniform float curvature_step = 0.1;
 
@@ -103,8 +105,8 @@ float sdf_map(vec3 p0) {
 // SDF_MAP_END
 
 // The camera position and the box surface point, both in the node's local
-// frame. The march runs in that frame, so a moved, turned or uniformly
-// scaled node needs no change to sdf_map().
+// frame. The march runs in that frame, so a moved, turned or scaled node
+// (the same scale on every axis) needs no change to sdf_map().
 varying vec3 camera_local;
 varying vec3 surface_local;
 
@@ -142,7 +144,7 @@ vec2 box_interval(vec3 ro, vec3 rd) {
 //    sums make them useful (README P4):
 //      sum k_i = 0            the constant term of Taylor's expansion cancels
 //                             from the gradient estimate
-//      sum k_i k_i^T = 4 I    each direction is covered equally
+//      sum k_i k_i^T = 4 I    every direction has the same weight
 //    From f(p + h k) = f + h k.g + (h^2 / 2) k^T Hf k + O(h^3):
 //      sum k_i f_i = 4 h g + O(h^2)        so g = sum k_i f_i / (4 h) + O(h)
 //      sum f_i = 4 f + 2 h^2 tr(Hf) + O(h^3)
@@ -240,10 +242,11 @@ void fragment() {
 	// A: sum f_i = 4 f + 2 h^2 tr(Hf), so tr(Hf) = (sum f_i - 4 f) / (2 h^2).
 	//    Lesson 09: 2H = (tr Hf - n^T Hf n) / |g|. For a true distance
 	//    |g| = 1 everywhere, and differentiating |g|^2 = 1 along n gives
-	//    Hf n = 0, so 2H = tr Hf. For the library's estimates this holds
-	//    only near the surface, and H here is an approximation (README 3.4).
-	//    The step is larger than the normal's: a second difference sees the
-	//    grid's slope jumps directly, and its rounding error grows like
+	//    Hf n = 0, so 2H = tr Hf. The rocks' scaled-sphere ellipsoids, smooth
+	//    unions and displacement break both facts, on the surface too, so H
+	//    here is an approximation (README 3.4).
+	//    The step is larger than the normal's: a second difference responds
+	//    to every slope jump of the grid, and its rounding error grows like
 	//    eps / h^2.
 	vec4 fc = tetra_samples(p_hit, curvature_step);
 	float f0 = sdf_map(p_hit);

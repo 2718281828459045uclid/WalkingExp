@@ -3,8 +3,8 @@ extends SceneTree
 ## (src/sdf/curvature_mesher.gd).
 ##   1. Rocks/Boulders is a CurvatureMesher with the weathering
 ##      ShaderMaterial; it has one H, K and normal per mesh vertex.
-##   2. The mesh carries CUSTOM0 as four 32-bit floats per vertex, equal
-##      to (H, K, k1, k2) of the mesher's arrays.
+##   2. The mesh has one surface; it carries CUSTOM0 as four 32-bit floats
+##      per vertex, equal to (H, K, k1, k2) of the mesher's arrays.
 ##   3. Gradient normals are unit vectors and agree with the trilinear
 ##      normals of Lesson 08 on average within 5 degrees.
 ##   4. The median mean curvature lies between 0.2 and 2 per meter
@@ -52,6 +52,14 @@ func _check_scene() -> void:
 
 	# 2. CUSTOM0 in the mesh.
 	var mesh := _mesh_of(mesher)
+	# Q: Why check the surface count before reading the arrays?
+	# A: If add_surface_from_arrays() rejects the arrays (README T4), the
+	#    mesh has no surface. surface_get_arrays(0) then returns an empty
+	#    Array, and indexing it stops this function with a script error
+	#    that no _expect() counts.
+	_expect(mesh != null and mesh.get_surface_count() == 1, "mesh has one surface")
+	if mesh == null or mesh.get_surface_count() != 1:
+		return
 	var arrays := mesh.surface_get_arrays(0)
 	var custom := arrays[Mesh.ARRAY_CUSTOM0] as PackedFloat32Array
 	var format := mesh.surface_get_format(0)

@@ -2,7 +2,7 @@ extends "res://src/lessons/shadows_and_gi.gd"
 ## Root script of scenes/lessons/19_sky_and_time_of_day.tscn.
 ##
 ## Extends src/lessons/shadows_and_gi.gd (Lesson 18), so every key of
-## Lessons 01-18 still works. The scene adds two nodes and changes the
+## the Lesson 18 scene still works. The scene adds two nodes and changes the
 ## Environment:
 ##   DayCycle    a DayCycle (src/sky/day_cycle.gd): the clock; moves the
 ##               Sun node (sun by day, moon by night) and writes the sky

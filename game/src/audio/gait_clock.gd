@@ -36,8 +36,9 @@ func _init(meters_per_step: float = 0.75) -> void:
 ## struck during this advance; strike_fraction then tells when.
 ##
 ## At most one strike per call: a tick of 1/30 s at 3 m/s covers 0.1 m,
-## far less than one step. A larger jump (teleport) gives one strike and
-## drops the rest, as RateClock (Lesson 04) drops a backlog.
+## far less than one step. A larger jump (teleport) gives one strike, at
+## the last whole number it passed, and drops the rest, as RateClock
+## (Lesson 04) drops a backlog. The phase keeps the whole distance.
 func advance(distance: float) -> bool:
 	if distance <= 0.0 or step_length <= 0.0:
 		return false
@@ -52,14 +53,12 @@ func advance(distance: float) -> bool:
 		return false
 
 	# Q: Where inside the tick did the phase reach the boundary?
-	# A: The phase grows linearly during the tick, from "before" to
-	#    "after". Solve before + f * (after - before) = boundary for f:
+	# A: The phase grows at a constant rate during the tick, from "before"
+	#    to "after". Solve before + f * (after - before) = boundary for f:
 	#      f = (boundary - before) / (after - before)
 	#    f = 0 means at the start of the tick, f = 1 at its end. This is
 	#    linear interpolation run backwards (an inverse lerp).
 	strike_fraction = clampf((boundary - before) / (after - before), 0.0, 1.0)
-	if after - boundary >= 1.0:
-		phase = boundary + fmod(after - boundary, 1.0)
 	next_foot = 1 - next_foot
 	return true
 

@@ -125,8 +125,8 @@ static func _write_cell(table: PackedFloat32Array, at: int, corner: PackedFloat6
 ## Q: Why this gradient and not shape.gradient()?
 ## A: shape.gradient() costs six more evaluations per vertex. The grid
 ##    already holds f at the corners; the trilinear function through them
-##    is the smoothest guess the grid can make, and its derivative has a
-##    closed form. Along x, the four x-edges each have a slope
+##    is the only function that matches the eight corners and is linear
+##    along each axis, and its derivative has a closed form. Along x, the four x-edges each have a slope
 ##    (f_b - f_a), and the derivative at (u, v, w) blends those four
 ##    slopes with the weights of v and w. The same holds for y and z.
 static func trilinear_gradient(f: PackedFloat64Array, u: float, v: float, w: float) -> Vector3:

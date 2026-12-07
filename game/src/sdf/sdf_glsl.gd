@@ -24,9 +24,11 @@ extends RefCounted
 ##       ...
 ##       return d7;
 ##   }
-## Every node of the tree writes one or two lines and hands the name of its
-## result to its parent. Point variables (p0, p1, ...) are written by nodes
-## that move the point: SdfTransform and SdfRepeat.
+## Every node of the tree writes its lines (a primitive one, a transform
+## two, a union one per child after the first, a repeat one plus one per
+## repeated axis) and hands the name of its result to its parent. Point
+## variables (p0, p1, ...) are written by nodes that move the point:
+## SdfTransform and SdfRepeat.
 
 ## Marks the stub function in the template that translate() replaces.
 const MAP_BEGIN := "// SDF_MAP_BEGIN"
@@ -167,9 +169,6 @@ func _emit_node(shape: SdfShape, p: String) -> String:
 		var t := shape as SdfTorus
 		return _assign("sdf_torus(%s, %s, %s, %s)" % [p, _v(t.center), _f(t.major_radius), _f(t.minor_radius)])
 
-	# Q: Why is SdfSmoothUnion tested before SdfUnion?
-	# A: It is not a subclass of SdfUnion, but the order makes no
-	#    difference either way; each class gets its own branch.
 	if shape is SdfSmoothUnion:
 		var su := shape as SdfSmoothUnion
 		# Mirrors evaluate(): d = INF, then d = smin(d, child) for each

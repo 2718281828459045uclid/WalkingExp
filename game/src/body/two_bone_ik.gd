@@ -40,7 +40,7 @@ class Solution:
 	var middle_angle := PI
 
 
-## Smallest margin kept from a fully straight or fully folded chain, m.
+## Smallest margin kept from a straight or folded chain, m.
 const STRAIGHT_MARGIN := 1e-4
 
 

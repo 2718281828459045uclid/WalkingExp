@@ -421,7 +421,7 @@ OSCdef(\footStep, { |msg, time|
 	weights = msg[4..6];
 	delta = time - thisThread.seconds;
 	if(delta > 1) { delta = 0 };
-	~steps !? { ~steps.count = ~steps.count + 1; ~steps.margins.add(delta); if(delta < 0) { ~steps.late = ~steps.late + 1 } };
+	~steps !? { ~steps.received = ~steps.received + 1; ~steps.margins.add(delta); if(delta < 0) { ~steps.late = ~steps.late + 1 } };
 	s.makeBundle(delta.max(0), {
 		weights.do { |w, i|
 			if(w > 0.02) {

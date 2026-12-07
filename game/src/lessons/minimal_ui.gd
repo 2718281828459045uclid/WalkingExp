@@ -2,10 +2,11 @@ extends "res://src/lessons/dialogue_boxes.gd"
 ## Root script of scenes/lessons/33_minimal_ui.tscn, the last lesson scene.
 ##
 ## Extends src/lessons/dialogue_boxes.gd (Lesson 32), so every key of
-## Lessons 01-32 still works, with two exceptions: Escape and gamepad Back
-## open the pause menu. Escape through the menu still frees the mouse (the
-## job of release_mouse); Back no longer cycles the terrain's debug view,
-## and Tab still cycles it. The scene is the Lesson 32 scene with:
+## the Lesson 32 scene still works, with two exceptions: Escape and
+## gamepad Back open the pause menu. Escape through the menu still frees
+## the mouse (the job of release_mouse); Back no longer cycles the
+## terrain's debug view, and Tab still cycles it. The scene is the
+## Lesson 32 scene with:
 ##   Player              scenes/settings_player.tscn (SettingsPlayer: look
 ##                       sensitivity and inversion)
 ##   HUD labels          the theme data/ui/walkingexp_theme.tres and the

@@ -2,7 +2,7 @@ extends "res://src/lessons/field_to_mesh.gd"
 ## Root script of scenes/lessons/09_implicit_curvature.tscn.
 ##
 ## Extends src/lessons/field_to_mesh.gd (Lesson 08), so every key of
-## Lessons 01-08 still works. In this scene Rocks/Boulders is a
+## the Lesson 08 scene still works. In this scene Rocks/Boulders is a
 ## CurvatureMesher (src/sdf/curvature_mesher.gd) with the material
 ## data/rocks/weathered_rock_material.tres. This script:
 ##   U  cycles the rock shader's view: weathered, H map, K map, normals
@@ -34,7 +34,7 @@ func _update_hud() -> void:
 	var mesher := _boulders as CurvatureMesher
 	if mesher == null:
 		return
-	var angles := mesher.normal_angle_stats()
+	var angles := mesher.normal_angles
 	_rock_label.text += "\nshade: %s   [U]   normals: %s   [I]\ncurvature %.0f ms   normal angle %.2f avg, %.0f max" % [
 		CURVATURE_VIEW_NAMES[_curvature_view],
 		NORMAL_SOURCE_NAMES[mesher.normal_source],

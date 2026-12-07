@@ -121,7 +121,7 @@ float sdf_smin(float a, float b, float k) {
 // A: Its values are continuous, its gradient is not: inside each cell it is
 //    a different polynomial, and the slopes jump at the cell faces. A
 //    normal measured with a step much smaller than the cell sees those
-//    jumps as a grid of ridges on the rock (README O3). The raymarch
+//    jumps as a grid of ridges on the rock (README P6, T3). The raymarch
 //    template therefore measures normals with a step of about half a cell.
 float sdf_noise(sampler3D noise, vec3 p, vec3 origin, float cell, vec3 dims) {
 	vec3 uvw = ((p - origin) / cell + 0.5) / dims;

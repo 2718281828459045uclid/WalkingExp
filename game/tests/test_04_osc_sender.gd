@@ -4,7 +4,8 @@ extends SceneTree
 ##      at 144 Hz the sends are 4 or 5 ticks apart; at most one send per
 ##      tick; rate 0 sends nothing; a 0.5 s hitch sends once, not 15 times.
 ##   2. OscSender: a packet sent to a local UDP socket arrives unchanged;
-##      sending to a port with no listener returns true and prints nothing.
+##      sending to a port with no listener returns true. (An error print
+##      there would fail tools/check.sh, which greps the output for ERROR.)
 ##   3. The Lesson 04 scene: the "Osc" autoload exists; /player/ground
 ##      arrives once at startup, /player/state at about 30 Hz; the O
 ##      action cycles the rate 30 -> 60 -> off -> 10 -> 30.

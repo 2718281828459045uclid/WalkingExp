@@ -4,10 +4,12 @@ extends SceneTree
 ##   1. Over 2 s, /emitter/pos bundles arrive 30 times per second, each
 ##      172 bytes (three /emitter/pos and one /wind); /emitter/kind
 ##      bundles once per second, 152 bytes.
-##   2. The values in the last /emitter/pos message equal what
-##      ListenerMath computes for the camera and the emitter.
+##   2. The first /emitter/pos message (emitter 0, Crickets) of the last
+##      bundle equals what ListenerMath computes for the camera and the
+##      emitter.
 ##   3. Turning the camera 0.3 rad per tick for 2 s: every azimuth sent
-##      for emitter 0 differs from the one before by less than PI.
+##      for emitter 0 differs from the one before by less than PI, and
+##      the azimuth grows by more than 30 rad.
 ##   4. L switches the listener to the CameraPivot; the Lesson 05 scene
 ##      has no SpatialReporter.
 ## Run: Godot --headless --path game -s res://tests/test_06_spatial_scene.gd

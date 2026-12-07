@@ -10,9 +10,11 @@ extends Node
 ##   /player/ground name                 string: "floor", "steep", "air"
 ##                  on change only, and once at startup
 ##
-## x y z is the capsule's center in meters; speed is the horizontal
-## speed in m/s; ground is Player.GroundState as an int (0 floor,
-## 1 steep, 2 air). audio/supercollider/04_player_state.scd receives both.
+## x y z is the Player origin in meters, which sits at the feet (the
+## bottom of the capsule; player.tscn lifts the capsule 0.9 m above it);
+## speed is the horizontal speed in m/s; ground is Player.GroundState as
+## an int (0 floor, 1 steep, 2 air).
+## audio/supercollider/04_player_state.scd receives both.
 
 const GROUND_NAMES: PackedStringArray = ["floor", "steep", "air"]
 
@@ -27,7 +29,9 @@ const GROUND_NAMES: PackedStringArray = ["floor", "steep", "air"]
 		_clock.rate_hz = value
 
 ## Where messages go. Left empty, _ready() takes the "Osc" autoload.
-## Tests assign their own OscSender here.
+## A script may assign another OscSender before _ready() runs;
+## test_04_osc_sender.gd instead redirects the autoload with
+## set_destination().
 var sender: OscSender
 
 var _clock := RateClock.new(30.0)

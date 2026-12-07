@@ -1,8 +1,10 @@
 extends "res://src/lessons/footsteps.gd"
 ## Root script of scenes/lessons/06_spatial_audio.tscn.
 ##
-## Extends src/lessons/footsteps.gd (Lesson 05), so every key of Lessons
-## 01-05 still works. This script adds:
+## Extends src/lessons/footsteps.gd (Lesson 05), so the keys of Lessons
+## 01, 03, 04 and 05 still work: Tab, N, V, C, M, F, O, K. Lesson 02's T
+## and B belong to walking_on_a_surface.gd, which this chain of scripts
+## does not include. This script adds:
 ##   L  switches the listener between the camera and the player's head
 ##      (the CameraPivot node: head height, the camera's direction)
 ## and HUD lines for the wind and each emitter. The SpatialReporter node

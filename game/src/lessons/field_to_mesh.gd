@@ -2,7 +2,7 @@ extends "res://src/lessons/sdf_primitives.gd"
 ## Root script of scenes/lessons/08_field_to_mesh.tscn.
 ##
 ## Extends src/lessons/sdf_primitives.gd (Lesson 07), so every key of
-## Lessons 01-07 still works. This script:
+## the Lesson 07 scene still works. This script:
 ##   R  cycles what the rocks show: mesh, mesh and slices, slices only
 ##   J  switches pass 1 of the mesher between GPU and CPU and rebuilds
 ## and writes the mesh size and the measured timings into HUD/RockLabel,

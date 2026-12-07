@@ -36,8 +36,8 @@ const ADDRESS := "/env/zone"
 	set(value):
 		send_rate_hz = value
 		_clock.rate_hz = value
-## Meters above the player's origin (the capsule's center) at which the
-## zones are sampled.
+## Meters above the player's origin (the feet, at the bottom of the
+## capsule) at which the zones are sampled.
 @export var sample_height := 0.0
 
 var sender: OscSender

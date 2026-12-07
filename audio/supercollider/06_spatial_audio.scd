@@ -15,9 +15,9 @@
 // Block 1 defines the SynthDefs; it needs no server and is also read by
 // tools/spatial_nrt.sh for the offline render. Set ~speakers (number of
 // output channels, default 2) and ~panner (\panAz or \ambisonic, default
-// \panAz) before running it. Blocks 2-4 need the server: boot it
-// yourself (s.boot) before block 2. Block 2: responders. Block 3:
-// report. Block 4: stop.
+// \panAz) before running it. Block 2 (responders) needs the server for
+// sound: boot it yourself (s.boot) first. Block 3 prints a report;
+// block 4 stops.
 // The footsteps of 05_footsteps.scd run beside this file unchanged.
 
 
@@ -34,7 +34,8 @@ panner = ~panner ? \panAz;
 //    2. Distance attenuation. A point source spreads its power over a
 //       sphere of area 4 pi d^2, so the amplitude falls as 1/d: -6 dB
 //       per doubling of distance. Inside refDist the gain stays at 1,
-//       so a source at the listener does not become infinitely loud.
+//       so the gain of a source at the listener does not grow without
+//       bound.
 //    3. Air absorption. Air absorbs high frequencies more than low ones,
 //       and the loss grows with distance. Here a low-pass filter whose
 //       cutoff falls as the distance grows stands in for it.
@@ -157,7 +158,8 @@ SynthDef(\windBed, { |out = 0, amp = 0.3, strength = 0.3, az = 0, lagTime = 1, g
 
 // 2. Responders: one synth per emitter, one wind bed. Boot the server first.
 (
-// ~emitters: id -> (kind: Symbol, amp: Float, node: Synth or nil, seen: seconds)
+// ~emitters: id -> (kind: Symbol, amp: Float, node: Synth or nil,
+//                   seen: seconds of the last position, or nil)
 // The key is "node", not "synth": Event already has a method `synth`.
 ~emitters = ~emitters ? Dictionary.new;
 
@@ -168,7 +170,8 @@ OSCdef(\emitterKind, { |msg|
 	amp = msg[3];
 	e = ~emitters[id];
 	if(e.isNil) {
-		~emitters[id] = (kind: kind, amp: amp, node: nil, seen: thisThread.seconds);
+		// No position has arrived yet, so seen stays nil.
+		~emitters[id] = (kind: kind, amp: amp, node: nil, seen: nil);
 	} {
 		// The scene may change an emitter's kind while running.
 		if(e.kind != kind) {
@@ -192,8 +195,8 @@ OSCdef(\emitterPos, { |msg|
 		// Q: Why start the synth here and not when the kind arrives?
 		// A: Lag starts from the first value it receives. A synth
 		//    started with az 0 and dist 10 would glide from there to the
-		//    true position. Started with the true position, it glides
-		//    from nowhere.
+		//    true position. Started with the true position, it has no
+		//    glide to make.
 		if(e.node.isNil) {
 			e.node = Synth(e.kind, [amp: e.amp, az: msg[2], el: msg[3], dist: msg[4]]);
 		} {
@@ -221,10 +224,11 @@ var now;
 now = thisThread.seconds;
 if(~emitters.isNil or: { ~emitters.isEmpty }) { "no emitters yet".postln } {
 	~emitters.keys.asArray.sort.do { |id|
-		var e;
+		var e, ago;
 		e = ~emitters[id];
-		"emitter %  % amp %  synth %  last position % s ago".format(
-			id, e.kind, e.amp.round(0.01), e.node.notNil, (now - e.seen).round(0.01)
+		ago = if(e.seen.isNil) { "never" } { "% s ago".format((now - e.seen).round(0.01)) };
+		"emitter %  % amp %  synth %  last position %".format(
+			id, e.kind, e.amp.round(0.01), e.node.notNil, ago
 		).postln;
 	};
 };

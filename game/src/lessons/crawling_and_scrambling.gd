@@ -1,8 +1,9 @@
 extends "res://src/lessons/climbing.gd"
 ## Root script of scenes/lessons/16_crawling_and_scrambling.tscn.
 ##
-## Extends src/lessons/climbing.gd (Lesson 15), so every key of Lessons
-## 01-15 still works. The scene swaps three scripts and adds three nodes:
+## Extends src/lessons/climbing.gd (Lesson 15), so every key of the
+## Lesson 15 scene still works. The scene swaps three scripts and adds
+## three nodes:
 ##   Player          scenes/crawling_player.tscn (CrawlingPlayer)
 ##   Stance          PostureController (src/crawl/posture_controller.gd)
 ##   BalanceMonitor  CrawlBalanceMonitor (src/crawl/crawl_balance_monitor.gd)

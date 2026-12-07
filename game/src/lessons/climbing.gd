@@ -2,7 +2,7 @@ extends "res://src/lessons/analog_stances.gd"
 ## Root script of scenes/lessons/15_climbing.tscn.
 ##
 ## Extends src/lessons/analog_stances.gd (Lesson 14), so every key of
-## Lessons 01-14 still works. The scene adds:
+## the Lesson 14 scene still works. The scene adds:
 ##   ClimbFace   a ClimbableRock (src/climb/climbable_rock.gd) built from
 ##               data/rocks/climbing_face.tres
 ##   Climb       a ClimbController (src/climb/climb_controller.gd), after

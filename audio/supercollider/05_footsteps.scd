@@ -10,9 +10,11 @@
 // In time-tagged mode each message arrives inside a bundle whose time tag
 // says when the step should sound.
 //
-// Block 1 defines the SynthDefs; it needs no server and is also read by
-// tools/footsteps_nrt.sh for the offline render. Blocks 2-4 need the
+// Block 1 defines the SynthDefs; it needs no server. Blocks 2-4 need the
 // server: boot it yourself (s.boot) before block 2.
+// tools/footsteps_nrt.sh reads this file: it renders block 1 offline and
+// runs blocks 2-4 against a stand-in for the server's address. Keep the
+// four blocks in this order.
 // Block 2: responder. Block 3: timing report. Block 4: stop.
 
 
@@ -43,8 +45,8 @@ SynthDef(\stepGrass, { |out = 0, amp = 0.3, impact = 1.5, slope = 0, pan = 0|
 	env = heel + ball;
 	// Q: Why Dust2 into a band-pass filter?
 	// A: Dust2 makes single-sample clicks at random times. The filter
-	//    rings briefly at each click, which turns a click into a tiny
-	//    snap with a pitch region. More impact, more snaps.
+	//    rings for a few milliseconds at each click, which turns a click
+	//    into a tiny snap with a pitch region. More impact, more snaps.
 	snaps = BPF.ar(Dust2.ar(900 + (impact * 500)), 3800, 0.9) * 5;
 	swish = HPF.ar(PinkNoise.ar, 1800) * 0.25;
 	sig = (snaps + swish) * env;
@@ -105,7 +107,11 @@ SynthDef(\stepRock, { |out = 0, amp = 0.3, impact = 1.5, slope = 0, pan = 0|
 //    since sclang started, like thisThread.seconds). For a plain message,
 //    about the arrival time. time - thisThread.seconds is how far in the
 //    future the step should sound.
-~steps = (count: 0, late: 0, margins: List.new, amp: 0.4);
+// Q: Why the key "received" and not "count"?
+// A: An Event answers ~steps.key by calling a method of that name if
+//    one exists, and reads the key only if none does. Event inherits
+//    count from Collection, so ~steps.count would call that method.
+~steps = (received: 0, late: 0, margins: List.new, amp: 0.4);
 ~stepNames = [\stepGrass, \stepDirt, \stepRock];
 
 OSCdef(\footStep, { |msg, time|
@@ -118,7 +124,7 @@ OSCdef(\footStep, { |msg, time|
 	// The OSC tag "immediately" reaches sclang as a meaningless large
 	// time; treat any delta above one second as "now".
 	if(delta > 1) { delta = 0 };
-	~steps.count = ~steps.count + 1;
+	~steps.received = ~steps.received + 1;
 	~steps.margins.add(delta);
 	if(delta < 0) { ~steps.late = ~steps.late + 1 };
 	// Q: What does makeBundle do with delta?
@@ -150,7 +156,7 @@ var m;
 m = ~steps.margins.array;
 if(m.isEmpty) { "no steps yet".postln } {
 	"steps % late %  margin min % ms  mean % ms  max % ms".format(
-		~steps.count, ~steps.late,
+		~steps.received, ~steps.late,
 		(m.minItem * 1000).round(0.1), (m.mean * 1000).round(0.1), (m.maxItem * 1000).round(0.1)
 	).postln;
 };

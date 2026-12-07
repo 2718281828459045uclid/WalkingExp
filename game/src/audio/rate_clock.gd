@@ -1,12 +1,13 @@
 class_name RateClock
 extends RefCounted
 ## Decides on which physics ticks a message goes out, for a target rate
-## in messages per second (Lesson 04). Used by player_state_reporter.gd.
+## in messages per second (Lesson 04). Used by player_state_reporter.gd
+## and by the audio reporters of later lessons.
 ##
 ##   ticks (60 Hz)   |  |  |  |  |  |  |  |  |
 ##   sends (30 Hz)   x     x     x     x     x
 ##   ticks (144 Hz)  ||||||||||||||||||||||||||
-##   sends (30 Hz)   x    x   x    x    x   x       4 or 5 ticks apart
+##   sends (30 Hz)   x    x    x    x    x   x      5, 5, 5, 5, 4 ticks apart
 ##
 ## The clock adds each tick's delta to an accumulator. When the
 ## accumulator reaches one period (1 / rate), it subtracts the period and

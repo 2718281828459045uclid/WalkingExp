@@ -18,7 +18,7 @@ extends FootstepReporter
 ##   foot     the side that planted (0 left, 1 right); 2 for a landing
 ##   slope    from the normal of the ray hit under that foot, not the
 ##            capsule's floor normal
-##   weights  classified at the contact point, not below the capsule
+##   weights  classified at the contact point, not at the Player origin
 ##   time     the sub-tick moment the phase crossed the heel strike
 ##
 ## When the player's rig is not a FootRig, or its solver is WALK_CYCLE,

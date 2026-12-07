@@ -104,9 +104,9 @@ func _ready() -> void:
 	_draw_instance.material_override = material
 	add_child(_draw_instance, false, Node.INTERNAL_MODE_FRONT)
 	# Q: Why a second material without the depth test?
-	# A: Cut edges lie in creases that the rock itself hides (on the pile,
-	#    the floor of the split boulder's cleft). Drawn without the depth
-	#    test, they show through the rock like an x-ray.
+	# A: Cut edges lie where the rock itself hides them (on the pile,
+	#    inside the split boulder's cleft, between its walls). Drawn
+	#    without the depth test, they show through the rock like an x-ray.
 	_xray = material.duplicate() as StandardMaterial3D
 	_xray.no_depth_test = true
 	_xray.render_priority = 1

@@ -2,7 +2,7 @@ extends "res://src/lessons/halfedge_mesh.gd"
 ## Root script of scenes/lessons/22_discrete_curvature.tscn.
 ##
 ## Extends src/lessons/halfedge_mesh.gd (Lesson 21), so every key of
-## Lessons 01-21 still works. The scene is the Lesson 21 scene plus:
+## the Lesson 21 scene still works. The scene is the Lesson 21 scene plus:
 ##   Curvature          a CurvatureMap (src/mesh/curvature_map.gd): colors
 ##                      the Boulders and the ClimbFace by their discrete
 ##                      curvature, computed by DiscreteCurvature on the

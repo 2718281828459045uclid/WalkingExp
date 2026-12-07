@@ -10,7 +10,7 @@ extends SceneTree
 ##      wrap-around.
 ##   4. The scene: walking forward for 3 s sends /foot/step bundles whose
 ##      time tags lie in the future when they arrive; K switches to plain
-##      messages; the Lesson 04 scene sends no /foot/step.
+##      messages; the Lesson 04 scene has no Footsteps node.
 ## Run: Godot --headless --path game -s res://tests/test_05_surface.gd
 
 var _failures := 0

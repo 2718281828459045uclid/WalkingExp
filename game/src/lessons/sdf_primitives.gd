@@ -2,7 +2,7 @@ extends "res://src/lessons/spatial_audio.gd"
 ## Root script of scenes/lessons/07_sdf_primitives.tscn.
 ##
 ## Extends src/lessons/spatial_audio.gd (Lesson 06), so every key of
-## Lessons 01-06 still works. This script:
+## the Lesson 06 scene still works. This script:
 ##   places the Rocks node on the ground at startup,
 ##   G  cycles the view of both slices (distance, gradient length, sign)
 ##   H  moves the horizontal slice up by 0.5 m (wrapping to the bottom)

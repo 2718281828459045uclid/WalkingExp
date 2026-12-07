@@ -7,7 +7,8 @@ extends SceneTree
 ##      same point keeps its distance and changes its azimuth.
 ##   3. direction_azimuth() ignores the listener's position.
 ##   4. unwrap_angle(): a point circling the listener three times gives
-##      a sequence with steps below PI and a total of 6 PI.
+##      a sequence with steps below PI and a total of 6 PI; 179 degrees
+##      then -179 degrees unwraps to 181 degrees.
 ##   5. wind_strength_at() is a clamped straight line.
 ## Run: Godot --headless --path game -s res://tests/test_06_listener_math.gd
 

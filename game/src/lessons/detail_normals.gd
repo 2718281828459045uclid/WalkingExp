@@ -2,8 +2,8 @@ extends "res://src/lessons/sky_and_time_of_day.gd"
 ## Root script of scenes/lessons/20_detail_normals.tscn.
 ##
 ## Extends src/lessons/sky_and_time_of_day.gd (Lesson 19), so every key of
-## Lessons 01-19 still works. The scene differs from the Lesson 19 scene in
-## these places:
+## the Lesson 19 scene still works. The scene differs from the Lesson 19
+## scene in these places:
 ##   Boulders, ClimbFace, Gallery (rocks)
 ##               material data/rocks/detail_rock_material.tres
 ##               (shaders/detail/rock_detail.gdshader: the Lesson 09 colors

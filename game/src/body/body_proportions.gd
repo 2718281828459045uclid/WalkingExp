@@ -75,8 +75,8 @@ func standing_height() -> float:
 ## A: Then a bone's frame, at rest, has the same axes as the body: +y up,
 ##    -z forward, +x to the right. A rotation about the bone's x axis is a
 ##    forward or backward swing for every limb, which makes the walk cycle
-##    (WalkCycle) readable. Rigs exported from modeling programs usually
-##    point each bone's +y along the limb instead; Exercise E4 asks what
+##    (WalkCycle) readable. Rigs exported from modeling programs, as a
+##    rule, point each bone's +y along the limb instead; Exercise E4 asks what
 ##    changes then.
 func bone_specs() -> Array[Dictionary]:
 	var specs: Array[Dictionary] = []

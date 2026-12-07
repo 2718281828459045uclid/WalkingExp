@@ -4,7 +4,7 @@ Status: accepted, 2026-11-22 (Lesson 06).
 
 ## Context
 
-Decision 0003 assigns spatialization to SuperCollider and the computation of listener-relative coordinates to Godot. Lesson 06 is the first lesson with positioned sources. Open questions: what exactly travels over OSC, at what rate, how SuperCollider avoids audible steps and wrap-around errors, which panner to use, and how a receiver started late learns the sources.
+Decision 0003 assigns spatialization to SuperCollider and the computation of listener-relative coordinates to Godot. Lesson 06 is the first lesson with positioned sources. Open questions: what travels over OSC, at what rate, how SuperCollider avoids audible steps and wrap-around errors, which panner to use, and how a receiver started late learns the sources.
 
 The Ambisonic Toolkit named in decision 0003 is installed only in part on the development machine: its UGens (sc3-plugins) are present, its class library (the `atk-sc3` quark) is not. Installing software is outside the lesson's scope.
 

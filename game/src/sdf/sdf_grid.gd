@@ -37,13 +37,16 @@ var sample_milliseconds := 0.0
 ## A: bounds() promises f > 0 outside the box, so a grid that ends on the
 ##    box already has no inside point on its border, and the mesh closes
 ##    (P7). The layer costs about 14 % more samples for this pile and
-##    guards against a bounds() that is slightly too small: a solid point
+##    guards against a bounds() that is too small: a solid point
 ##    beyond the last grid point would leave the mesh open there (T3).
 static func sample(shape: SdfShape, cell: float) -> SdfGrid:
 	var grid := SdfGrid.new()
 	var box := shape.bounds()
 	grid.cell_size = cell
 	grid.origin = box.position - Vector3.ONE * cell
+	# Q: Why + 3?
+	# A: ceil(size / cell) cells cover the box. One spare cell on each
+	#    side makes + 2 cells, and n cells have n + 1 points.
 	grid.dims = Vector3i(
 		ceili(box.size.x / cell) + 3,
 		ceili(box.size.y / cell) + 3,

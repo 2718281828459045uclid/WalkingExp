@@ -1,8 +1,10 @@
 extends "res://src/lessons/painting_the_ground.gd"
 ## Root script of scenes/lessons/04_osc_bridge.tscn.
 ##
-## Extends src/lessons/painting_the_ground.gd (Lesson 03), so every key of
-## Lessons 01-03 still works. This script adds:
+## Extends src/lessons/painting_the_ground.gd (Lesson 03), so the keys of
+## Lessons 01 and 03 still work: Tab, N, V, C, M, F. Lesson 02's T and B
+## belong to walking_on_a_surface.gd, which this chain of scripts does
+## not include. This script adds:
 ##   O  cycles the StateReporter's send rate: off, 10, 30, 60 Hz
 ## and HUD lines for the OSC destination and the traffic so far.
 ## The StateReporter node (src/audio/player_state_reporter.gd) does the
@@ -29,7 +31,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _update_hud() -> void:
 	super()
-	# Q: _update_hud() runs once from sandbox.gd's _ready(). Is $StateReporter ready then?
+	# Q: The first call of _update_hud() comes from sandbox.gd's _ready();
+	#    later calls come every frame from _process() in
+	#    painting_the_ground.gd. Is $StateReporter ready at the first call?
 	# A: Yes. Godot calls _ready() on children before their parent, and
 	#    @onready variables are set just before the parent's _ready() runs.
 	var osc := _reporter.sender

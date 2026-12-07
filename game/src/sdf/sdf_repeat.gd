@@ -10,9 +10,19 @@ extends SdfShape
 ##    same field. Clamping the cell index to [-count, count] stops the
 ##    pattern at the edges.
 ##
-## The result is exact only while the child fits inside half a period in
-## each direction. A child that reaches into the next cell is cut at the
-## cell boundary (Lesson 07, Tweak T5).
+## Q: When is the result an exact distance (for an exact child)?
+## A: When two conditions hold along each repeated axis:
+##    1. the child lies inside half a period around its cell center, and
+##    2. the child is mirror-symmetric about that center.
+##    A point of cell 0 asks only the copy of cell 0. Reflect in the plane
+##    halfway to cell 1: under condition 2 the copy of cell 1 is the mirror
+##    image of the copy of cell 0, and the point lies on the side of its
+##    own copy, so its own copy is the nearer one (copies farther away
+##    follow by repeated reflections). A child that reaches into the next
+##    cell is cut at the cell boundary (Lesson 07, Tweak T5); an
+##    off-center child overestimates distance near the boundary, and the
+##    field jumps there (Lesson 07, P8). Evaluating the neighboring cells
+##    as well would relax both conditions; this script does not.
 
 @export var shape: SdfShape:
 	set(value):

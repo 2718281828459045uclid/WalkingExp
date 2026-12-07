@@ -41,7 +41,7 @@ Files:
 | `game/tests/test_32_dialogue_logic.gd`, `test_32_dialogue_scene.gd` | Tests (section 3.9). |
 | `docs/decisions/0032-dialogue-boxes.md` | Why a graph of Resources, signals one way and calls the other, the built-in `ui_accept`, a hold on polling. |
 
-Controls: walk into the cairn's box (6 m west of the start, on the stream's south bank) to start the conversation. While the box is open: Enter, keypad Enter, Space or gamepad A shows the whole line during the reveal and goes to the next line after it; Up and Down (arrow keys, D-pad, left stick) move between choices; Enter or A picks the focused choice. No new action: the box uses Godot's built-in `ui_accept` and `ui_up` / `ui_down`. Every key of Lessons 01–31 still works while the box is closed; while it is open, the keys of the UI actions it holds do nothing else (section 3.6), and Escape still releases the mouse.
+Controls: walk into the cairn's box (6 m west of the start, on the stream's south bank) to start the conversation. While the box is open: Enter, keypad Enter, Space or gamepad A shows the whole line during the reveal and goes to the next line after it; Up and Down (arrow keys, D-pad, left stick) move between choices; Enter or A picks the focused choice. No new action: the box uses Godot's built-in `ui_accept` and `ui_up` / `ui_down`. Every key of the Lesson 31 scene still works while the box is closed; while it is open, the keys of the UI actions it holds do nothing else (section 3.6), and Escape still releases the mouse.
 
 Reading:
 

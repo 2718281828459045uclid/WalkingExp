@@ -2,7 +2,7 @@ extends "res://src/lessons/crawling_and_scrambling.gd"
 ## Root script of scenes/lessons/17_writing_light.tscn.
 ##
 ## Extends src/lessons/crawling_and_scrambling.gd (Lesson 16), so every key
-## of Lessons 01-16 still works. The scene adds two nodes:
+## of the Lesson 16 scene still works. The scene adds two nodes:
 ##   Shading   a ShadingSwitch (src/render/shading_switch.gd): switches the
 ##             Terrain, the Boulders and the ClimbFace between the built-in
 ##             light and the four custom models

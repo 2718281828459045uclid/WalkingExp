@@ -2,7 +2,7 @@ extends "res://src/lessons/implicit_curvature.gd"
 ## Root script of scenes/lessons/10_raymarching.tscn.
 ##
 ## Extends src/lessons/implicit_curvature.gd (Lesson 09), so every key of
-## Lessons 01-09 still works. In this scene the node Formations holds
+## the Lesson 09 scene still works. In this scene the node Formations holds
 ## RaymarchVolume children (src/sdf/raymarch_volume.gd): rock formations
 ## drawn by sphere tracing, with no mesh. This script:
 ##   places each formation on the terrain (its y in the scene file is an

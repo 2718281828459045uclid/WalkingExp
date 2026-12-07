@@ -20,6 +20,11 @@ extends RefCounted
 ##               behind                  plane, in [-PI/2, PI/2]
 ##                                       distance: meters
 ##
+## "Horizontal" means the listener's own x-z plane. A pitched listener
+## (the camera and the CameraPivot of player.tscn start 15 degrees down)
+## measures azimuth and elevation in its tilted frame, not against the
+## world's horizontal plane.
+##
 ## SuperCollider's PanAz and PanB use the same direction of rotation, so
 ## the azimuth goes to SuperCollider unchanged (divided by PI there).
 
@@ -54,9 +59,14 @@ static func spherical(local: Vector3) -> Vector3:
 	if horizontal < 1e-6:
 		azimuth = 0.0
 	# Q: Why atan2 for the elevation, when asin(y / distance) also works?
-	# A: Both give the same angle. asin needs the division first, and
-	#    y / distance can round to slightly above 1 for a point straight
-	#    overhead, where asin returns NaN. atan2 has no such edge.
+	# A: Both give the same angle in exact arithmetic. Near straight up,
+	#    asin is ill-conditioned: its slope 1 / sqrt(1 - u^2) grows
+	#    without bound as u = y / distance approaches 1, so a rounding
+	#    error in u becomes a large error in the angle. Example: the point
+	#    (0.001, 5, 0) lies 2e-4 rad from straight up. Its 32-bit length()
+	#    rounds to 5.0, and asin(y / distance) returns PI/2: the offset is
+	#    lost. atan2(y, horizontal) keeps the two lengths apart and returns
+	#    the offset to within 1e-11 rad.
 	var elevation := atan2(local.y, horizontal)
 	return Vector3(azimuth, elevation, distance)
 

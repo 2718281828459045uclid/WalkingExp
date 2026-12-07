@@ -1,8 +1,10 @@
 extends "res://src/lessons/osc_bridge.gd"
 ## Root script of scenes/lessons/05_footsteps.tscn.
 ##
-## Extends src/lessons/osc_bridge.gd (Lesson 04), so every key of Lessons
-## 01-04 still works. This script adds:
+## Extends src/lessons/osc_bridge.gd (Lesson 04), so the keys of Lessons
+## 01, 03 and 04 still work: Tab, N, V, C, M, F, O. Lesson 02's T and B
+## belong to walking_on_a_surface.gd, which this chain of scripts does
+## not include. This script adds:
 ##   K  toggles the FootstepReporter's timing: time-tagged bundles or
 ##      immediate messages
 ## and HUD lines for the last footstep. The Footsteps node
