@@ -110,10 +110,12 @@ func cascade_ends() -> PackedFloat32Array:
 ## (atlas / 2 on a side) for PSSM 4.
 ##
 ## Q: What about PSSM 2, whose two halves are not squares?
-## A: Each half is atlas x atlas / 2 texels. The model needs one side and
-##    takes the shorter, atlas / 2. That is an assumption of the model, not
-##    the engine's layout, which a script cannot read; the measured PSSM 2
-##    edges are narrower than it predicts (README answer P1 e).
+## A: Each half is atlas x atlas / 2 texels, the two stacked one above
+##    the other, and a cascade's square region fills its half: a texel is
+##    half as wide along the atlas's x axis as along y (Viewport.debug_draw
+##    = DEBUG_DRAW_DIRECTIONAL_SHADOW_ATLAS shows it). The model needs one
+##    side and takes the shorter, atlas / 2; the measured PSSM 2 edges are
+##    narrower than it predicts (README answer P1 e).
 func cascade_texels() -> int:
 	if shadow_mode == DirectionalLight3D.SHADOW_ORTHOGONAL:
 		return atlas_size

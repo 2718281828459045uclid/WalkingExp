@@ -14,9 +14,10 @@ extends SceneTree
 ##   4. Settings apply: stick values reach the radial and the axial copy,
 ##      trigger values and the start slope the stance's response, look
 ##      values the player, the text speed the box, audio offsets the
-##      Master, Voice and Reverb_ buses from their base volumes; during a
-##      MovementHold (Lesson 32) the stick values reach the saved response
-##      and are in force after the release.
+##      Master, Voice and Reverb_ buses from their base volumes (the
+##      Reverb_ buses take voice + reverb; voice at -40 mutes them); during
+##      a MovementHold (Lesson 32) the stick values reach the saved
+##      response and are in force after the release.
 ##   5. Pause: Escape opens the menu, pauses the tree, asks for a visible
 ##      mouse and sends /game/pause 1; the menu processes (Down moves the
 ##      focus) while the player, the day cycle and the reporters stand;
@@ -142,8 +143,13 @@ func _check_scene() -> void:
 	var reverb := AudioServer.get_bus_index("Reverb_open_field")
 	var reverb_base: float = settings.bus_base_db["Reverb_open_field"]
 	settings.set_value(&"audio", &"reverb_db", -5.0)
+	var reverb_alone := AudioServer.get_bus_volume_db(reverb)
+	settings.set_value(&"audio", &"voice_db", -12.0)
+	var reverb_with_voice := AudioServer.get_bus_volume_db(reverb)
+	var unmuted := not AudioServer.is_bus_mute(reverb)
 	settings.set_value(&"audio", &"voice_db", -40.0)
-	_expect(is_equal_approx(AudioServer.get_bus_volume_db(reverb), reverb_base - 5.0) and AudioServer.is_bus_mute(AudioServer.get_bus_index("Voice")), "audio: Reverb_open_field at its base %.2f dB - 5; Voice muted at -40" % reverb_base)
+	_expect(is_equal_approx(reverb_alone, reverb_base - 5.0) and is_equal_approx(reverb_with_voice, reverb_base - 17.0) and unmuted, "audio: Reverb_open_field at its base %.2f dB - 5 (reverb), then - 17 (reverb - 5, voice - 12)" % reverb_base)
+	_expect(AudioServer.is_bus_mute(AudioServer.get_bus_index("Voice")) and AudioServer.is_bus_mute(reverb), "audio: voice at -40 mutes Voice and Reverb_open_field (the voice's wet copies)")
 	var hold := scene.get("movement_hold") as MovementHold
 	hold.hold(player)
 	settings.set_value(&"stick", &"outer_deadzone", 0.8)
@@ -152,7 +158,7 @@ func _check_scene() -> void:
 	hold.release()
 	_expect(player.stick_response == radial and radial.outer_deadzone == 0.8 and player.look_sensitivity == 1.5 and player.stick_look_speed > 0.0, "after the release: the copy with outer 0.8 in force; sensitivity 1.5")
 	settings.reset()
-	_expect(settings.store.is_default() and radial.exponent == 1.6 and player.look_sensitivity == 1.0 and not AudioServer.is_bus_mute(AudioServer.get_bus_index("Voice")), "reset(): defaults back in the objects")
+	_expect(settings.store.is_default() and radial.exponent == 1.6 and player.look_sensitivity == 1.0 and not AudioServer.is_bus_mute(AudioServer.get_bus_index("Voice")) and not AudioServer.is_bus_mute(reverb) and is_equal_approx(AudioServer.get_bus_volume_db(reverb), reverb_base), "reset(): defaults back in the objects and the buses")
 
 	# 5. Pause.
 	await process_frame

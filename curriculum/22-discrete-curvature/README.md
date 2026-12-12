@@ -1,6 +1,6 @@
 # Lesson 22. Discrete curvature
 
-Lesson scene: `game/scenes/lessons/22_discrete_curvature.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–21 are unchanged.
+Lesson scene: `game/scenes/lessons/22_discrete_curvature.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–21 are unchanged.
 
 ## 1. Orientation
 
@@ -32,7 +32,7 @@ Files:
 | `game/tests/test_22_discrete_curvature.gd`, `test_22_curvature_scene.gd` | Tests (section 3.10). |
 | `docs/decisions/0022-discrete-curvature.md` | Why a separate class in 64-bit arithmetic, which conventions, mixed areas, an overlay mesh, colors on the CPU. |
 
-Controls, in the running game: **`** (the key left of 1) steps the curvature map: K (the start value), H, k1, k2, off. **F12** steps the source of the colors: discrete (this lesson), implicit (Lesson 09's values at the same vertices, with the same color range), and |discrete − implicit| on a sequential map. **-** and **=** of Lesson 21 still turn on the star view and pin the selection; the pinned vertex stays the one the HUD reports. Every key of the Lesson 21 scene still works, but while the map is on, the overlay replaces the two rocks' own meshes: keys that act on the rock material (**U** and **I** of Lesson 09, **F5** and **F6** of Lesson 17, **[**, **]**, **'**, **\\** of Lesson 20) show their effect on the boulders and the climbing face only with the map off (**`** to off). No gamepad button is free; the two keys have none.
+Controls, in the running game: **`** (the key left of 1) steps the curvature map: K (the start value), H, k1, k2, off. **F12** steps the source of the colors: discrete (this lesson), implicit (Lesson 09's values at the same vertices, with the same color range), and |discrete − implicit| on a sequential map. **-** and **=** of Lesson 21 still turn on the star view and pin the selection; the pinned vertex stays the one the HUD reports. Every key of the Lesson 21 scene still works, but while the map is on, the overlay replaces the two rocks' own meshes: keys that act on the rock material (**U** and **I** of Lesson 09, **F5** and **F6** of Lesson 17, **[**, **]**, **'**, **\\** of Lesson 20) show their effect on the boulders and the climbing face only with the map off (**`** to off). No standard gamepad button is free; the two keys have none.
 
 The HUD label `CurvatureLabel` (top right, below a color bar of the current map) is shown while the map is on and Lesson 17's label is shown (F7 swaps both out). It moves below `MeshLabel` when **-** shows that label. Its lines: the quantity and the source; the color range of each rock (the 95 % quantile of |value| on that rock); the vertex under the crosshair with its valence, interior or boundary, angle defect and vertex area; a table of K, H, k1, k2 with the discrete and the implicit number; for each rock, the sum of its angle defects next to 2πχ and the difference, and the share of obtuse faces and of negative cotan weights.
 
@@ -134,7 +134,7 @@ Lesson 23 reads `edge_weights` (w_ij) and `vertex_areas` (the mass of each verte
 
 ## 4. Run and observe
 
-Open `scenes/lessons/22_discrete_curvature.tscn` and press F6. The map starts on K, the crosshair on the climbing face.
+Open `scenes/lessons/22_discrete_curvature.tscn` and press Cmd+R. The map starts on K, the crosshair on the climbing face.
 
 - **O1. Gauss–Bonnet.** Read the last four lines of the HUD. Compare each sum with your answer to P3(c) and note the difference to 2πχ. Why is it not zero to the last digit, and why is it so small? What would the sum of Lesson 09's implicit K times the vertex areas give on the same meshes?
 - **O2. The face in K.** Look at the colors: the flat parts, the knobs, the ring around the base of each knob, the rounded edges and corners of the slab. Move the crosshair across one knob and read K. A knob is a bump on a plane: what should the total curvature of a disk around the knob be, from Gauss–Bonnet for a disk with a flat boundary? How do the red cap and the blue ring relate?

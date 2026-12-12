@@ -1,6 +1,6 @@
 # Lesson 17. Writing `light()`
 
-Lesson scene: `game/scenes/lessons/17_writing_light.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–16 are unchanged; the Lesson 16 scene has no gallery and uses Godot's built-in light everywhere.
+Lesson scene: `game/scenes/lessons/17_writing_light.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–16 are unchanged; the Lesson 16 scene has no gallery and uses Godot's built-in light everywhere.
 
 ## 1. Orientation
 
@@ -13,7 +13,7 @@ Every lesson since Lesson 01 has handed Godot a surface (positions, normals, a c
 
 The method: two shader include files hold the formulas (`brdf.gdshaderinc`) and the `light()` function with four models (`custom_light.gdshaderinc`). `LitShader` appends the include to a copy of Lesson 03's terrain shader and Lesson 09's rock shader, so `fragment()` stays the original, line for line, and only `light()` differs. `ShadingSwitch` swaps the materials of the terrain, the boulder pile and the climbing face between the original (Godot's built-in light) and the four custom models (F5). `ShadingGallery` puts all five side by side: five identical columns of rippled ground and a rock, labelled, in a row whose sun comes from the left. `Brdf` repeats every formula in GDScript, where the tests integrate them over the hemisphere ("white furnace" tests) and a windowed test compares rendered pixels with them.
 
-Goal served (`plan.md`): "beautiful lighting that remains performant. Realism is not the goal but I want to play with various lighting methods, equations, pipelines, and tradeoffs to get something striking." Milestone M4 (`ROADMAP.md`): "Climb a granite formation under custom lighting": the climbing face of Lesson 15 is one of the switched surfaces.
+Goal served (`plan.md`): "beautiful lighting that remains performant. Realism is not the goal but I want to play with various lighting methods, equations, pipelines, and tradeoffs to get something striking". Milestone M4 (`ROADMAP.md`): "Climb a granite formation under custom lighting": the climbing face of Lesson 15 is one of the switched surfaces.
 
 Files:
 
@@ -35,7 +35,7 @@ Files:
 | `game/tests/test_17_light_pixels.gd` | In a window: Godot's conventions and every model against `Brdf.reflected()`, pixel by pixel. Headless it prints "skipped". |
 | `docs/decisions/0017-custom-light-by-shader-include.md` | Why `light()` is an include appended to existing shaders, why built-in and custom are separate materials, why include paths are allowed in code. |
 
-Controls, in the running game (in the editor, F5 and F6 run scenes, as stated at the top): **F5** steps the terrain, the boulder pile and the climbing face through built-in → Lambert → wrap → Oren–Nayar → GGX → built-in. **F6** shows diffuse and specular, diffuse only, or specular only, on every custom material (the four custom gallery columns included). **F7** switches the HUD between this lesson's label and the labels of Lessons 01–16, which cover most of a 1280 × 720 window. No gamepad button is free; the three keys have none. Every key of the Lesson 16 scene still works (Tab, V, C on the terrain, U on the rocks), and its setting survives an F5.
+Controls, in the running game (F5 and F6 act in the game window; the editor's run shortcuts are given at the top): **F5** steps the terrain, the boulder pile and the climbing face through built-in → Lambert → wrap → Oren–Nayar → GGX → built-in. **F6** shows diffuse and specular, diffuse only, or specular only, on every custom material (the four custom gallery columns included). **F7** switches the HUD between this lesson's label and the labels of Lessons 01–16, which cover most of a 1280 × 720 window. No standard gamepad button is free; the three keys have none. Every key of the Lesson 16 scene still works (Tab, V, C on the terrain, U on the rocks), and its setting survives an F5.
 
 The `CrawlGap`, the `Slab` and the `StepRow` share the terrain's material but are not switched: they rebuild their meshes and collision when their `material` changes (decision 0017). They keep the built-in light, as a reference beside the switched terrain.
 
@@ -47,6 +47,7 @@ Reading:
 
 - Tomas Akenine-Möller et al., *Real-Time Rendering*, 4th ed., chapter 9, "Physically Based Shading": radiometry, the BRDF, Fresnel, microfacet theory, Smith masking.
 - Matt Pharr, Wenzel Jakob, Greg Humphreys, *Physically Based Rendering*, 4th ed. (https://pbr-book.org): the chapter on reflection models, for the integrals over the sphere.
+- Simon Green, "Real-Time Approximations to Subsurface Scattering", *GPU Gems*, chapter 16, 2004: wrap lighting (P2).
 - Michael Oren, Shree K. Nayar, "Generalization of Lambert's Reflectance Model", SIGGRAPH 1994: the rough-diffuse model and its qualitative form.
 - Bruce Walter, Stephen R. Marschner, Hongsong Li, Kenneth E. Torrance, "Microfacet Models for Refraction through Rough Surfaces", EGSR 2007: the GGX distribution (Trowbridge and Reitz 1975 described the same shape).
 - Eric Heitz, "Understanding the Masking-Shadowing Function in Microfacet-Based BRDFs", *Journal of Computer Graphics Techniques* 3(2), 2014: Λ, the separable and the height-correlated G.
@@ -208,7 +209,7 @@ Measured: the gallery builds in 414 ms headless (the rock: 1594 vertices, 3184 t
 
 ## 4. Run and observe
 
-Open `scenes/lessons/17_writing_light.tscn` and press F6. The gallery stands ahead; the sun is 27° up, on the left. Measurements below were read from screenshots (screen values 0–255, after AgX tonemapping), with a camera 9 m in front of the middle column and 4 m above it unless stated; "lit side" means rock points with N·L ≥ 0.6, "terminator" N·L in [−0.1, 0.1).
+Open `scenes/lessons/17_writing_light.tscn` and press Cmd+R. The gallery stands ahead; the sun is 27° up, on the left. Measurements below were read from screenshots (screen values 0–255, after AgX tonemapping), with a camera 9 m in front of the middle column and 4 m above it unless stated; "lit side" means rock points with N·L ≥ 0.6, "terminator" N·L in [−0.1, 0.1).
 
 - **O1. The gallery.** Compare the five rocks. Which column differs most from Lambert, and on which part of the rock? Which column is darker than Lambert on the sunlit side of the rock, and why do the two agree on the dark side? Which columns can you not tell apart? Then compare the front faces of the plinths, which face the camera and are parallel to the sun's direction (N·L = 0).
 - **O2. F5 on the scene.** Look at the ground in front of the gallery and at the boulder pile behind it while pressing F5. Order the five modes from darkest to brightest ground. Then look at the `Slab` and the `CrawlGap` (around x = −7 to −16, z = 52): do they change?
@@ -232,7 +233,7 @@ Restore each change after the observation.
 
 ## 6. Exercises
 
-- **E1 ★ Energy-conserving wrap.** Find the normalization c(w) so that c(w) · max(0, cos θ + w)/π integrates over the whole sphere of light directions to the value Lambert's cos θ/π gives over the hemisphere. Add it as `light_model` 4 (extend `ShadingSwitch.Mode` and the gallery), check it with `Brdf.directional_albedo(..., mu_min = -1.0)`, and compare its terminator with plain wrap. Then compare your formula with Godot's `render_mode diffuse_lambert_wrap` (it uses ROUGHNESS as w; section 3.2 gives one measured value).
+- **E1 ★ Energy-conserving wrap.** Find the normalization c(w) so that c(w) · max(0, cos θ + w)/π integrates over the whole sphere of light directions to the value Lambert's cos θ/π gives over the hemisphere. Add it as `light_model` 4 (extend `ShadingSwitch.Mode` and the gallery), check it with `Brdf.directional_albedo(..., mu_min = -1.0)`, and compare its terminator with plain wrap. Then compare your formula with Godot's `render_mode diffuse_lambert_wrap` (it uses ROUGHNESS as w; section 3.2 gives one measured value). After the exercise, read Steve McAuley's post "Energy-conserving wrapped diffuse" (2011), which Godot's scene shader source cites for `diffuse_lambert_wrap`.
 - **E2 ★ Half-Lambert.** Valve's "Half-Lambert" uses ((N·L)/2 + 1/2)². Derive its integral over the sphere, add it as a model, and compare its falloff on the gallery rock with wrap at w = 1.
 - **E3 ★ Smith, separable.** Add the separable G1(l)·G1(v) as a fifth GGX variant. Measure its specular albedo with the importance-sampled integral for roughness 0.5 and 0.92 at four view angles, and compare with the height-correlated table of section 3.5. Where is the difference largest? Can you see it in the gallery?
 - **E4 ★★ A banded model.** Add a toon model: N·L quantized into three bands. Make the band edges one pixel wide with `fwidth()`, as Lesson 03's contour lines are. Does the result conserve energy? Measure it.

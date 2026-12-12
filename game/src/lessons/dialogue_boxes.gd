@@ -72,9 +72,13 @@ func _update_hud() -> void:
 	if not _dialogue_label.visible:
 		return
 	# Q: Why short lines?
-	# A: The label stands right of the left column (which ends at 896 px)
-	#    and must fit in the 368 px left of it in a 1280 px window. Its
-	#    offsets give 344 px; a longer line grows it to the left.
+	# A: The label shares its rows (16 to 96 px) with the top of the left
+	#    column. Those labels grow with their text and do not shrink; in the
+	#    Lesson 32 scene the widest of them there is PlantLabel, which ends
+	#    at 963 px (measured). The offsets put this label from 980 to
+	#    1264 px in a 1280 px window, 284 px; a longer line grows it to the
+	#    left. Its longest lines measure 256 px at font size 14 (on 'been_up'
+	#    with the hold on), so they fit.
 	var state := "'%s'" % _runner.current_id if _runner.is_running() else "idle"
 	var lines := PackedStringArray()
 	lines.append("dialogue (Lesson 32): %s" % state)

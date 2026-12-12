@@ -1,6 +1,6 @@
 # Lesson 06. Spatial audio and ambience
 
-Lesson scene: `game/scenes/lessons/06_spatial_audio.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–05 are unchanged; the Lesson 05 scene sends no emitter positions.
+Lesson scene: `game/scenes/lessons/06_spatial_audio.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–05 are unchanged; the Lesson 05 scene sends no emitter positions.
 
 ## 1. Orientation
 
@@ -116,7 +116,7 @@ The tool runs block 1 twice, once per panner, and after each run builds probe Sy
 
 ## 4. Run and observe
 
-Start SuperCollider, boot the server (`s.boot`), run block 1, then block 2 of `06_spatial_audio.scd`. Run blocks 1 and 2 of `05_footsteps.scd` as well if you want footsteps. Start the lesson scene (F6). Use headphones for O1–O3. The blue spheres are the emitters.
+Start SuperCollider, boot the server (`s.boot`), run block 1, then block 2 of `06_spatial_audio.scd`. Run blocks 1 and 2 of `05_footsteps.scd` as well if you want footsteps. Start the lesson scene (Cmd+R). Use headphones for O1–O3. The blue spheres are the emitters.
 
 - **O1.** At the spawn, read the HUD lines of the three emitters. Turn the camera a full circle with the mouse over about ten seconds. Watch the azimuths and listen. Where is each bird when its azimuth reads 0? At ±90°? At 180°? Can you tell a source in front from one behind?
 - **O2.** At the spawn, press **L** and read the HUD again. Write down the azimuth and distance of each emitter for both listeners. Which emitter changes most, and why that one?
@@ -189,7 +189,7 @@ e^(−k · 0.15) = 1/1000, so k = ln 1000 / 0.15 = 46.1 s⁻¹. After 1/30 s, th
 
 <details><summary>P7</summary>
 
-`/emitter/pos`: address 12 characters + 1 zero → 16 bytes; tags `,ifff` 5 + 1 → 8; four arguments 16. Total 40 bytes. `/wind`: address 8, tags `,ff` → 4, arguments 8: 20 bytes. Bundle: 8 (`#bundle`) + 8 (tag) + 3 · (4 + 40) + (4 + 20) = 172 bytes. At 30 sends: 5160 B/s; with the `/emitter/kind` bundle (152 bytes once per second): 5312 B/s. `test_06_spatial_scene.gd` checks 172 and 152. O6 measured the difference between the Lesson 06 and Lesson 05 scenes: 6632 − 1320 = 5312 B/s.
+`/emitter/pos`: address 12 characters + 1 zero → 16 bytes; tags `,ifff` 5 + 1 → 8; four arguments 16. Total 40 bytes. `/wind`: address 8, tags `,ff` → 4, arguments 8: 20 bytes. Bundle: 8 (`#bundle`) + 8 (tag) + 3 · (4 + 40) + (4 + 20) = 172 bytes. At 30 sends: 5160 B/s; with the `/emitter/kind` bundle (152 bytes once per second): 5312 B/s. `test_06_spatial_scene.gd` checks 172 and 152; it counts every datagram on its port, so another process sending to the same port number makes it fail. O6 measured the difference between the Lesson 06 and Lesson 05 scenes: 6632 − 1320 = 5312 B/s.
 </details>
 
 <details><summary>P8</summary>

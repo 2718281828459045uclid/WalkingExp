@@ -51,7 +51,9 @@ const BLIP_RATE := 44100
 @export var blip_frequency := 440.0
 ## Length of one blip, seconds.
 @export var blip_seconds := 0.06
-## Level of the Godot player, dB (the blip itself peaks at -6 dBFS).
+## Level of the Godot player, dB (the blip itself peaks at -6 dBFS): a
+## copy of the voice fader, voice_gain_db of ir_manifest.json
+## (test_32_dialogue_scene.gd checks it).
 @export var blip_volume_db := -11.1
 
 var sender: OscSender

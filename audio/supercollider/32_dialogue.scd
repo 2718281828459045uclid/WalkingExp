@@ -11,10 +11,10 @@
 //     /dialogue/blip  freq      f      Hz, 440 times a step of the major
 //                                      pentatonic scale chosen by the
 //                                      character
-//   29_mix.scd          block 4 builds the mix: ~mix.route.(defName) gives
-//                       the family bus of a SynthDef, ~mix.nodeGroups the
-//                       groups. Block 2 here adds \dialogueBlip to the voice
-//                       family (~mix.familyOf), so a blip passes the voice
+//   29_mix.scd          block 4 builds the mix: ~mix[\route].(defName)
+//                       gives the family bus of a SynthDef, ~mix.nodeGroups
+//                       the groups. Block 2 here adds \dialogueBlip to the
+//                       voice family (~mix.familyOf), so a blip passes the voice
 //                       strip (fader -11.1 dB), writes the duck's key, and
 //                       is sent to the zone reverbs like the voice line.
 //                       Lines with a recorded voice need nothing here: the
@@ -67,8 +67,14 @@ OSCdef(\dialogueBlip, { |msg|
 	// A: The voice strip, in the strip group, reads the voice bus. A synth
 	//    that writes the bus must run before it in each control block
 	//    (29_mix.scd, block 4).
+	// Q: Why mix[\route] and not mix.route?
+	// A: mix is an Event. mix.route calls the stored function at once with
+	//    the Event itself as its first argument, and route takes no self
+	//    argument: it would look up the Event as a SynthDef name and
+	//    return the ambience bus. mix[\route] returns the function, which
+	//    then gets \dialogueBlip.
 	if(mix.notNil and: { mix.nodeGroups.notNil }) {
-		Synth(\dialogueBlip, args ++ mix.route.(\dialogueBlip), mix.nodeGroups[\source]);
+		Synth(\dialogueBlip, args ++ mix[\route].(\dialogueBlip), mix.nodeGroups[\source]);
 	} {
 		Synth(\dialogueBlip, args);
 	};

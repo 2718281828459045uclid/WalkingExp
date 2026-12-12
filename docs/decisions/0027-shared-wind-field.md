@@ -12,7 +12,7 @@ Lesson 27 moves the plants of Lesson 26 in the wind and drives the audio from th
 - Lesson 06 sends `/wind strength az` (strength 0..1 from the player's height) in its bundle, and `\windBed` plays it. Its scene must keep its behavior.
 - Measured on this machine (Apple M1 Pro, Metal): a texture sampled with a linear filter interpolates with weights rounded to 1/256 (1.203125 where 1.2 was exact); an instance uniform reaches every instance of a MultiMesh; `RenderingServer.global_shader_parameter_get()` is an editor-only function and returns null in a game, so the CPU must keep its own copy of the values it sends.
 - 32-bit floats: near 21 600 rad (Ω t after an hour at 6 rad/s) neighboring values lie 0.00195 rad apart; in [0, 2π) at most 4.8e-7 rad.
-- Delete is the last free key of the navigation block (decision 0026). No gamepad button is free.
+- Delete is the last free key of the navigation block (decision 0026). No standard gamepad button is free.
 
 ## Decision
 
@@ -37,4 +37,4 @@ Lesson 27 moves the plants of Lesson 26 in the wind and drives the audio from th
 - A branch of order 2 turns about its own pivot and the root, not with its parent branch: thin seams can open where a twig meets its branch at strong bends.
 - The waves repeat: the field is quasi-periodic, with no growth or decay of individual gusts beyond the drift.
 - The map is clamped outside the terrain; the wind has no height dependence.
-- Free keys left: F11 (macOS Show Desktop), the keypad, modifier combinations. No gamepad button is free. (Lesson 29 took F11 and keypad Enter, decision 0029; Lesson 30 took keypad +, decision 0030.)
+- Free keys left: F11 (macOS Show Desktop), Pause, the keypad, modifier combinations. No standard gamepad button is free. (Lesson 29 took F11 and keypad Enter, decision 0029; Lesson 30 took keypad +, decision 0030.)

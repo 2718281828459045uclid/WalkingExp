@@ -20,7 +20,8 @@ extends SceneTree
 ##   3. Keys: keypad + reloads all seven names in place; Shift+keypad +
 ##      pauses and resumes polling.
 ##   4. HUD: AssetLabel shown with LightLabel, below MixLabel, above
-##      LightLabel's top in 720 px; with Lesson 24's view on, its first line.
+##      LightLabel's top in 720 px; with Lesson 24's view on, its first line,
+##      still between MixLabel and LightLabel's top.
 ##   5. Input map: keypad + for reload_assets; the bindings of Lessons 15-29;
 ##      the Lesson 29 scene has no Assets and no AssetLabel, and a plain
 ##      VoiceLine. (The run/main_scene check moved to
@@ -147,6 +148,8 @@ func _check_scene() -> void:
 	flow.cycle_view()
 	(scene as Node3D).call("_update_hud")
 	_expect(label.text.contains("assets (Lesson 30)") and label.text.count("\n") == 0, "with Lesson 24's view on, the first line only")
+	light_top = 720.0 - 16.0 - light_label.size.y
+	_expect(label.position.y >= mix_label.position.y + mix_label.size.y and label.position.y + label.size.y <= light_top, "with Lesson 24's view on (WaterLabel cut by Lesson 29): AssetLabel below MixLabel (%.0f px), above LightLabel's top in 720 px (%.0f px)" % [label.position.y, light_top])
 	while flow.view != SurfaceFlow.View.OFF:
 		flow.cycle_view()
 

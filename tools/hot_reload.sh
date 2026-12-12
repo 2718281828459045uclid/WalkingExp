@@ -16,7 +16,8 @@
 #             rewrites project files): terrain material write to changed
 #             pixels, override .wav to the binding, PNG reimport to reload.
 #             Removes the copy and the copy's user data folder afterward
-#             (macOS path, as in asset_overrides.sh).
+#             (the folder Godot reports, tools/godot/user_dir.gd). Stops
+#             before the run if the copy's project name did not change.
 #   all       the four in order
 #
 # Usage: tools/hot_reload.sh [modes|threaded|poll|latency|all]
@@ -29,6 +30,11 @@ MODE="${1:-all}"
 SCRIPT="$ROOT/tools/godot/hot_reload.gd"
 
 "$GODOT" --headless --path "$ROOT/game" --import >/dev/null 2>&1
+
+# Prints the user data folder (user://) of the project in the folder $1.
+user_dir() {
+  "$GODOT" --headless --path "$1" -s "$ROOT/tools/godot/user_dir.gd" 2>/dev/null | sed -n 's/^USERDIR //p'
+}
 
 run_modes() {
   "$GODOT" --headless --path "$ROOT/game" -s "$SCRIPT" -- modes 2>&1 | grep -E "^RESULT|ERROR"
@@ -55,12 +61,27 @@ run_latency() {
   #    its own project name, so its user:// folder is not the game's.
   # Q: What does the copy leave behind?
   # A: Godot creates a user data folder for the copy's project name (logs,
-  #    shader cache, about 1 MB). It is removed with the copy.
+  #    shader cache, about 1 MB). It is removed with the copy. Its path
+  #    depends on the system, so Godot reports it (user_dir above).
   local copy="${SCRATCH%/}/hot_reload_copy"
-  local copy_user="$HOME/Library/Application Support/Godot/app_userdata/WalkingExpHotReloadCopy"
+  local name="WalkingExpHotReloadCopy"
+  local copy_user game_user
   rm -rf "$copy"
   cp -R "$ROOT/game" "$copy"
-  sed -i '' 's/^config\/name=.*/config\/name="WalkingExpHotReloadCopy"/' "$copy/project.godot"
+  # -i.bak, with the suffix attached, is the form both BSD sed (macOS) and
+  # GNU sed (Linux) read as "edit in place".
+  sed -i.bak "s/^config\/name=.*/config\/name=\"$name\"/" "$copy/project.godot" && rm -f "$copy/project.godot.bak"
+  copy_user="$(user_dir "$copy")"
+  game_user="$(user_dir "$ROOT/game")"
+  # Q: Why stop when the name did not change?
+  # A: The copy would share the game's user:// folder, and the removal at
+  #    the end would delete the game's own user data (settings, overrides).
+  #    The same holds if Godot reports no folder or the game's folder.
+  if ! grep -q "^config/name=\"$name\"\$" "$copy/project.godot" || [ -z "$copy_user" ] || [ "$copy_user" = "$game_user" ]; then
+    echo "ERROR latency: the copy has no user data folder of its own (project name $(grep '^config/name=' "$copy/project.godot")); stopped before the run"
+    rm -rf "$copy"
+    return 1
+  fi
   "$GODOT" --headless --path "$copy" --import >/dev/null 2>&1
   "$GODOT" --path "$copy" -s "$SCRIPT" -- latency 2>&1 | grep -E "^RESULT|ERROR"
   rm -rf "$copy" "$copy_user"

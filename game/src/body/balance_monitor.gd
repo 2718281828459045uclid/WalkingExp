@@ -16,7 +16,8 @@ extends Node3D
 ##
 ## Every physics tick, before the player moves (see _ready()):
 ##   1. the center of mass c from the pose the last tick produced
-##   2. the sole corners of the planted feet -> convex hull
+##   2. the sole corners of the feet in contact (planted, or near the
+##      ground: foot_in_contact()) -> convex hull
 ##   3. margin = signed distance from c's ground point to the hull
 ##   4. the state machine (stable, marginal, outside, no support)
 ##   5. OSC at send_rate_hz, and on every change of state
@@ -24,7 +25,7 @@ extends Node3D
 
 ## Balance states. The names go out over OSC.
 enum State {
-	NO_SUPPORT,  ## No foot planted (in the air).
+	NO_SUPPORT,  ## No foot in contact (in the air).
 	STABLE,      ## Margin above marginal_margin.
 	MARGINAL,    ## Inside, but close to an edge.
 	OUTSIDE,     ## The center of mass projects outside the polygon.
@@ -156,9 +157,12 @@ func measure() -> void:
 	var height_sum := 0.0
 	var corner_count := 0
 	for side in 2:
-		if not foot_in_contact(side):
+		# The contact test needs the sole corners too; computed once here,
+		# they serve both.
+		var sole := sole_corners(side)
+		if not foot_in_contact(side, sole):
 			continue
-		for corner in sole_corners(side):
+		for corner in sole:
 			corners.append(SupportPolygon.ground_point(corner))
 			height_sum += corner.y
 			corner_count += 1
@@ -169,7 +173,8 @@ func measure() -> void:
 	measure_milliseconds = (Time.get_ticks_usec() - start) / 1000.0
 
 
-## Whether a foot carries weight.
+## Whether a foot carries weight. corners are the foot's sole corners
+## (sole_corners()); left empty, they are computed here.
 ##
 ## Q: Which feet carry the body?
 ## A: A planted foot does: FootRig plants a foot at the strike and holds it
@@ -178,14 +183,15 @@ func measure() -> void:
 ##    the middle of one foot's swing; with the walk amount at 0 the swing
 ##    arc is flat and that foot rests on the ground without being
 ##    planted. So an unplanted foot counts when its lowest sole corner is
-##    within contact_tolerance of the ground under its ankle (one ray).
-##    With the WALK_CYCLE solver FootRig plants nothing, and the ray test
-##    decides for both feet.
-func foot_in_contact(side: int) -> bool:
+##    within contact_tolerance of the ground under the sole's center
+##    (one ray). With the WALK_CYCLE solver FootRig plants nothing, and
+##    the ray test decides for both feet.
+func foot_in_contact(side: int, corners := PackedVector3Array()) -> bool:
 	var foot := rig.feet[side]
 	if foot.planted and rig.solver != FootRig.Solver.WALK_CYCLE:
 		return true
-	var corners := sole_corners(side)
+	if corners.is_empty():
+		corners = sole_corners(side)
 	var lowest := INF
 	var center := Vector3.ZERO
 	for corner in corners:
@@ -205,8 +211,10 @@ func sole_corners(side: int) -> PackedVector3Array:
 	var index := skeleton.find_bone("Foot." + FootRig.SIDE_NAMES[side])
 	var foot := skeleton.global_transform * skeleton.get_bone_global_pose(index)
 	# The foot capsule (BodyProportions.bone_specs()) runs from the heel at
-	# z = +0.25 L to the toes at z = -0.75 L, with radius r. Its outline on
-	# the sole plane y = -ankle_height is a rectangle of width 2 r.
+	# z = +0.25 L to the toes at z = -0.75 L, with radius r. Seen from
+	# below, its outline is a stadium 2 r wide with half circles at the
+	# heel and the toes. The corners are those of its bounding rectangle,
+	# placed on the sole plane y = -ankle_height.
 	var heel := 0.25 * p.foot_length
 	var toe := -0.75 * p.foot_length
 	var r := p.foot_radius
@@ -276,12 +284,17 @@ func _send(delta: float) -> void:
 		return
 	if state != _last_sent_state:
 		_last_sent_state = state
-		sender.send("/body/balance/state", [STATE_NAMES[state]])
+		# Q: Why does the state message carry the margin as well?
+		# A: The stream /body/balance goes out at send_rate_hz, not every
+		#    tick. A receiver that printed the last streamed margin next to
+		#    the new state would show a margin from an earlier tick, often
+		#    one with the other sign. The margin of the tick that changed
+		#    the state travels with it.
+		sender.send("/body/balance/state", [STATE_NAMES[state], balance_arguments()[0]])
 		messages_sent += 1
 	if _clock.tick(delta):
 		sender.send("/body/balance", balance_arguments())
 		messages_sent += 1
-
 
 
 ## The arguments of one /body/balance message:
@@ -319,7 +332,7 @@ func _draw_debug() -> void:
 	_debug_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	var color: Color = STATE_COLORS[state]
 	var lift := 0.01
-	# The polygon's edges, drawn slightly above its mean height.
+	# The polygon's edges, drawn 0.01 m above its mean height.
 	var n := polygon.size()
 	if n == 1:
 		_cross(SupportPolygon.world_point(polygon[0], polygon_height + lift), 0.05, color)

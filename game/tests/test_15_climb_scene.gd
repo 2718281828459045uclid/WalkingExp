@@ -14,7 +14,9 @@ extends SceneTree
 ##      tick: reach residual and limb errors near 0. The climb ends in a
 ##      mantle, and the player stands on the top of the rock, where
 ##      begin_climb() refuses ("behind the face").
-##   5. Let go: the body falls to the ground and walks again.
+##   5. Let go: the body falls to the ground and walks again. The HUD
+##      shows the four limb states while climbing and a dash while walking
+##      (also before the first climb), in the same number of lines.
 ##   6. Keys 0, F1, F2; 9 changes the tick rate and T does not (T and
 ##      D-pad up belong to Lesson 02's cycle_tick_rate);
 ##      the Lesson 14 scene has no Climb.
@@ -55,6 +57,9 @@ func _check_scene() -> void:
 		return
 	_expect(_climb.get_index() > _player.get_index() and _climb.process_physics_priority == _player.process_physics_priority, "Climb ticks after Player")
 	_expect(_player.rig is FootRig, "the player keeps the FootRig")
+	var rock_label := scene.get_node("HUD/RockLabel") as Label
+	scene.call("_update_hud")
+	_expect(rock_label.text.contains("climb: walking") and rock_label.text.contains("limbs -") and not rock_label.text.contains("hand L"), "HUD before the first climb: walking, no limb states")
 
 	# 2. Holds.
 	var c := face.criteria()
@@ -150,8 +155,12 @@ func _check_scene() -> void:
 	_reach(1)
 	_climb.set_physics_process(true)
 	var lifted := _player.global_position.y - terrain.height_at(_player.global_position.x, _player.global_position.z)
+	scene.call("_update_hud")
+	var climbing_text := rock_label.text
 	scene._unhandled_input(_key(KEY_0))
 	_expect(_climb.state == ClimbController.State.WALKING and not _player.climbing, "key 0 lets go")
+	scene.call("_update_hud")
+	_expect(climbing_text.contains("hand L ") and climbing_text.contains("foot R ") and rock_label.text.contains("limbs -") and not rock_label.text.contains("hand L") and rock_label.text.count("\n") == climbing_text.count("\n"), "HUD: four limb states while climbing, a dash after the let go, same number of lines")
 	for k in 90:
 		await physics_frame
 	var height := _player.global_position.y - terrain.height_at(_player.global_position.x, _player.global_position.z)

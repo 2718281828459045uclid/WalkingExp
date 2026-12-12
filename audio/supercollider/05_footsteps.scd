@@ -10,8 +10,8 @@
 // In time-tagged mode each message arrives inside a bundle whose time tag
 // says when the step should sound.
 //
-// Block 1 defines the SynthDefs; it needs no server. Blocks 2-4 need the
-// server: boot it yourself (s.boot) before block 2.
+// Block 1 defines the SynthDefs; it needs no server. Block 2 needs the
+// server: boot it yourself (s.boot) before it. Blocks 3-4 use no server.
 // tools/footsteps_nrt.sh reads this file: it renders block 1 offline and
 // runs blocks 2-4 against a stand-in for the server's address. Keep the
 // four blocks in this order.

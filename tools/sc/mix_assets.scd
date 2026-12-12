@@ -111,9 +111,15 @@ renderZone = { |index|
 			], \addToTail)]);
 		score.add([length, [\c_set, 0, 0]]);
 		options = ServerOptions.new.numOutputBusChannels_(4).verbosity_(-1);
-		score.recordNRT(outputFilePath: raw, sampleRate: rate, headerFormat: "WAV", sampleFormat: "float", options: options,
+		// Q: Why name the score file (oscFilePath)?
+		// A: Without it recordNRT writes the score to SuperCollider's tmp folder
+		//    as temp_oscscore1001 in every new sclang, and two renders running
+		//    at once overwrite each other's score. The score goes beside the
+		//    output instead, and the action removes it.
+		score.recordNRT(oscFilePath: raw ++ ".osc", outputFilePath: raw, sampleRate: rate, headerFormat: "WAV", sampleFormat: "float", options: options,
 			action: {
 				var file, data, frames, energy, early, tail, gainEarly, gainTail, out, scale, path, firstTap;
+				File.delete(raw ++ ".osc");
 				file = SoundFile.openRead(raw);
 				frames = file.numFrames;
 				data = FloatArray.newClear(frames * 4);
@@ -170,9 +176,11 @@ renderVoice = {
 		Synth.basicNew(\mixVoiceRender, Server.default, 1000).newMsg(nil, [], \addToTail)]);
 	score.add([2.1, [\c_set, 0, 0]]);
 	options = ServerOptions.new.numOutputBusChannels_(1).verbosity_(-1);
-	score.recordNRT(outputFilePath: raw, sampleRate: rate, headerFormat: "WAV", sampleFormat: "float", options: options,
+	// The score file goes beside the output, as in renderZone.
+	score.recordNRT(oscFilePath: raw ++ ".osc", outputFilePath: raw, sampleRate: rate, headerFormat: "WAV", sampleFormat: "float", options: options,
 		action: {
 			var file, data, peak, path, name;
+			File.delete(raw ++ ".osc");
 			file = SoundFile.openRead(raw);
 			data = FloatArray.newClear(file.numFrames);
 			file.readData(data);

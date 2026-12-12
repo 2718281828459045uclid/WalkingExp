@@ -18,6 +18,8 @@ extends Node3D
 ##   lesson root        src/lessons/laplacian_and_flow.gd: Return steps,
 ##                      Shift+Return takes an explicit step, Backspace
 ##                      resets; writes describe() into HUD/FlowLabel
+##   tools/godot/capture.gd   the windowed render check waits for
+##                      is_ready() (group computes_after_start)
 ##
 ## The node uses the source mesh's own coordinates: place it like the
 ## source's parent (Rocks), and the copy stands where the node stands.
@@ -25,6 +27,10 @@ extends Node3D
 ## Not changed by the flow: Lesson 15's holds, which the climbing face
 ## finds in its SDF, and Lesson 09's curvature colors (CUSTOM0 is copied
 ## from the source vertex, so the colors stay those of the unflowed rock).
+
+## Group of nodes that compute after the scene starts and report
+## is_ready(); tools/godot/capture.gd waits for them.
+const COMPUTES_AFTER_START := &"computes_after_start"
 
 @export var source: Node3D
 @export var inspector: HalfedgeInspector
@@ -80,6 +86,12 @@ var _result_bound := PackedFloat64Array()
 
 
 func _ready() -> void:
+	# Q: Why join a group?
+	# A: The start steps run on a worker thread for a few hundred frames
+	#    after the scene starts. tools/render_check.sh takes its screenshot
+	#    after 60 frames, but waits while a node of this group reports
+	#    is_ready() false, so that the image shows the flowed copy.
+	add_to_group(COMPUTES_AFTER_START)
 	_mesh_instance = MeshInstance3D.new()
 	add_child(_mesh_instance, false, Node.INTERNAL_MODE_FRONT)
 	var body := StaticBody3D.new()
@@ -113,6 +125,12 @@ func reset() -> void:
 ## No step running or waiting.
 func is_idle() -> bool:
 	return not busy and queued.is_empty() and not _reset_pending and flow != null
+
+
+## For the group computes_after_start: the flow exists and no step runs or
+## waits, so the start steps have ended.
+func is_ready() -> bool:
+	return is_idle()
 
 
 func _process(_delta: float) -> void:

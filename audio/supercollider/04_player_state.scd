@@ -6,7 +6,7 @@
 //   /player/ground name                  (sent on change: floor, steep, air)
 // This file uses sclang only. It does not boot the server.
 //
-// Run block 1, then start game/scenes/lessons/04_osc_bridge.tscn (F6).
+// Run block 1, then start game/scenes/lessons/04_osc_bridge.tscn (Cmd+R).
 // Block 2 prints a summary twice per second. Block 3 stops everything.
 
 

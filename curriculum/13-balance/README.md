@@ -1,6 +1,6 @@
 # Lesson 13. Balance
 
-Lesson scene: `game/scenes/lessons/13_balance.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–12 are unchanged; the Lesson 12 scene has no balance measurement and no push keys.
+Lesson scene: `game/scenes/lessons/13_balance.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–12 are unchanged; the Lesson 12 scene has no balance measurement and no push keys.
 
 ## 1. Orientation
 
@@ -15,7 +15,7 @@ The method: `BalanceMonitor`, a new node in the scene, reads the `FootRig` of Le
 
 The measurement is static balance: c over the support polygon. Section 4 shows that walking is not statically balanced. Lesson 14 drives the weight shift from the stick and triggers; a step that answers a push is exercise E4.
 
-Goal served (`plan.md`): "a humanoid player that can walk, crawl, climb, and balance"; "procedural soundscapes and music that respond to the player's movement".
+Goal served (`plan.md`): "a humanoid player that can walk, crawl, climb, and balance"; "so that the player's movements and environment influence the audio as well as the composition".
 
 Files:
 
@@ -40,7 +40,7 @@ Reading:
 
 - David A. Winter, *Biomechanics and Motor Control of Human Movement*, 4th ed., chapter 4 (anthropometry): Table 4.1, segment mass fractions and center-of-mass locations; the whole-body center of mass as a weighted sum.
 - A. M. Andrew, "Another efficient algorithm for convex hulls in two dimensions", *Information Processing Letters* 9 (1979): the monotone chain. M. de Berg et al., *Computational Geometry: Algorithms and Applications*, 3rd ed., chapter 1 (convex hulls, the left-turn test, degenerate cases).
-- Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (`discreteDifferentialGeometry.pdf`), section 5.1 "Vector Area", pp. 85–87: the signed area of a polygon, positive for counterclockwise vertices, and the area as ½ Σ pᵢ × pᵢ₊₁ (Exercise 5.1). `SupportPolygon.area()` is this formula; the tests use its sign to check the orientation of a hull.
+- Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (`discreteDifferentialGeometry.pdf`), section 5.1 "Vector Area", pp. 85–87: the signed area of a polygon, positive for counterclockwise vertices, and the area as ½ Σ pᵢ × pᵢ₊₁ (derived on p. 86; Exercise 5.1 shows that the signed triangles (q, pᵢ, pᵢ₊₁) from any point q give the same sum). `SupportPolygon.area()` is this formula; the tests use its sign to check the orientation of a hull.
 
 ## 2. Predict
 
@@ -65,7 +65,7 @@ The mass table (Winter, Table 4.1): fraction of body mass f and position of the 
 - **P5.** Monotone chain. Sort the points by x, then walk left to right, keeping a list. Before each new point, remove the last kept point while the last two kept points and the new one do not make a left turn. Run it by hand on (0,0), (1,1), (2,0), (1,−1), (1,0). What is left after the lower and the upper pass? What is the cost for n points?
 - **P6.** Signed distance. For a convex polygon with counterclockwise corners, write a test for "p is inside" using P4, and the distance from p to one edge. Why is the distance to the polygon from an outside point the minimum over the edges, and why is the distance from an inside point also that minimum? What should the margin be with one foot down, or with none?
 - **P7.** The inverted pendulum. A point mass at height L over a pivot, leaning by a horizontal offset s (small). Derive s'' = (g/L) s. Add a restoring acceleration −kp s − kd s'. For which kp does the body come back? With L = 0.96 m, kp = 20 s⁻² and kd = 4 s⁻¹, compute the natural frequency ω = √(kp − g/L) and the damping ratio ζ = kd/(2ω). A push adds 0.4 m/s at once. Estimate the largest offset.
-- **P8.** Walking. Lesson 12 keeps exactly one foot planted for most of each step (the swings of the two feet do not overlap). Where is c during a single-support phase, relative to the stance foot? Guess the fraction of walking ticks on which c lies over the support polygon.
+- **P8.** Walking. Lesson 12 keeps one foot planted, not two, for most of each step (the swings of the two feet do not overlap). Where is c during a single-support phase, relative to the stance foot? Guess the fraction of walking ticks on which c lies over the support polygon.
 
 ## 3. Read
 
@@ -79,14 +79,14 @@ The table's values live in the script's defaults and in `data/body/winter_segmen
 
 Three functions. `segment_centers()` reads each endpoint from `Skeleton3D.get_bone_global_pose()` (the bone's transform in the skeleton's frame) and interpolates with the ratio. `weighted_mean()` is the formula of P2. Read its Q/A on the precision of the sums. `compute()` chains the two.
 
-`get_bone_global_pose()` returns what the skeleton last computed. When the pose was set in the same frame, `force_update_all_bone_transforms()` must run first (Lesson 11). `BalanceMonitor` avoids the question by running before the player (3.5).
+`get_bone_global_pose()` returns what the skeleton last computed. When the pose was set in the same frame, `force_update_all_bone_transforms()` must run first (Lesson 11). `BalanceMonitor` avoids the question by running before the player (3.5). With the `TwoBoneIK3D` solver (Q, Lesson 12) this is not enough: the modifier bends the legs during the skeleton's update, and the skeleton restores the unmodified pose afterward (Lesson 12, 3.4). The monitor then reads the walk cycle's leg angles, both for the leg segments and for the soles. Standing at the spawn with that solver, the polygon is the symmetric rectangle of the walk cycle's stance (4 corners, margin +0.062 m), not the staggered feet on the screen (6 corners, +0.030 m). The monitor accepts this error (decision 0013); its numbers in this lesson are for the own IK and the walk cycle.
 
 ### 3.3 `support_polygon.gd`
 
 Read the header and its diagram of the ground coordinates: P4. Then in order:
 
 - `cross()`: the z component of the 2D cross product, formed in 64-bit floats from 32-bit inputs.
-- `convex_hull()`: read the Q/A on `sort()`, the lower and upper chains, and the Q/A on dropping the last point of each chain: P5. Note the `<= 0.0` in the turn test: collinear points are removed, so a hull corner is always a true corner. Read the special cases at the end: fewer than three distinct points, and all points on a line.
+- `convex_hull()`: read the Q/A on `sort()`, the lower and upper chains, and the Q/A on dropping the last point of each chain: P5. Note the `<= 0.0` in the turn test: collinear points are removed, so a hull corner is always a true corner. Read the special cases: fewer than three distinct points (before the chains) and all points on a line (at the end).
 - `distance_to_segment()`: the projection parameter t, clamped. Read its Q/A.
 - `signed_distance()`: one loop over the edges computes both the nearest distance and the inside test. Read the Q/A: P6. Fewer than three corners give a negative distance; no corners give −∞.
 - `area()`: the shoelace formula, DDG section 5.1.
@@ -102,37 +102,37 @@ Read the header: P7 in code. `step()` and its Q/A: the velocity is updated first
 Read the header: the six steps of a tick. Then:
 
 - `_ready()`: read the Q/A on `process_physics_priority = -1`. The monitor runs before `Player` and therefore reads the pose of the previous tick, which is the pose on the screen.
-- `measure()`: the center of mass in the skeleton's frame, then in world space; `center_height` is its height above the rig's origin (the feet). The corners of the feet in contact go to the hull.
+- `measure()`: the center of mass in the skeleton's frame, then in world space; `center_height` is its height above the rig's origin (the feet). The corners of the feet in contact go to the hull; each foot's corners are computed once and passed to the contact test.
 - `foot_in_contact()`: read its Q/A. A planted foot counts. A foot that is not planted counts when its lowest sole corner is within `contact_tolerance` (0.02 m) of the ground under it. Why the second rule: at rest, the phase stops where the walk left it, and at phase 0 the left foot is in mid-swing (Lesson 12, `test_12_foot_rig.gd`). With the walk amount at 0, that foot stands on the ground but is not planted.
-- `sole_corners()`: the foot capsule of `BodyProportions.bone_specs()` seen from below, a rectangle 2 r wide from the heel to the toes.
+- `sole_corners()`: the foot capsule of `BodyProportions.bone_specs()` seen from below is a stadium 2 r wide, with half circles at the heel and the toes. The corners are those of its bounding rectangle, from the heel to the toes, on the sole plane.
 - `next_state()`: the table in its comment, and the Q/A on hysteresis.
-- `_send()` and `balance_arguments()`: the layout of the two messages (3.7).
-- `_sway()`: the pendulum's height is the measured `center_height`. Read the Q/A on moving the rig and not the player.
+- `_send()` and `balance_arguments()`: the layout of the two messages (3.7), and the Q/A on the margin in the state message.
+- `_sway()`: the pendulum's height is the measured `center_height`, the height above the soles: the soles are the pivot of P7. Read the Q/A on moving the rig and not the player.
 - `_draw_debug()`: an `ImmediateMesh` rebuilt every tick with `PRIMITIVE_LINES`: the polygon's edges, c, its plumb line and its ground point, all in the state's color; the segment centers as small white crosses. The material is unshaded, takes the vertex color, and ignores depth, so the lines show through the body. `FootRig` draws its rays the same way (Lesson 12).
 
 `test_13_balance.gd` drives a `FootRig` on a floor box by hand, as `test_12_foot_rig.gd` does, and calls `measure()` itself.
 
 ### 3.6 The scene
 
-`13_balance.tscn` is the Lesson 12 scene with three changes: the root script (`balance.gd`), the root's name, and the node `BalanceMonitor` before `HUD`, whose `rig` points to `Player/BodyMesh/Rig` and whose `masses` is the Winter `.tres`. `balance.gd` reads Shift from the key event: Shift + 2 pushes left, Shift + 3 pushes backward.
+`13_balance.tscn` is the Lesson 12 scene with four changes: the root script (`balance.gd`), the root's name, the node `BalanceMonitor` before `HUD`, whose `rig` points to `Player/BodyMesh/Rig` and whose `masses` is the Winter `.tres`, and a taller `HUD/RockLabel` (`offset_bottom` 304 instead of 252) for the two new lines. `balance.gd` reads Shift from the key event: Shift + 2 pushes left, Shift + 3 pushes backward.
 
 ### 3.7 OSC
 
 ```
 /body/balance        margin state x z height   (f i f f f), send_rate_hz (30) per second
-/body/balance/state  name                       (s), on every change of state
+/body/balance/state  name margin                (s f), on every change of state
 ```
 
-margin is −1000 when no foot touches the ground (−∞ is not portable over OSC). x and z are the ground point of c, height is c above the feet. `13_balance.scd` stores the values in `~balance`, prints each state change, and (blocks 2 and 3, with a server you boot) plays a tone that rises as the margin shrinks and beats when c is outside.
+margin is −1000 when no foot touches the ground (−∞ is not portable over OSC). x and z are the ground point of c, height is c above the feet. The state message carries the margin of the tick that changed the state. The stream's last margin is one or two ticks older; in the walk of O6 it had the other sign at each of the 39 changes, because the margin crosses both thresholds within one tick (O3). `13_balance.scd` stores the values in `~balance`, prints each state change, and (blocks 2 and 3, with a server you boot) plays a tone that rises as the margin shrinks and beats when c is outside.
 
 ## 4. Run and observe
 
 Start the lesson scene. The lines are on (key 1 toggles them): the support polygon on the ground, c as a cross in the body, its plumb line, and its ground point, green for stable, yellow for marginal, red for outside, gray for no support. The HUD at the top right shows the state, the margin, the height of c above the feet and the sway.
 
 - **O1.** Stand still. Read the height of c and the margin. Compare with P1. Why is the height lower than your P1 answer, and why is the polygon not the rectangle of P3? Look at the feet from above (arrow keys).
-- **O2.** Press 2 (push right), 3 (forward), Shift + 3 (backward). For each, watch the margin and the state. Which push comes closest to the edge? Press 2 twice in quick succession.
+- **O2.** Press 2 (push right), Shift + 2 (left), 3 (forward), Shift + 3 (backward). For each, watch the margin and the state. Which push comes closest to the edge? Press 2 twice in quick succession.
 - **O3.** Walk at full stick and watch the colors. How often is c over the polygon? Compare with P8. Then walk at a third of the stick.
-- **O4.** Press Q (Lesson 12) to switch the legs to the walk cycle, then stand still and walk. What happens to the polygon? Why does the margin still make sense?
+- **O4.** Press Q twice (Lesson 12), until the HUD reads "walk cycle", then stand still and walk. (One press selects `TwoBoneIK3D`; see 3.2.) What happens to the polygon? Why does the margin still make sense?
 - **O5.** Walk off the far end of the staircase (Lesson 12 O3), a drop of about 1.3 m. What does the monitor report in the air? Which message reaches SuperCollider on landing, and how long does that state last?
 - **O6.** Start `audio/supercollider/13_balance.scd` (block 1) and walk. Count the state changes per second. Then boot the server yourself and run blocks 2 and 3; push the body with Shift + 3.
 - **O7.** In a scratch script, time `SupportPolygon.convex_hull()` with `signed_distance()` on the eight corners of two feet, `CenterOfMass.compute()`, and `BalanceMonitor.measure()`.
@@ -181,12 +181,12 @@ A common factor cancels between numerator and denominator: c does not change. Th
 
 <details><summary>P3</summary>
 
-The hull is the rectangle around both soles: x from −0.14 to 0.14 m, from 0.06 m behind to 0.18 m ahead of the ankles. Four corners (the inner corners of the soles lie inside), area 0.28 × 0.24 = 0.0672 m². The midpoint between the ankles is 0.14 m from the side edges, 0.18 m from the front and 0.06 m from the back edge: margin 0.06 m, back edge nearest. A body stands closer to falling backward than forward.
+The hull is the rectangle around both soles: x from −0.14 to 0.14 m, from 0.06 m behind to 0.18 m ahead of the ankles. Four corners: the inner corners of the soles lie on the front and back edges (collinear), and the hull drops them. Area 0.28 × 0.24 = 0.0672 m². The midpoint between the ankles is 0.14 m from the side edges, 0.18 m from the front and 0.06 m from the back edge: margin 0.06 m, back edge nearest. A body stands closer to falling backward than forward.
 </details>
 
 <details><summary>P4</summary>
 
-Positive is a left turn (counterclockwise) when x points right and y up. Seen from above, with x to the right, −z points up the page (the body faces −z, and "forward" is up on a map). In (x, z) the page's up direction would be −z's opposite: the picture would be mirrored, a counterclockwise turn on the screen would have a negative cross product, and every "left" in the comments would mean right. (x, −z) keeps the top view and the textbook's orientation the same. `test_13_support_polygon.gd` checks it: right, then forward gives positive area.
+Positive is a left turn (counterclockwise) when x points right and y up. Seen from above, with x to the right, −z points up the page (the body faces −z, and "forward" is up on a map). Plotted as (x, z) with the second coordinate up, +z would point up the page, but the top view has −z up: the picture would be mirrored, a counterclockwise turn on the screen would have a negative cross product, and every "left" in the comments would mean right. (x, −z) keeps the top view and the textbook's orientation the same. `test_13_support_polygon.gd` checks it: right, then forward gives positive area.
 </details>
 
 <details><summary>P5</summary>
@@ -206,22 +206,22 @@ Gravity's torque about the pivot is m g L sin θ, the moment of inertia m L², s
 
 <details><summary>P8</summary>
 
-In single support, c lies between the two hips, 0.10 m or more beside the stance foot's midline; the stance sole is 0.08 m wide. c is outside. A `FootRig` driven by hand on a flat floor at 3 m/s: in 480 ticks (after a 2 s start), 34 had both feet in contact and c over the polygon; 446 had one foot and c outside (93 %). The margin ranged from −0.236 to +0.065 m, median −0.086 m. Walking is not statically balanced.
+In single support, c lies between the two hips, about 0.10 m beside the stance foot's midline (0.096 m at least, measured); the stance sole is 0.08 m wide. c is outside. A `FootRig` driven by hand on a flat floor at 3 m/s: in 480 ticks (after a 2 s start), 34 had both feet in contact and c over the polygon; 446 had one foot and c outside (93 %). The margin ranged from −0.236 to +0.065 m, median −0.085 m. Walking is not statically balanced.
 </details>
 
 <details><summary>O1</summary>
 
-At the spawn: c 0.961 m above the feet, margin +0.030 m, state stable, a polygon of 6 corners and 0.081 m². On a flat floor (driven by hand) the same stance gives 0.969 m and +0.027 m. c is lower than the rest pose's 0.998 m because the legs are bent: Lesson 12 lowers the pelvis until both feet are in reach. The polygon is not a rectangle because the feet are staggered: at phase 0 the left foot stands where its interrupted swing left it, up to 0.36 m ahead of the rig's origin. The nearest edge is the diagonal at the back that joins the right heel to the left foot.
+At the spawn: c 0.961 m above the feet, margin +0.030 m, state stable, a polygon of 6 corners and 0.081 m². On a flat floor (driven by hand) the same stance gives 0.969 m and +0.027 m. c is lower than the rest pose's 0.998 m because the legs are bent: Lesson 12 lowers the pelvis until both feet are in reach. The polygon is not a rectangle because the feet are staggered: at phase 0 the left foot stands where its interrupted swing left it, up to 0.35 m ahead of the rig's origin. The nearest edge is the diagonal at the back that joins the right heel to the left foot.
 </details>
 
 <details><summary>O2</summary>
 
-Measured at the spawn with `push_speed` 0.4 m/s: the sway peaks at 0.058 m for each push. Right: smallest margin +0.028 m, stays stable; the nearest edge is the diagonal at the back, not a side edge, and a sideways sway barely changes the distance to it. Forward: +0.028 m, stable. Backward: −0.004 m; the state goes stable → marginal → outside and back. Two pushes to the right: sway 0.116 m, smallest margin +0.026 m, against the right edge. Every sway decays below 1 mm.
+Measured at the spawn with `push_speed` 0.4 m/s, margin +0.030 m before the push: the sway peaks at 0.058 m for each push, and c moves 0.052 m (the feet and part of the legs stay behind). The nearest edge is the diagonal at the back (O1), from the right heel to the left heel; its outward normal points back and to the left. Right: c moves away from that diagonal, and the margin grows to +0.059 m at the peak; the smallest margin, +0.028 m, comes from the overshoot back to the left (about 7 % of the peak at ζ = 0.64), and the state stays stable. Left (Shift + 2): c moves toward the diagonal; the margin falls to +0.005 m, and the state goes stable → marginal → stable. Forward: the margin grows to +0.059 m, smallest +0.028 m, stable. Backward: −0.004 m; the state goes stable → marginal → outside and back. Backward comes closest to the edge, then left. Two pushes to the right on consecutive ticks: sway 0.116 m; at the peak c is nearest the right edge, margin +0.034 m; the smallest margin, +0.026 m, again comes from the overshoot toward the back diagonal. Every sway decays below 1 mm.
 </details>
 
 <details><summary>O3</summary>
 
-In the scene, walking uphill from the spawn at full stick for 5 s: 248 of 300 ticks outside, 52 stable, none marginal. The state jumps between outside and stable at each change of support; the margin goes from about +0.06 to about −0.2 m within one tick, with no stop in the marginal band. At a third of the stick (1 m/s, driven by hand), 187 of 480 ticks were stable: the swing arc is lower at a small amount (`step_height` × amount = 0.033 m), and the swing foot spends more of its swing within `contact_tolerance` of the ground, where it counts as support.
+In the scene, walking uphill from the spawn at full stick for 5 s: 248 of 300 ticks outside, 52 stable, none marginal. The state jumps between outside and stable at each change of support; the margin goes from about +0.06 to about −0.2 m within one tick, with no stop in the marginal band. At a third of the stick the body walks at 0.65 m/s, not 1 m/s: the move actions have a deadzone of 0.15, and the Lesson 13 scene assigns no `StickResponse`, so the speed is (1/3 − 0.15) / 0.85 × 3 m/s. In 8 s at that stick, 144 of 480 ticks were stable (30 %, against 17 % at full stick). The swing arc is lower at a small amount (`step_height` × amount = 0.10 × 0.22 = 0.022 m), and the swing foot spends more of its swing within `contact_tolerance` of the ground, where it counts as support. A `FootRig` driven by hand on a flat floor at 1 m/s (amount 1/3) gives 187 of 480 stable ticks.
 </details>
 
 <details><summary>O4</summary>
@@ -231,17 +231,17 @@ With the walk cycle, `FootRig` plants nothing, and `foot_in_contact()` decides b
 
 <details><summary>O5</summary>
 
-In the air no foot touches: the polygon is empty, the state is "none", the margin reads "none" on the HUD and −1000 over OSC, and the lines turn gray. Measured by raising the player 1.3 m in a scratch script (after 3 s of walking uphill): 30 ticks of "none", then "outside" with a margin of −0.060 m on the landing tick. On the next ticks both feet count again, but the staggered stance on the slope gives a margin of only +0.008 m. That is below the hysteresis band (0.01 m), so the state stays "outside" while the body stands still: the band of T4 at work, here against the reader's intuition.
+In the air no foot touches: the polygon is empty, the state is "none", the margin reads "none" on the HUD and −1000 over OSC, and the lines turn gray. Measured in a scratch script: stand 1 s, walk uphill 3 s at full stick, release, stand 1 s, then raise the player by 1.3 m. Standing before the raise, the state is "outside" at −0.068 m: one foot counts (a polygon of 4 corners). The first tick after the raise still reports this standing pose, because the monitor reads the pose of the previous tick (3.5, `_ready()`). 30 ticks of "none" follow, then one tick of "outside" at −0.060 m with one foot down (4 corners); this tick sends `/body/balance/state` "outside" with −0.060 to SuperCollider. On the next tick both feet count (6 corners), but the staggered stance on the slope gives a margin of only +0.008 m. That is below the hysteresis band (0.01 m), so the state stays "outside" while the body stands still: the band of T4 at work. The one-foot tick read −0.060 m in each of the three runs given here; the two-foot margin after it depends on where the feet land and can fall on either side of the band: raised at the moment of release, the body lands at +0.005 m (outside); walking at once from the spawn (no second of standing) and raised 0.5 s after the release, it lands at +0.013 m (marginal).
 </details>
 
 <details><summary>O6</summary>
 
-The state changes at each change of support: 39 changes in 5 s of walking at full stick in the scene, about 8 per second, twice per step (4.29 steps per second, Lesson 12 P8). The stream runs at 30 messages per second. Each `/body/balance` is 44 bytes (`test_13_balance_scene.gd`). Rendered offline (NRT), the tone peaks at 0.052 with a margin of 0.05 m and at 0.16 outside, where the second voice beats at 3 Hz.
+The state changes at each change of support: 39 changes in 5 s of walking at full stick in the scene, about 8 per second, twice per step (4.29 steps per second, Lesson 12 P8). Each printed line shows the margin that came with the state: positive for "stable", negative for "outside". The stream runs at 30 messages per second. Each `/body/balance` is 44 bytes (`test_13_balance_scene.gd`). Rendered offline (NRT), the tone peaks at 0.052 with a margin of 0.05 m and at 0.16 outside, where the second voice beats at 3 Hz.
 </details>
 
 <details><summary>O7</summary>
 
-Headless, mean of 10 000 calls: hull and signed distance of eight points 9.8 µs. `CenterOfMass.compute()` 11.9 µs (mean of 1000). `measure()` 31 µs on the floor box (two feet, one ray for an unplanted foot); `measure_milliseconds` reads 0.06–0.12 ms in the scene. The contact test adds about one ray per tick while a foot is not planted: in the scene, `FootRig.ray_count` reached 742 after 6 s (1 s standing, 5 s walking), against about one ray per tick for `FootRig` alone (Lesson 12 P9).
+Headless, mean of 10 000 calls: hull and signed distance of eight points 9.7–13 µs over several sessions; within one session the sole corners at the spawn read about 1 µs more than two rectangles placed by hand. `CenterOfMass.compute()` 11.8–13 µs (mean of 1000). `measure()` (mean of 1000; two feet, one ray for the unplanted foot), standing at the spawn: 31–34 µs on a floor box and 48–57 µs in the lesson scene. A single `ground_ray()` costs 2–3.5 µs in either setup, so the ray does not account for the difference. In the scene over 5 s of walking, `measure_milliseconds` has a median of 0.11–0.14 ms and a 10th to 90th percentile range of 0.10–0.20 ms across runs; these percentiles vary with the load of the machine. The contact test adds about one ray per tick while a foot is not planted: in the scene, `FootRig.ray_count` reached 756 after 6 s (1 s standing, 5 s walking), against about one ray per tick for `FootRig` alone (Lesson 12 P9).
 </details>
 
 <details><summary>T1</summary>
@@ -251,7 +251,7 @@ Only the planted foot counts. At the spawn the polygon is the right sole alone (
 
 <details><summary>T2</summary>
 
-g/L = 10.21 s⁻² at the spawn. kp = 5: the restoring push is weaker than gravity; after a 0.4 m/s push the sway reaches the 0.3 m limit after 1.52 s and stays there. kp = 10, just below g/L: the push is damped first and the sway then creeps outward; 0.25 m after 20 s. Without a push nothing moves: s = 0 is an equilibrium, an unstable one, and the simulation starts exactly on it.
+g/L = 10.21 s⁻² at the spawn. kp = 5: the restoring push is weaker than gravity; after a 0.4 m/s push the sway reaches the 0.3 m limit after 1.52 s and stays there. kp = 10, just below g/L: the push is damped first and the sway then creeps outward; 0.25 m after 20 s. Without a push nothing moves: s = 0 is an equilibrium, an unstable one, and the simulation starts on it.
 </details>
 
 <details><summary>T3</summary>
@@ -261,7 +261,7 @@ kd = 0: the amplitude is 0.1279 m in the first and in the last two of ten second
 
 <details><summary>T4</summary>
 
-No difference while walking: 39 changes in 5 s with h = 0.01 m and 39 with h = 0. The margin jumps across both thresholds within one tick (O3), so it never lingers in a band. The band matters for a slow motion through a threshold: a body that leans slowly to the edge, or (Lesson 14) a weight shift held by a trigger near the edge. It also keeps a state that is no longer true: O5.
+No difference while walking: 39 changes in 5 s with h = 0.01 m and 39 with h = 0. The margin jumps across both thresholds within one tick (O3), so it never lingers in a band. The band matters for a slow motion through a threshold: a body that leans toward the edge over many seconds, or (Lesson 14) a weight shift held by a trigger near the edge. It also keeps a state that is no longer true: O5.
 </details>
 
 <details><summary>T5</summary>

@@ -4,7 +4,7 @@
 
 This lesson opens the project, maps the editor onto the files on disk, and confirms that the controller and SuperCollider work. No new code is written.
 
-Goal served (`plan.md`): "a robust editing interface that separates code and assets."
+Goal served (`plan.md`): "a robust editing interface that separates code and assets".
 
 Files: `game/project.godot`, `game/scenes/sandbox.tscn`, `game/scenes/player.tscn`, `game/data/terrain/*.tres`, `audio/supercollider/00_osc_monitor.scd`.
 
@@ -50,11 +50,11 @@ Read the comment block at the top of `game/src/terrain/terrain.gd`. Check P2.
 
 Controls are listed in the repository `README.md`.
 
-- **O1.** Open `res://scenes/sandbox.tscn` and press F6 (Run Current Scene). F5 runs the project's main scene instead, which is the newest lesson's scene (see `curriculum/README.md`). Walk to the top of the central hill. Press Tab to cycle the terrain views and N to cycle normal methods. Note what changes on screen for each. (Lesson 01 explains them.)
+- **O1.** Open `res://scenes/sandbox.tscn` and press Cmd+R (Run Current Scene; F6 on Windows and Linux). Cmd+B (Run Project; F5 on Windows and Linux) runs the project's main scene instead, which is the newest lesson's scene (see `curriculum/README.md`). Walk to the top of the central hill. Press Tab to cycle the terrain views and N to cycle normal methods. Note what changes on screen for each. (Lesson 01 explains them.)
 - **O2.** Stop the game. Select the `Terrain` node. In the Inspector, expand **Field** and drag **Mound Height**. Watch the viewport. Save (Cmd+S), then run `git status` in a terminal. Which file changed: the scene or the `.tres`? Why?
 - **O3.** Run the game again. In the Scene dock, switch from **Local** to **Remote** (tabs at the top of the dock). Select `Player` and change **Walk Speed** while walking. Stop the game. Is the new value still there?
 - **O4.** With a gamepad connected, push the left stick a quarter, half, and all the way. Does speed scale with deflection? Is there a dead region near the center? Note your observations for Lesson 14.
-- **O5.** Select the `Sun` node and rotate it in the viewport. What happens to the rock-colored areas of the terrain? (They do not move. Why not?)
+- **O5.** Select the `Sun` node and rotate it in the viewport. What happens to the rock-colored areas of the terrain? Do they move with the light, and why or why not?
 
 ## 5. Tweak
 
@@ -96,6 +96,11 @@ Text. `.tscn` (text scene) files list resources and nodes in an INI-like format.
 - A **Resource** is a data object that is not in the tree: a mesh, a material, a texture, a set of parameters (`.tres`). Several nodes can share one Resource. In this project, `data/` holds Resources that describe *what* (parameters, assets); `scenes/` holds trees that describe *where and how* things are assembled.
 </details>
 
+<details><summary>O1</summary>
+
+The HUD names the view and the normal method. Tab steps the view: lit (sunlight on the grass, dirt and rock colors), normals (the normal written as a color, n · 0.5 + 0.5, without lighting), and slope (0° blue to 45° red; 45° is the steepest ground the player can walk). N steps the normal method: analytic, finite difference, face averaged. The normals and slope views change with the method; the lit view changes little. At the default 129 vertices per side the face-averaged normals differ from the analytic ones by 0.66° on average (Lesson 01, reference measurements), too little to see in the lit view. Lesson 01 explains the views and the methods, and its O2 and O4 settings make the differences visible.
+</details>
+
 <details><summary>O2</summary>
 
 The `.tres` file changed, not the scene. The scene holds a reference to the resource; the values live in the resource file. Editing a shared resource changes it for every scene that uses it. To change one scene's terrain without affecting others, assign a duplicate (T1).
@@ -106,7 +111,22 @@ The `.tres` file changed, not the scene. The scene holds a reference to the reso
 No. The Remote tree edits the running game process. Nothing is written to disk. It is a tool for tuning: find a good value while playing, then type it into the Local scene.
 </details>
 
+<details><summary>O4</summary>
+
+This record has no fixed answer: the values at rest and at full deflection depend on the controller. What the code fixes is the mapping. The sandbox player reads the stick with `Input.get_vector()` and no deadzone argument (`_read_stick()` in `player.gd`), so Godot uses the deadzone of the four move actions, 0.15 in the `[input]` section of `project.godot`. A raw magnitude below 0.15 gives zero: that is the dead region near the center. Above it the magnitude is rescaled along a straight line, (m − 0.15) / 0.85, and reaches 1 at full deflection. With `walk_speed` 3 m/s, a quarter deflection (0.25) gives 0.35 m/s, a half 1.24 m/s, full deflection 3 m/s. The velocity approaches this target over a fraction of a second (`responsiveness` 8), so read the speed after it settles. Lesson 02 (P6) derives the same numbers and replaces the mapping with a response curve; Lesson 14 returns to deadzone shapes and to the triggers.
+</details>
+
 <details><summary>O5</summary>
 
-The rock coloring depends on the surface normal alone (`slope_degrees` in `terrain.gdshader`), not on the light direction. Light changes the brightness of every surface; the material assignment does not move. Lesson 17 replaces Godot's lighting function and makes the relationship between normal and light explicit.
+They do not move. The rock coloring depends on the surface normal alone (`slope_degrees` in `terrain.gdshader`), not on the light direction. Light changes the brightness of every surface; the material assignment does not move. Lesson 17 replaces Godot's lighting function and makes the relationship between normal and light explicit.
+</details>
+
+<details><summary>T1</summary>
+
+The terrain in the viewport changes as soon as **Field** points at the duplicate: `terrain.gd` is a `@tool` script and rebuilds the mesh in the editor. Edits to the duplicate leave `sandbox_height_field.tres` unchanged, and with it every scene that uses that file. After a save, the scene's `[ext_resource]` line for the field names the new file, and the duplicate is a new file in `data/terrain/`. No code changed: the scene chose the asset. Assign `sandbox_height_field.tres` again before Lesson 01, whose numbers use it.
+</details>
+
+<details><summary>T2</summary>
+
+The diff adds one entry under `[input]`: `lesson00_probe={ "deadzone": 0.2, "events": [...] }` with two objects. The `InputEventKey` stores H as 72 in `keycode` or in `physical_keycode`, by the choice made in the key dialog; the `InputEventJoypadButton` has `"button_index":0`. `"device":-1` in both means any device. 0.2 is Godot's default deadzone for a new action; the actions of this project carry the values they were given. The script names the action by its string only, so a misspelled name in `is_action_pressed()` prints an error instead of failing to compile. The print appears in the Output panel for H and for the south button. After the removal, `git diff game/project.godot` shows no change.
 </details>

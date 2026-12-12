@@ -1,6 +1,6 @@
 # Lesson 26. Plants from rules
 
-Lesson scene: `game/scenes/lessons/26_plants_from_rules.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–25 are unchanged.
+Lesson scene: `game/scenes/lessons/26_plants_from_rules.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–25 are unchanged.
 
 ## 1. Orientation
 
@@ -43,7 +43,7 @@ Files:
 | `game/tests/test_26_plant_math.gd`, `test_26_plants_scene.gd` | Tests (section 3.9). |
 | `docs/decisions/0026-plants-from-rules.md` | Why two generators, Poisson candidates, rules that remove and never move, chunked MultiMeshes, this vertex encoding. |
 
-Controls, in the running game: **Home** cycles the plant views: lit; root weight (UV2.x); branch weight (UV2.y); branch order (CUSTOM0.w); instance phase (INSTANCE_CUSTOM.x); moisture (INSTANCE_CUSTOM.y). The debug views draw the value as emitted color on a ramp from dark blue (0) through green to yellow (1); the order view uses one color per order (brown 0, orange 1, green 2, blue 3, purple 4 and above). **End** cycles the layer sets: all, grass alone, scrub alone, trees alone, none. **Insert** switches distance culling off and on: off, every chunk draws its near level of detail at any distance and the far level is hidden. Every key of the Lesson 25 scene still works. No gamepad button is free; the keys have none.
+Controls, in the running game: **Home** cycles the plant views: lit; root weight (UV2.x); branch weight (UV2.y); branch order (CUSTOM0.w); instance phase (INSTANCE_CUSTOM.x); moisture (INSTANCE_CUSTOM.y). The debug views draw the value as emitted color on a ramp from dark blue (0) through green to yellow (1); the order view uses one color per order (brown 0, orange 1, green 2, blue 3, purple 4 and above). **End** cycles the layer sets: all, grass alone, scrub alone, trees alone, none. **Insert** switches distance culling off and on: off, every chunk draws its near level of detail at any distance and the far level is hidden. Every key of the Lesson 25 scene still works. No standard gamepad button is free; the keys have none.
 
 The HUD label `PlantLabel` sits below Lesson 25's `StreamLabel` (top left; F7 swaps the labels with the other lessons' labels). While Lesson 24's view is off (the scene starts so), Lesson 24's `WaterLabel` is hidden and `StreamLabel` moves up; **Space** brings it back. While `WaterLabel` is shown, `PlantLabel` keeps its key line only: at the project's 1280 × 720 window the full plant lines would overlap `LightLabel`. `PlantLabel` lists the keys and their states; per layer the kept candidates, the spacing, the count removed by each rule, the variants, the triangles of one plant and of the layer, the chunk nodes and the drawing distances; and the build times.
 
@@ -51,6 +51,7 @@ Reading:
 
 - Przemyslaw Prusinkiewicz, Aristid Lindenmayer, *The Algorithmic Beauty of Plants*, Springer-Verlag, New York, 1990 (ABOP; the authors distribute it as a PDF on algorithmicbotany.org). Chapter 1: §1.2 (DOL-systems), §1.3 (turtle interpretation), §1.5 (three dimensions), §1.6 (branching structures), §1.7 (stochastic L-systems), §1.10 (parametric L-systems). Chapter 2 (trees): the $ symbol and tropism.
 - Adam Runions, Brendan Lane, Przemyslaw Prusinkiewicz, "Modeling Trees with a Space Colonization Algorithm", *Eurographics Workshop on Natural Phenomena*, 2007, 63–70.
+- K. Shinozaki, K. Yoda, K. Hozumi, T. Kira, "A quantitative analysis of plant form — the pipe model theory. I. Basic analyses", *Japanese Journal of Ecology* 14(3), 1964, 97–105: the pipe model behind the radii of `SpaceColonization` (r^n = Σ r_child^n).
 - Robert Bridson, "Fast Poisson Disk Sampling in Arbitrary Dimensions", *ACM SIGGRAPH 2007 Sketches*, article 22. Two pages.
 - Robert L. Cook, "Stochastic Sampling in Computer Graphics", *ACM Transactions on Graphics* 5(1), 1986, 51–72: section on Poisson-disk distributions and dart throwing.
 - K. J. Beven, M. J. Kirkby, "A physically based, variable contributing area model of basin hydrology", *Hydrological Sciences Bulletin* 24(1), 1979, 43–69: the index ln(a / tan β).
@@ -140,7 +141,7 @@ Read the header: what one instance gives the shader (MODEL_MATRIX, COLOR, INSTAN
 
 ## 4. Run and observe
 
-Open `scenes/lessons/26_plants_from_rules.tscn` and press F6. The player stands on the stream's south bank, as in Lesson 25.
+Open `scenes/lessons/26_plants_from_rules.tscn` and press Cmd+R. The player stands on the stream's south bank, as in Lesson 25.
 
 - **O1. The start.** Watch `PlantLabel`. When do the plants appear, against the stream? Read the counts: how many candidates per layer, how many kept, how many removed by each rule? Which rule removes most grass, and why that one (P8(c))? Run `tools/plants_from_rules.sh placement` and compare the counts and the times of the world's four fields.
 - **O2. Words and turtles.** Run `tools/plants_from_rules.sh lsystem`. Compare the lengths with P1 and P2, the parametric line with P3(a), the turtle lines with P4. Read the creosote per generation: at which generation do the segments stop growing, and at which do most leaves appear (P3(c))? Compare the three variants' segments and leaves with your expected values.
@@ -153,7 +154,7 @@ Open `scenes/lessons/26_plants_from_rules.tscn` and press F6. The player stands 
 
 ## 5. Tweak
 
-Restore each change after the observation. `Plants` computes once, after the stream: change the layer or model files (`data/plants/`) in the Inspector, save, and run again (F6). No scene but the Lesson 26 scene reads these files.
+Restore each change after the observation. `Plants` computes once, after the stream: change the layer or model files (`data/plants/`) in the Inspector, save, and run again (Cmd+R). No scene but the Lesson 26 scene reads these files.
 
 - **T1. Branching angle.** In `creosote.tres`, set the constant b to 15, then to 60. What changes in the shrub's shape? Does its height change?
 - **T2. Slope limit.** In `scrub_layer.tres`, set **Max Slope Degrees** to 20, then 10 (and **Slope Softness Degrees** at most the limit). How many shrubs remain? Where?

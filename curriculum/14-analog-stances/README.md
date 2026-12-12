@@ -1,6 +1,6 @@
 # Lesson 14. Analog stances
 
-Lesson scene: `game/scenes/lessons/14_analog_stances.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–13 are unchanged; the Lesson 13 scene has no weight shift, no crouch, and its player has no `StickResponse`.
+Lesson scene: `game/scenes/lessons/14_analog_stances.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–13 are unchanged; the Lesson 13 scene has no weight shift, no crouch, and its player has no `StickResponse`.
 
 ## 1. Orientation
 
@@ -8,12 +8,12 @@ Lesson 13 measured whether the body could stand where it stands, and moved it on
 
 1. What does a controller report, before any processing? (raw axes, the trigger axes `JOY_AXIS_TRIGGER_LEFT` and `JOY_AXIS_TRIGGER_RIGHT`, the action deadzone)
 2. How does a raw value become a useful one? (radial and axial deadzones, saturation, response curves stored as `Curve` resources)
-3. How does a stepped input become motion a body could make? (a one-pole low-pass filter, a critically damped spring, each solved exactly over one tick)
-4. Does the answer depend on the tick rate? (60 against 120 physics ticks per second; explicit Euler against the exact step)
+3. How does a stepped input become motion a body could make? (a one-pole low-pass filter, a critically damped spring, each solved in closed form over one tick)
+4. Does the answer depend on the tick rate? (60 against 120 physics ticks per second; semi-implicit Euler against the exact step)
 
 The method: a new node, `StanceController`, reads the two triggers, shapes each with a `TriggerResponse` (a deadzone, a saturation value and a `Curve`), and turns their difference into a sideways shift of the rig. The shaped left stick of Lesson 02 adds a small forward lean. Key 4 (gamepad: D-pad up) toggles a crouched stance that lowers the rig by 0.25 m. Both targets pass through one of four smoothing rules before they reach the rig. The node runs between `BalanceMonitor` and `Player` in each tick: the monitor sets the rig to its rest position plus the push sway of Lesson 13, this node adds the shift and the crouch, and the IK of Lesson 12 bends the legs so that the planted feet stay where they are. The balance lines of Lesson 13 show the result: the center of mass moves over the support polygon, and a full shift to one side leaves it. Keys 5 and 6 are the keyboard fallback for the triggers. Key 8 swaps the walk stick's deadzone between radial (Lesson 02) and axial. Key 9 switches the physics between 60 and 120 ticks per second.
 
-Goal served (`plan.md`): "embodied movement" and "a humanoid player that can walk, crawl, climb, and balance". The weight shift is the first input that moves the body without moving the capsule. Lesson 15 (climbing) can reuse the filters for reaching hands.
+Goal served (`plan.md`): "a humanoid player that can walk, crawl, climb, and balance, with sensitive analog control"; "the main focus of the player being balancing in various stances". The weight shift is the first input that moves the body without moving the capsule. Lesson 15 (climbing) can reuse the filters for reaching hands.
 
 Files:
 
@@ -29,9 +29,9 @@ Files:
 | `game/data/input/walk_stick_axial.tres` | `AxialStickResponse` with the numbers of `walk_stick_response.tres` (0.12, 0.95, exponent 1.6). |
 | `game/src/lessons/analog_stances.gd` | Scene root. Extends `balance.gd` (Lesson 13); keys 4–9; five lines in `HUD/RockLabel`. |
 | `game/scenes/lessons/14_analog_stances.tscn` | The Lesson 13 scene plus the node `Stance`; the player has `walk_stick_response.tres` again. |
-| `game/project.godot` | Input actions `toggle_crouch` (4, D-pad up), `shift_weight_left` (5, left trigger), `shift_weight_right` (6, right trigger), `cycle_stance_smoothing` (7), `toggle_axial_deadzone` (8), `cycle_stance_tick_rate` (9); `run/main_scene`. |
+| `game/project.godot` | Input actions `toggle_crouch` (4, D-pad up), `shift_weight_left` (5, left trigger), `shift_weight_right` (6, right trigger), `cycle_stance_smoothing` (7), `toggle_axial_deadzone` (8), `cycle_stance_tick_rate` (9). `run/main_scene` pointed to this scene while it was the newest lesson scene. |
 | `game/tests/test_14_*.gd` | Trigger and stick shaping, both filters at four tick rates, the Euler stability limit; the scene, the order of nodes, the keys. |
-| `docs/decisions/0014-analog-weight-shift.md` | Why the shift moves the rig, why the spring is solved exactly, why the triggers are actions with deadzone 0. |
+| `docs/decisions/0014-analog-weight-shift.md` | Why the shift moves the rig, why the spring is solved in closed form, why the triggers are actions with deadzone 0. |
 
 Only the trigger actions and `toggle_crouch` have gamepad bindings. Every other gamepad button is bound to an earlier lesson, except Start and Guide. D-pad up belongs to Lesson 02's `cycle_tick_rate` (T), which only the Lesson 02 scene reads; this lesson binds D-pad up to `toggle_crouch` as well, and no scene reads both actions. Key 9 is a separate action, `cycle_stance_tick_rate`, so that T and D-pad up do not change the tick rate in this scene.
 
@@ -41,14 +41,14 @@ Reading:
 - Godot documentation, "Controllers, gamepads, and joysticks" (tutorials/inputs/controllers_gamepads_joysticks): action deadzones, `Input.get_action_raw_strength()`, trigger axes. Class reference `Curve` (`sample()`, point tangents).
 - Glenn Fiedler, "Fix Your Timestep!" (Lesson 02): the fixed tick and why its rate should not change a simulation's result.
 - Julius O. Smith III, *Introduction to Digital Filters with Audio Applications*, chapter "Elementary Filter Sections", the one-pole section. The same filter is `OnePole` and `Lag` in SuperCollider.
-- Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (`discreteDifferentialGeometry.pdf`), section 6.6 "Implicit Mean Curvature Flow", pp. 114–116: the time derivative replaced by a difference over a step h, forward Euler (evaluated from the known state, "not numerically stable", small h only) against backward Euler (a linear system, stable). The text applies it to a surface; section 2 below applies the same comparison to a spring.
+- Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (`discreteDifferentialGeometry.pdf`), section 6.6 "Implicit Mean Curvature Flow", pp. 114–116: the time derivative replaced by a difference over a step h, forward Euler (evaluated from the known state, "not numerically stable", small h only) against backward Euler (a linear system, stable). The text applies it to a surface. Section 2 below steps a spring with semi-implicit Euler (velocity first, then position; the method of Lesson 13), not with DDG's forward Euler; the answer to P6 compares the two.
 
 ## 2. Predict
 
 Notation: the stick vector has x to the right and y forward (Godot's `Input.get_vector()` returns forward as −y; the lesson writes forward as +y where no code is involved). The walk response of Lesson 02: inner deadzone 0.12, outer 0.95, exponent 1.6, so a raw magnitude m gives t^1.6 with t = (m − 0.12)/0.83 clamped to [0, 1].
 
-- **P1.** Radial against axial. A stick is held at magnitude 0.5, 10° to the right of forward. The radial deadzone shapes the magnitude and keeps the direction. The axial deadzone shapes x and y separately with the same function. Compute both outputs. Within which angle of the forward axis does the axial deadzone return straight forward, at magnitude 0.5 and at 1.0?
-- **P2.** The diagonal. The stick is pushed fully into the 45° direction (raw (0.707, 0.707)). What length does the axial response return? What length does the radial one return? Which of the two walks slower on the diagonal, and by how much?
+- **P1.** Radial against axial. A stick is held at magnitude 0.5, 10° to the right of forward. The radial deadzone shapes the magnitude and keeps the direction. The axial deadzone shapes x and y each on its own with the same function. Compute both outputs. Within which angle of the forward axis does the axial deadzone return straight forward, at magnitude 0.5 and at 1.0?
+- **P2.** The diagonal. The stick is pushed to full deflection in the 45° direction (raw (0.707, 0.707)). What length does the axial response return? What length does the radial one return? Which of the two walks slower on the diagonal, and by how much?
 - **P3.** The trigger curve. `trigger_curve.tres` has two points, (0, 0) with right tangent 0.5 and (1, 1) with left tangent 1.5. A Godot `Curve` between two points is a cubic with these end values and end slopes (cubic Hermite). Write the cubic, and compute the shaped output for a raw trigger of 0.5 with inner 0.05 and outer 0.95. What does the curve do to the first quarter of the trigger's travel?
 - **P4.** One pole. The filter dy/dt = (x − y)/τ starts at y = 0 and receives a step x = 1. Solve it. With τ = 0.12 s, what is y after 0.1 s? Over one tick dt, show that the exact update is y ← y + a (x − y) with a = 1 − e^(−dt/τ). At 60 Hz, compare a with dt/τ. Which of the two gives y(0.1 s) independent of the tick rate?
 - **P5.** The critically damped spring. x'' = −ω² (x − x*) − 2ω x'. Find the roots of the characteristic polynomial, then the solution for e = x − x* with e(0) = e₀ and e'(0) = v₀. For a step of the target (e₀ = −1, v₀ = 0), how long until e is within 5 % of the step, with ω = 12 rad/s? Does x ever pass x*?
@@ -64,7 +64,7 @@ A trigger is one axis that rests at 0. Read the header and compare `apply()` wit
 
 ### 3.2 `axial_stick_response.gd`
 
-A subclass of `StickResponse` that overrides `apply()` and inherits `shape()`. Read the diagram in the header: the shaded cross is where one component reads zero. Read the Q/A on `limit_length()`: two keys pressed together give a raw vector of length 1 after `Input.get_vector()`, but two separately shaped components can each reach 1.
+A subclass of `StickResponse` that overrides `apply()` and inherits `shape()`. Read the diagram in the header: the shaded cross is where one component reads zero. Read the Q/A on `limit_length()`: `Input.get_vector()` returns a raw vector of length at most 1, but near an axis one component shapes to 1 while the other still shapes to a value above 0. At about 18.2° from an axis the shaped vector is (0.096, 1.0), length 1.0046, the largest over the unit circle (measured); `limit_length()` trims it to 1.
 
 ### 3.3 `one_pole_filter.gd` and `critical_spring.gd`
 
@@ -84,7 +84,7 @@ Read the header: the files around the node and the order of one tick. Then:
 
 ### 3.5 The scene and the root
 
-`14_analog_stances.tscn` is the Lesson 13 scene with these changes: the root script (`analog_stances.gd`) and name; three new external resources (the controller script, the trigger response, the axial stick response); `stick_response = walk_stick_response.tres` on `Player` (the scenes of Lessons 03–13 have none and use Godot's built-in deadzone); the node `Stance` between `BalanceMonitor` and `HUD`; a taller `RockLabel`.
+`14_analog_stances.tscn` is the Lesson 13 scene with these changes: the root script (`analog_stances.gd`) and name; four new external resources (the controller script, the trigger response, the axial and the radial stick responses); `stick_response = walk_stick_response.tres` on `Player` (the scenes of Lessons 03–13 have none and use Godot's built-in deadzone); the node `Stance` between `BalanceMonitor` and `HUD`; a taller `RockLabel`.
 
 `analog_stances.gd` keeps the radial response that the scene assigned and swaps it with `axial_stick_response` on key 8. Key 9 writes `Engine.physics_ticks_per_second`. The last HUD line, "CoM over soles", is the height of the center of mass above the mean height of the polygon's corners. Lesson 13's "above feet" is measured in the rig's frame, which the crouch moves down together with the body.
 
@@ -94,12 +94,12 @@ Read the header: the files around the node and the order of one tick. Then:
 
 Start the lesson scene. The HUD at the top right adds five lines: the stance, the tick rate, the smoothing, the raw and shaped triggers, the applied shift and crouch, the deadzone shape, and the height of the center of mass above the soles. Key 1 shows the balance lines of Lesson 13 (they are on at the start).
 
-- **O1. Raw and shaped triggers.** With a gamepad, squeeze the left trigger slowly. Read the two numbers after "triggers L": raw, then shaped. Where does the shaped value leave 0, and where does it reach 1.00? Release the trigger. Does the raw value return to exactly 0.00?
-- **O2. A key is a step.** Without a gamepad, hold 6. The raw value jumps to 1.00. Watch "shift": how long until it stops changing? Press 7 until the smoothing reads "none" and repeat. Then "one-pole". Describe the start of the motion in each case: at what speed does the rig begin to move?
+- **O1. Raw and shaped triggers.** With a gamepad, squeeze the left trigger over several seconds. Read the two numbers after "triggers L": raw, then shaped. Where does the shaped value leave 0, and where does it reach 1.00? Release the trigger. Does the raw value return to 0.00?
+- **O2. A key is a step.** Without a gamepad, hold 6. What raw value does a key give, and from which frame? Watch "shift": how long until it stops changing? Press 7 until the smoothing reads "none" and repeat. Then "one-pole". Describe the start of the motion in each case: at what speed does the rig begin to move?
 - **O3. Off the polygon.** Hold 5 (left). Watch the balance state and the margin. Then hold 6. Is the margin the same on both sides? Look at the polygon from above (key 1 lines, camera pitched down) and find the reason.
 - **O4. Crouch.** Press 4. Watch "CoM over soles" and the Lesson 13 line "CoM ... above feet". Which one changes? How far does the rig move down, and how far does the center of mass move down?
 - **O5. Tick rate.** Set the smoothing to "spring (Euler)", hold 6 and read the shift at intervals (pause with the editor's pause button, or record the HUD with a screen capture). Press 9 for 120 Hz and repeat. Then do the same with "critical spring".
-- **O6. Axial walking.** Press 8 ("stick axial"). With a gamepad, walk forward and push the stick slowly toward the right. When does the body start to turn? Press 8 again and repeat. Then, with the keyboard, walk with W and D together in both modes and compare the speed on the HUD's left side.
+- **O6. Axial walking.** Press 8 ("stick axial"). With a gamepad, walk forward and move the stick toward the right over several seconds. When does the body start to turn? Press 8 again and repeat. Then, with the keyboard, walk with W and D together in both modes and compare the speed on the HUD's left side.
 
 ## 5. Tweak
 
@@ -111,8 +111,8 @@ Start the lesson scene. The HUD at the top right adds five lines: the stance, th
 
 ## 6. Exercises
 
-- **E1 ★ Trigger travel.** Log `trigger_raw` for 10 s with both triggers released, then while squeezing each trigger fully five times. Report the rest value, the largest value at rest, and the largest value at full squeeze. Choose `inner_deadzone` and `outer_deadzone` from the data and justify the numbers. Do the two triggers of your controller agree?
-- **E2 ★ A scaled radial deadzone with a hint of axial.** Sutphin's article ends with a hybrid: a radial deadzone followed by a small axial snap near the axes. Write `HybridStickResponse` (a third subclass), give it a snap angle in degrees, and choose the angle from P1. Measure the angle at which the body turns in O6 with each of the three responses.
+- **E1 ★ Trigger travel.** Log `trigger_raw` for 10 s with both triggers released, then while squeezing each trigger to full travel five times. Report the rest value, the largest value at rest, and the largest value at full squeeze. Choose `inner_deadzone` and `outer_deadzone` from the data and justify the numbers. Do the two triggers of your controller agree?
+- **E2 ★ A scaled radial deadzone with a hint of axial.** Sutphin's article ends by suggesting a blend of a scaled radial deadzone with a modified axial one, whose dead band on one axis widens as the other axis is pushed (the "bowtie"); a stick held near an axis is pulled onto it. A small angular snap near the axes is a simpler form of the same idea. Write `HybridStickResponse` (a third subclass), give it a snap angle in degrees, and choose the angle from P1. Measure the angle at which the body turns in O6 with each of the three responses.
 - **E3 ★★ Velocity limit.** A body cannot move its weight faster than some speed. Add a maximum speed to `CriticalSpring` (clamp the velocity) and plot the response to a step of 0.10 m with ω = 30 rad/s and a limit of 0.3 m/s. Does the clamped spring still reach its target without overshoot? Is the result still independent of the tick rate? Measure it at 60 and 120 Hz.
 - **E4 ★★ Lean from the stick, both ways.** The forward lean uses only the length of the stick. Rotate the stick into the body's frame (the body turns toward the travel direction, so most of it is forward) and lean sideways by its x component as well. On a slope, lean uphill when standing still: use the ground normal under the feet. Show where the center of mass stands relative to the polygon on the spawn slope, with and without the uphill lean.
 - **E5 ★★ Hip hinge.** The crouch lowers the rig straight down; the trunk stays vertical and the knees go forward (O4). Real crouching bends the hips: the trunk tilts forward and the pelvis moves back, which keeps the center of mass over the feet. Add a hip-pitch rotation to the `Spine` bone that grows with the crouch depth, and move the rig back by an amount you derive from the table of Lesson 13 so that the ground point of the center of mass does not move. Compare the margin with the plain crouch.
@@ -136,7 +136,7 @@ Radial: the magnitude 0.5 gives t = 0.38/0.83 = 0.458 and t^1.6 = 0.287. The dir
 
 Axial: x = 0.087 lies inside the deadzone 0.12 and gives 0. y = 0.492 gives t = 0.449, output 0.277. Result (0, 0.277): straight forward, at 97 % of the radial speed.
 
-The axial response returns straight forward while |x| = m sin θ ≤ 0.12, that is θ ≤ arcsin(0.12/m): 13.9° at m = 0.5, 6.9° at m = 1.0, 23.6° at m = 0.3. A light push snaps to the axis over a wide cone; `AxialStickResponse.apply()` gives exactly these values (measured).
+The axial response returns straight forward while |x| = m sin θ ≤ 0.12, that is θ ≤ arcsin(0.12/m): 13.9° at m = 0.5, 6.9° at m = 1.0, 23.6° at m = 0.3. A light push snaps to the axis over a wide cone; `AxialStickResponse.apply()` gives these values (measured).
 </details>
 
 <details><summary>P2</summary>
@@ -155,7 +155,7 @@ The cubic term cancels: c(t) = 0.5 t (1 + t), with c(0) = 0, c(1) = 1, c'(0) = 0
 
 <details><summary>P4</summary>
 
-y(t) = 1 − e^(−t/τ). After 0.1 s: 1 − e^(−0.833) = 0.565. Over a tick with x held: y(t + dt) − x = (y(t) − x) e^(−dt/τ), which rearranges to y + (1 − e^(−dt/τ))(x − y). At 60 Hz, a = 1 − e^(−0.1389) = 0.1297, against dt/τ = 0.1389. The exact a gives y(0.1 s) = 0.5654 at 60, 120 and 240 Hz (measured to four decimals). The linear blend dt/τ gives 0.5923 at 60 Hz, 0.5784 at 120 Hz and 0.5718 at 240 Hz: it approaches 0.5654 as dt shrinks, from above. A one-pole filter that steps faster than its exact solution is an Euler step (P6).
+y(t) = 1 − e^(−t/τ). After 0.1 s: 1 − e^(−0.833) = 0.565. Over a tick with x held: y(t + dt) − x = (y(t) − x) e^(−dt/τ), which rearranges to y + (1 − e^(−dt/τ))(x − y). At 60 Hz, a = 1 − e^(−0.1389) = 0.1297, against dt/τ = 0.1389. The exact a gives y(0.1 s) = 0.5654 at 60, 120 and 240 Hz (measured to four decimals). The linear blend dt/τ gives 0.5923 at 60 Hz, 0.5784 at 120 Hz and 0.5718 at 240 Hz: it approaches 0.5654 as dt shrinks, from above. The blend dt/τ is one forward Euler step of dy/dt = (x − y)/τ; it runs ahead of the exact solution and converges to it as dt shrinks. P6 makes the same comparison for the spring.
 </details>
 
 <details><summary>P5</summary>
@@ -173,7 +173,9 @@ With h = ω dt and u = v dt: u ← (1 − 2h) u − h² e, then e ← e + u. As 
 
 M = [[1 − h², 1 − 2h], [−h², 1 − 2h]], trace 2 − 2h − h², determinant (1 − h²)(1 − 2h) + h²(1 − 2h) = 1 − 2h.
 
-For a real 2 × 2 matrix both eigenvalues lie inside the unit circle when |det| < 1 and |trace| < 1 + det. |1 − 2h| < 1 holds for 0 < h < 1. The trace condition fails first, on the negative side: −(2 − 2h − h²) < 2 − 2h gives h² + 4h − 4 < 0, h < 2(√2 − 1) = 0.828. At 60 Hz the Euler spring survives up to ω = 0.828 × 60 = 49.7 rad/s; at 120 Hz up to 99.4 rad/s. Measured by stepping from e = 1: at h = 0.82 the peak is 1.14 and the response decays; at h = 0.83 it grows to 9327 within 2000 steps. The discriminant trace² − 4 det = 4h³ + h⁴ is never negative, so both eigenvalues are real. For h > 0.5 the determinant 1 − 2h is negative, so one eigenvalue is negative and its component alternates in sign. In a step from rest that component starts small; the overshoot becomes visible near h = 0.75 and reaches up to 14 % before h = 0.828. With ω = 12 (h = 0.2 at 60 Hz) Euler does not overshoot but is faster than the exact spring: 0.4013 at 0.1 s at 60 Hz, 0.3689 at 120 Hz, 0.3530 at 240 Hz, against 0.3374. DDG section 6.6 makes the same observation for forward Euler on the heat equation; backward Euler would be stable for every h at the price of a linear solve. The exact step needs neither.
+For a real 2 × 2 matrix both eigenvalues lie inside the unit circle when |det| < 1 and |trace| < 1 + det. |1 − 2h| < 1 holds for 0 < h < 1. The trace condition fails first, on the negative side: −(2 − 2h − h²) < 2 − 2h gives h² + 4h − 4 < 0, h < 2(√2 − 1) = 0.828. At 60 Hz the Euler spring survives up to ω = 0.828 × 60 = 49.7 rad/s; at 120 Hz up to 99.4 rad/s. Measured with `step_euler()` at 60 Hz with ω = 60h, and a step of the target from x = 0 to 1 (e₀ = −1, u₀ = 0); 120 Hz with ω = 120h gives the same values: at h = 0.82 x peaks at 1.14 and the response decays; at h = 0.83 it grows to 9329 within 2000 steps. The discriminant trace² − 4 det = 4h³ + h⁴ is never negative, so both eigenvalues are real. For h > 0.5 the determinant 1 − 2h is negative, so one eigenvalue is negative and its component alternates in sign. While the trace is positive (h < √3 − 1 = 0.732) the negative eigenvalue is the smaller in size; no overshoot is measured up to h = 0.73. Above it the overshoot is 0.007 % at h = 0.75, 1.6 % at h = 0.78, 14 % at h = 0.82, and 20 % at h = 0.828, just below the limit. With ω = 12 (h = 0.2 at 60 Hz) Euler does not overshoot but is faster than the exact spring: 0.4013 at 0.1 s at 60 Hz, 0.3689 at 120 Hz, 0.3530 at 240 Hz, against 0.3374.
+
+DDG section 6.6 uses forward Euler, which takes both updates from the old state: e ← e + u and u ← (1 − 2h) u − h² e, with the old e and u on the right. Its matrix [[1, 1], [−h², 1 − 2h]] has trace 2 − 2h and determinant (1 − h)², so both eigenvalues equal 1 − h: on this spring forward Euler is stable for 0 < h < 2, a wider range than the 0.828 of semi-implicit Euler. Without damping (x'' = −ω² e) the order reverses: forward Euler has determinant 1 + h² and grows for every h (Lesson 13, `SwayPendulum.step()`), while semi-implicit Euler has determinant 1 and stays bounded for h < 2. Backward Euler would be stable for every h at the price of a linear solve. The exact step needs neither.
 </details>
 
 <details><summary>P7</summary>
@@ -193,7 +195,7 @@ The shaped value stays 0.00 up to a raw value of 0.05 and reaches 1.00 at 0.95. 
 
 <details><summary>O2</summary>
 
-With "critical spring" (the default) the shift reaches 95 % of 0.100 m at 0.40 s, starting at zero speed: 0.034 m at 0.1 s, 0.069 at 0.2 s, 0.095 at 0.4 s. With "none" the rig jumps 0.10 m in one tick and the legs follow in that tick. With "one-pole" the motion starts at its highest speed, 0.10/0.12 = 0.83 m/s: 0.057 m at 0.1 s, 0.081 at 0.2 s, 0.096 at 0.4 s. The one-pole output has a corner at the start; the spring's has none (measured in the scene with the trigger action pressed at strength 1).
+The raw value reads 1.00 from the first frame the key is held: a key is a step from 0 to 1. With "critical spring" (the default) the shift reaches 95 % of 0.100 m at 0.40 s, starting at zero speed: 0.034 m at 0.1 s, 0.069 at 0.2 s, 0.095 at 0.4 s. With "none" the rig jumps 0.10 m in one tick and the legs follow in that tick. With "one-pole" the motion starts at its highest speed, 0.10/0.12 = 0.83 m/s: 0.057 m at 0.1 s, 0.081 at 0.2 s, 0.096 at 0.4 s. The one-pole output has a corner at the start; the spring's has none (measured in the scene with the trigger action pressed at strength 1).
 </details>
 
 <details><summary>O3</summary>

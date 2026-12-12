@@ -60,8 +60,33 @@ func _update_hud() -> void:
 	_mix_label.visible = _light_label.visible
 	if not _mix_label.visible:
 		return
-	# Below ScoreLabel, as each lesson's label sits below the last one; the
-	# left column ends above LightLabel.
+	# Q: Why cut WaterLabel while Lesson 24's view is on?
+	# A: With its ten lines, the left column (WaterLabel, StreamLabel,
+	#    PlantLabel, WindLabel, ScoreLabel, MixLabel) would reach LightLabel
+	#    at the bottom of the 1280 × 720 window: MixLabel's box would
+	#    overlap LightLabel's by 13 px, and Lesson 30's AssetLabel would lie
+	#    on LightLabel's second line. WaterLabel's numbers belong to the
+	#    Lesson 24 scene, which shows them in full, as Lesson 28 cut
+	#    StreamLabel and PlantLabel to their key lines. The key line stays,
+	#    and so does the "last:" line, which describes the newest water path
+	#    (a spring's until Shift+Space adds one). The labels below move up
+	#    with it.
+	if _water_label.visible:
+		var kept := PackedStringArray()
+		for line in _water_label.text.split("\n"):
+			if kept.is_empty() or line.begins_with("  last: "):
+				kept.append(line)
+		_water_label.text = "\n".join(kept)
+		_water_label.size.y = 0.0
+		_stream_label.position.y = _water_label.position.y + _water_label.size.y + 8.0
+		_plant_label.position.y = _stream_label.position.y + _stream_label.size.y + 8.0
+		_wind_label.position.y = _plant_label.position.y + _plant_label.size.y + 8.0
+		_score_label.position.y = _wind_label.position.y + _wind_label.size.y + 8.0
+		if _beat_pulse != null:
+			_beat_pulse.position = Vector2(_score_label.position.x + _score_label.size.x + 8.0, _score_label.position.y)
+	# Below ScoreLabel, as each lesson's label sits below the last one. With
+	# WaterLabel cut, the column ends above LightLabel in 1280 × 720 (Lesson
+	# 29 README, section 3).
 	_mix_label.position.y = _score_label.position.y + _score_label.size.y + 8.0
 	var lines := PackedStringArray()
 	lines.append("mix (Lesson 29): zones at the player: %s" % _zone_audio.describe())

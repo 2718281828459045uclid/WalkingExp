@@ -1,6 +1,6 @@
 # Lesson 21. Halfedge mesh
 
-Lesson scene: `game/scenes/lessons/21_halfedge_mesh.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–20 are unchanged.
+Lesson scene: `game/scenes/lessons/21_halfedge_mesh.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–20 are unchanged.
 
 ## 1. Orientation
 
@@ -32,7 +32,7 @@ Files:
 | `game/tests/test_21_halfedge_mesh.gd`, `test_21_halfedge_scene.gd` | Tests (section 3.9). |
 | `docs/decisions/0021-halfedge-mesh.md` | Why parallel arrays, triangles only, twins by sorting, cutting and splitting instead of refusing, vertex indices kept, a cache. |
 
-Controls, in the running game: **-** steps the halfedge view: off, star / closure / link (the start value), the same plus every boundary loop and cut edge of the picked mesh, drawn through the rock. **=** pins the selection, so that the drawing stays while the player walks around it; **=** again releases it. The crosshair, four ticks above the screen center, marks where the pick ray passes. Every key of the Lesson 20 scene still works. No gamepad button is free; the two keys have none.
+Controls, in the running game: **-** steps the halfedge view: off, star / closure / link (the start value), the same plus every boundary loop and cut edge of the picked mesh, drawn through the rock. **=** pins the selection, so that the drawing stays while the player walks around it; **=** again releases it. The crosshair, four ticks above the screen center, marks where the pick ray passes. Every key of the Lesson 20 scene still works. No standard gamepad button is free; the two keys have none.
 
 The HUD label `MeshLabel` (top right) is shown while the view is on and Lesson 17's label is shown (F7 swaps both out for the labels of Lessons 01–16). Its lines: the view and the pin; the picked mesh with V, E, F, χ, the number of components, the build time and the memory; one line per component (at most three) with V, E, F, boundary loops b, χ and genus, the picked vertex's component marked "<"; the input's χ and what the build cut, split and dropped; the picked vertex with its valence, interior or boundary, and the shape and length of its link; the sizes of St, Lk and Cl(St).
 
@@ -117,7 +117,7 @@ Four shapes with the topology written in the header. Read the Q/A of `torus()` o
 - The ray goes from the camera through the point `aim` of the viewport. Read the Q/A of `aim`: the third-person camera of Lesson 00 turns about a pivot inside the player's head, so the screen center always lies on the head. The scene sets `aim` to (0.5, 0.36).
 - `_target_of()` walks up from the collider to one of `targets` (the Terrain, the Boulders, the ClimbFace). `mesh_instance_of()` finds the target's internal `MeshInstance3D`.
 - `_entry_for()` returns the cached halfedge mesh, or builds it. Read the Q/A on when the cache is stale: SdfMesher and Terrain make a new `ArrayMesh` at every rebuild, and the cache compares the objects.
-- `_nearest_vertex()` looks in 27 buckets around the hit. Read the Q/A of `_fill_buckets()` on the cell size, and the Q/A inside it on packed arrays stored in a Dictionary (a missing key returns a new array that must be stored; a stored array is shared, not copied).
+- `_nearest_vertex()` looks in 27 buckets around the hit. Read the Q/A of `_fill_buckets()` on the cell size, and the Q/A inside it on packed arrays stored in a Dictionary (a missing key returns a new array that must be stored; a stored array read into a variable is shared, not copied; read through an `as` cast it is copied, as Lesson 25 section 3.4 records).
 
 `_redraw()` draws when the view, the halfedge mesh or the vertex changed, and not otherwise; read its Q/A on why the key holds the halfedge mesh and not the mesh instance. `_draw_star()` paints St(v) orange and a band of each star triangle along its link edge cyan; read its Q/A on why bands replace lines. `_face_lift()` explains which cross product points outward under Godot's clockwise convention. `_draw_topology()` draws the boundary loops yellow and the cut edges red, with a second material without depth test (the Q/A in `_ready()`), so that cuts hidden by the rock (inside the split boulder's cleft) show through it. `describe()` writes the HUD lines; the build time it prints is that of the picked mesh (`HalfedgeMesh.build_milliseconds`).
 
@@ -152,7 +152,7 @@ Vertex v of the halfedge mesh is input vertex v for every v below the input's ve
 
 ## 4. Run and observe
 
-Open `scenes/lessons/21_halfedge_mesh.tscn` and press F6. The view starts on, with the crosshair on the climbing face.
+Open `scenes/lessons/21_halfedge_mesh.tscn` and press Cmd+R. The view starts on, with the crosshair on the climbing face.
 
 - **O1. The climbing face.** Read the HUD: V, E, F, χ, components, genus. Check P4's relations (H = 2E, E = 3F/2) and P7's mean valence against the numbers. Then move the crosshair over flat parts of the face, over the knobs and along the knob edges, and record the valences the vertex line reports. Which values appear, and which not?
 - **O2. Star, closure, link.** Walk up to the face (about 1 m) and look at the drawing: orange triangles, a cyan ring, a white diamond. Count the orange triangles and compare with the valence. Press **=**, walk to one side and look at the drawing at a grazing angle; press **=** again. Compare the St / Lk / Cl(St) line with your answer to P2. Which colored region is Cl(St(v)), and which simplices of it are not in St(v)?

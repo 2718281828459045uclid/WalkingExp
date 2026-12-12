@@ -1,6 +1,6 @@
 # Lesson 05. Footsteps as events
 
-Lesson scene: `game/scenes/lessons/05_footsteps.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–04 are unchanged; the Lesson 04 scene sends no footsteps.
+Lesson scene: `game/scenes/lessons/05_footsteps.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–04 are unchanged; the Lesson 04 scene sends no footsteps.
 
 ## 1. Orientation
 
@@ -12,7 +12,7 @@ Lesson 04 sent the player's state as a continuous stream: 30 samples per second,
 4. How can SuperCollider play a step at the right moment when packets arrive with a scatter of several milliseconds? (OSC bundles, NTP time tags, latency compensation)
 5. What should a step on grass, dirt, and rock sound like, and how does impact speed and slope change it? (synthesis after Farnell and van den Doel)
 
-Goal served (`plan.md`): "diegetic audio using physical simulation and synthesis to create natural sounds, both of the ambience and the player interacting with the environment."
+Goal served (`plan.md`): "diagetic audio using physical simulation and synthesis to create natural sounds, both of the ambience and the player interacting with the environment."
 
 Files:
 
@@ -108,11 +108,11 @@ Together, block 2 and scsynth form an event queue (Nystrom, "Event Queue"). Godo
 
 `tools/footstep_timing.sh` runs the same arrangement as Lesson 04's round trip: a background sclang (`footstep_timing_listener.scd`) and a Godot script (`walk_steps.gd`) that runs the lesson scene and holds "move forward". The listener records, for each `/foot/step` that is not a landing, the arrival time and the tag. It prints the intervals between arrivals, the intervals between tags, their difference (the jitter), and the margin.
 
-`tools/footsteps_nrt.sh` checks `05_footsteps.scd` without a real-time server: nothing reaches the speakers. It finds the blocks by the block convention of `tools/sc/check_syntax.scd`. First it runs blocks 2–4 with a stand-in for the server's network address (an Event that records what `s.makeBundle` would send to scsynth), sends five `/foot/step` messages to its own port, and checks the delays, SynthDef names, and amplitudes that block 2 produces (`RESPONDER` lines). Then it runs block 1 and renders 27 steps with scsynth in non-real-time mode, reads the file back, and reports peak and RMS per step.
+`tools/footsteps_nrt.sh` checks `05_footsteps.scd` without a real-time server: nothing reaches the speakers. It finds the blocks by the block convention of `tools/sc/check_syntax.scd`. First it runs blocks 2–4 with a stand-in for the server's network address (an Event that records what `s.makeBundle` would send to scsynth), sends five `/foot/step` messages to its own port, and checks the delays, SynthDef names, and amplitudes that block 2 produces (`RESPONDER` lines). The responder counts every `/foot/step` that reaches sclang's port, whatever its sender, so no other process may send `/foot/step` to that port while the tool runs: a Godot scene from Lesson 05 on sends to 127.0.0.1:57120, which the tool's sclang holds when no other sclang runs, and a step of a walking scene that arrives during those checks fails them on unchanged code. Then it runs block 1 and renders 27 steps with scsynth in non-real-time mode, reads the file back, and reports peak and RMS per step. A seed synth before each step sets the server's random generator (second argument, default 8), so the render repeats sample for sample; another seed draws other noise.
 
 ## 4. Run and observe
 
-Start SuperCollider, boot the server (`s.boot`), run block 1, then block 2 of `05_footsteps.scd`. Start the lesson scene (F6). The spawn point lies on low ground at the foot of the central hill; the camera faces the hill. **K** (gamepad B) toggles the timing between time-tagged and immediate.
+Start SuperCollider, boot the server (`s.boot`), run block 1, then block 2 of `05_footsteps.scd`. Start the lesson scene (Cmd+R). The spawn point lies on low ground at the foot of the central hill; the camera faces the hill. **K** (gamepad B) toggles the timing between time-tagged and immediate.
 
 - **O1.** Walk straight up the hill from the spawn and listen. In what order do the surfaces change? Read the HUD's `grass dirt rock` line at each change. Is the change sudden or a blend?
 - **O2.** Walk with the stick half deflected, then at full deflection. What changes in the sound? Walk up the steepest line of the hill, then down it. What changes?
@@ -217,7 +217,7 @@ Measured with `tools/footstep_timing.sh 8 tagged L`: an 8 s walk up the hill, 30
 | headless, L = 10 ms | 9 | 7.8–9.7 ms | 3.4–3.8 ms | sd 7.4–9.1 ms, −20 to +23 ms | −10 to −6 ms | −28 to −16 ms | 26–30 |
 | windowed, L = 10 ms | 1 | 7.6 ms | 3.4 ms | sd 7.4 ms, −16 to +10 ms | −13.2 ms | −23.5 ms | 30 |
 
-A further set of three headless runs per latency, from another session, gave margin means of 30–35 ms (smallest margin 15 ms) at L = 50 ms, 0–1 late steps at L = 25 ms, and 19–24 at L = 10 ms. The late counts near the edge depend on the load of the machine during the run.
+A further set of three headless runs per latency, from another session, gave margin means of 30–35 ms (smallest margin 15 ms) at L = 50 ms, 0–1 late steps at L = 25 ms, and 19–24 at L = 10 ms. The late counts near the edge depend on the load of the machine during the run. `test_05_surface.gd` checks the same margin over a 3 s walk at L = 50 ms. The margin at its read is L minus the clock lag, minus the strike's distance from the end of its tick, minus the wait until the next physics frame reads the socket; the clock lag and the wait grow with load. In 20 runs, four at a time at load average 4.6–13, its smallest margin per run was 4.9–17 ms, so a heavier load can fail the test on unchanged code.
 
 The tag intervals vary only with the walk itself: the speed-up from rest and the slope. On a slope of angle θ, `move_and_slide()` slides the horizontal velocity along the ground: with the normal n = (−sin θ, cos θ) in the plane of the walk, v − (v · n) n has length 3 cos θ m/s. A 0.75 m step along the ground then takes 250 / cos θ ms: 261 ms at 17°, against a measured mean interval of 262 ms. The arrival intervals add about 7–9 ms standard deviation and single errors up to 23 ms. The delay from strike to arrival is L − margin: 12–23 ms on average per run, between about 4 and 38 ms over all runs. In immediate mode the listener's `time` is the arrival time (margins between −0.09 and −0.01 ms in one run), so its `LATE` count, 30 of 30, means nothing there.
 </details>
@@ -234,12 +234,14 @@ With L = 50 ms the margins lie between about 15 and 46 ms. With L = 10 ms most m
 
 <details><summary>O6</summary>
 
-Measured on 16 s walks from the spawn. Headless, over 36 walks, the largest lag while walking was 11–39 ms: 33 walks gave 11–27 ms, three gave 32–39 ms. Two further walks, run while a Python analysis script loaded the CPU, reached 54 and 61 ms. The value while walking changes from walk to walk on the same machine and rises when other processes load the CPU. In the first second after the scene loaded, the largest lag was 64–68 ms in all 38 walks. In two windowed walks: 18 and 34 ms while walking, 69 and 72 ms after load. `resets` stayed 0 in all of them. The lag combines the frame loop (ticks run at the start of a frame) and catch-up ticks. A pause longer than `max_clock_drift` (0.25 s) resets the anchor and increases `resets` by one.
+Measured on 16 s walks from the spawn. Headless, over 36 walks, the largest lag while walking was 11–39 ms: 33 walks gave 11–27 ms, three gave 32–39 ms. Two further walks, run while another program loaded the CPU, reached 54 and 61 ms. The value while walking changes from walk to walk on the same machine and rises when other processes load the CPU. In the first second after the scene loaded, the largest lag was 64–68 ms in all 38 walks. In two windowed walks: 18 and 34 ms while walking, 69 and 72 ms after load. `resets` stayed 0 in all of them. The lag combines the frame loop (ticks run at the start of a frame) and catch-up ticks. A pause longer than `max_clock_drift` (0.25 s) resets the anchor and increases `resets` by one.
 </details>
 
 <details><summary>O7</summary>
 
-25 renders (48 kHz, float WAV): all 27 steps audible, no NaN or infinite samples. The noise sources are random, so every peak below changes between renders, and a further render can fall outside each range given here. Step peaks over the 25 renders: −26.0 to −1.4 dBFS; grass at 0.5 m/s −20.2 to −8.3 dBFS, at 3 m/s −10.1 to −1.4. Peaks of the heel phase (before the roll time) against the ball phase (the 0.1 s after it), linear, ranges over the 25 renders: grass at 1.5 m/s 0.25–0.49 / 0.06–0.12 at −25°, 0.15–0.30 / 0.15–0.26 at 0°, 0.06–0.14 / 0.22–0.54 at +25°; rock at 3 m/s 0.18–0.35 / 0.05–0.11 at −25° and 0.04–0.10 / 0.19–0.36 at +25°. In all 25 renders, on all three surfaces and at all three impacts, the heel peak exceeded the ball peak in every −25° step and the ball peak exceeded the heel peak in every +25° step, by a factor of at least 1.37. At 0° neither phase dominates. `tools/footsteps_nrt.sh` fails if a step is silent (below −60 dBFS), clips, or contains NaN, or if a `RESPONDER` check fails.
+Default render (seed 8, 48 kHz, float WAV): all 27 steps audible, no NaN or infinite samples. Each step starts from the same seed of the server's random generator, so these values repeat in every render with seed 8. Step peaks −21.6 to −3.0 dBFS; grass at 0.5 m/s −17.3 to −13.2 dBFS, at 3 m/s −7.1 to −3.0. Peaks of the heel phase (before the roll time) against the ball phase (the 0.1 s after it), linear: grass at 1.5 m/s 0.34 / 0.08 at −25°, 0.21 / 0.20 at 0°, 0.08 / 0.32 at +25°; rock at 3 m/s 0.28 / 0.07 at −25° and 0.07 / 0.26 at +25°.
+
+Seeds 1–100 show the spread between renders (`tools/footsteps_nrt.sh <file> <seed>`): step peaks −25.6 to −0.3 dBFS; grass at 0.5 m/s −20.2 to −9.9 dBFS, at 3 m/s −10.8 to −1.0; heel / ball for grass at 1.5 m/s 0.23–0.55 / 0.05–0.12 at −25°, 0.15–0.34 / 0.12–0.30 at 0°, 0.06–0.14 / 0.19–0.48 at +25°; rock at 3 m/s 0.18–0.41 / 0.05–0.10 at −25° and 0.05–0.10 / 0.18–0.37 at +25°. In all 100 renders, on all three surfaces and at all three impacts, the heel peak exceeded the ball peak in every −25° step by a factor of at least 1.23, and the ball peak exceeded the heel peak in every +25° step by at least 1.35. At 0° neither phase dominates. A seed outside 1–100 can fall outside these ranges. Before the tool set a seed, scsynth seeded its generator from the clock and every render differed: in 100 such renders, 2 failed, each on the grass step at 3 m/s peaking at +0.2 dBFS (once at −25°, once at +25°). No seed from 1 to 100 clips; the loudest step peaks at −0.3 dBFS (seed 80). `tools/footsteps_nrt.sh` fails if a step is silent (below −60 dBFS), clips, or contains NaN, or if a `RESPONDER` check fails.
 </details>
 
 <details><summary>O8</summary>

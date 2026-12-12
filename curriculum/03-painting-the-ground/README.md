@@ -1,6 +1,6 @@
 # Lesson 03. Painting the ground
 
-Lesson scene: `game/scenes/lessons/03_painting_the_ground.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). `game/scenes/sandbox.tscn` and `game/scenes/lessons/02_walking_on_a_surface.tscn` are unchanged and run as Lessons 00–02 describe.
+Lesson scene: `game/scenes/lessons/03_painting_the_ground.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). `game/scenes/sandbox.tscn` and `game/scenes/lessons/02_walking_on_a_surface.tscn` are unchanged and run as Lessons 00–02 describe.
 
 ## 1. Orientation
 
@@ -12,7 +12,7 @@ Lesson 01 colored the terrain with two rules: steep ground is rock, low ground i
 4. What do the numbers in a color picker mean, and which numbers does lighting use? (sRGB and linear color)
 5. What happens between the computed light values and the display? (fog, tonemapping)
 
-Goal served (`plan.md`): "various textures of earth, topography"; "beautiful lighting that remains performant ... play with various lighting methods, equations, pipelines, and tradeoffs."
+Goal served (`plan.md`): "various textures of earth, topography"; "beautiful lighting that remains performant ... play with various lighting methods, equations, pipelines, and tradeoffs".
 
 Files:
 
@@ -31,7 +31,7 @@ Files:
 
 `terrain.gdshader` and `terrain_material.tres` from Lesson 01 and `ramp_tower.gd` from Lesson 02 are unchanged. The new shader is a separate file, and the lesson scene assigns a separate material.
 
-Reading: DDG §4.6.1 (the gradient as the direction of steepest ascent on a terrain) and §4.6.3 (df(u) = u · ∇f), for the geometry of contour lines. Godot documentation: "Spatial shaders" (built-ins, render modes, `fwidth`), "Shading language" (uniform hints, `source_color`, sampler filter and repeat hints), "Environment and post-processing" (tonemap, fog). Full entries: `docs/references.md`.
+Reading: DDG §4.6.1 (the gradient as the direction of steepest ascent on a terrain) and §4.6.3 (df(u) = u · ∇f), for the geometry of contour lines. Godot documentation: "Spatial shaders" (built-ins, render modes, `fwidth`), "Shading language" (uniform hints, `source_color`, sampler filter and repeat hints), "Environment and post-processing" (tonemap, fog). Amit Patel, "Making maps with noise functions" (Red Blob Games), section "Octaves", for the fBm in `ground_noise.tres`. Full entries: `docs/references.md`.
 
 Lesson 01 exercises E7 (curvature view) and E8 (diagonal choice) remain open, and this lesson's code does not solve them. The painted shader colors by slope and height, not by curvature.
 
@@ -85,7 +85,7 @@ The terrain's slopes stay below 41°. For surfaces beyond that range (O3), the s
 
 ## 4. Run and observe
 
-Open `scenes/lessons/03_painting_the_ground.tscn` and press F6. The color strip hangs to the front left of the start position; the ramp tower stands 16 m to the right. **V** (D-pad left) cycles the paint view: painted, triplanar weights, noise sampled triplanar, noise projected from above alone. **C** (D-pad right) toggles contour lines. **M** (left shoulder) cycles the tonemapper: Linear, Reinhard, Filmic, ACES, AgX. **F** (right shoulder) toggles fog. Tab and N work as in the sandbox. Some experiments edit the material or the environment while the game runs: in the Scene dock choose **Remote**, select the node, and edit in the Inspector (Lesson 00 O3). The material is under `PaintingTheGround/Terrain`, property **Material**.
+Open `scenes/lessons/03_painting_the_ground.tscn` and press Cmd+R. The color strip hangs to the front left of the start position; the ramp tower stands 16 m to the right. **V** (D-pad left) cycles the paint view: painted, triplanar weights, noise sampled triplanar, noise projected from above alone. **C** (D-pad right) toggles contour lines. **M** (left shoulder) cycles the tonemapper: Linear, Reinhard, Filmic, ACES, AgX. **F** (right shoulder) toggles fog. Tab and N work as in the sandbox. Some experiments edit the material or the environment while the game runs: in the Scene dock choose **Remote**, select the node, and edit in the Inspector (Lesson 00 O3). The material is under `PaintingTheGround/Terrain`, property **Material**.
 
 - **O1.** Walk to the color strip. Press M through all five tonemappers. In the bottom band, at which tick does each tonemapper reach white? Which tonemappers leave the top band (values 0 to 1) as it was under Linear? Compare with P8.
 - **O2.** Under Linear, compare the top band and the middle band. Which one looks like an even ramp from black to white? Which one is lighter at its center, and why? Compare with P2.

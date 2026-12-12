@@ -4,10 +4,12 @@ extends RefCounted
 ## (Lesson 13). It models the horizontal sway of the center of mass over
 ## the feet after a push.
 ##
-## The body is a point mass at height L above the ankles. Leaning by a
-## horizontal offset s, gravity pulls it farther over with acceleration
-## (g / L) s (small angles: sin(theta) = s / L). The ankles and hips push
-## back like a spring of stiffness kp and a damper kd (per unit mass):
+## The body is a point mass at height L above its pivot. BalanceMonitor
+## passes center_height, the height above the soles (the rig's origin):
+## the pivot is the soles, not the ankles. Leaning by a horizontal offset
+## s, gravity pulls it farther over with acceleration (g / L) s (small
+## angles: sin(theta) = s / L). The ankles and hips push back like a
+## spring of stiffness kp and a damper kd (per unit mass):
 ##
 ##   s'' = (g / L) s - kp s - kd s'
 ##       = -(kp - g / L) s - kd s'
@@ -22,7 +24,8 @@ extends RefCounted
 ## forward. A push adds to the velocity at once (an impulse).
 
 var gravity := 9.81
-## Height of the center of mass above the ankles, in meters.
+## Height L of the center of mass above the pivot, in meters.
+## BalanceMonitor sets it to center_height, the height above the soles.
 var height := 1.0
 ## Stiffness of the restoring push, in 1/s^2.
 var stiffness := 20.0
@@ -44,10 +47,12 @@ func push(delta_velocity: Vector2) -> void:
 func step(delta: float) -> void:
 	# Q: Why update the velocity first and then use the new velocity for
 	#    the position (semi-implicit Euler)?
-	# A: Plain Euler, which moves the position with the old velocity, adds
-	#    energy to an oscillator every step: the sway would grow even with
-	#    a little damping. Semi-implicit Euler keeps the energy of an
-	#    undamped oscillator bounded, at the same cost.
+	# A: Plain Euler moves the position with the old velocity. For the
+	#    undamped oscillator it multiplies the energy v^2 + w^2 s^2 by
+	#    1 + (w dt)^2 every step. With damping below w^2 dt (0.16 1/s at
+	#    60 Hz, kp 20 and L 0.96 m) the sway would still grow.
+	#    Semi-implicit Euler keeps the energy of an undamped oscillator
+	#    bounded, at the same cost.
 	var acceleration := offset * (gravity / height - stiffness) - velocity * damping
 	velocity += acceleration * delta
 	offset += velocity * delta

@@ -19,6 +19,9 @@ extends SceneTree
 ##   5. /music/controls: tags fffiii, 48 bytes, register -1/0/1.
 ## Run: Godot --headless --path game -s res://tests/test_28_score_mapper.gd
 
+## Wait after the expected OSC messages, for a surplus one (see _receive).
+const SETTLE_MS := 20
+
 var _failures := 0
 
 
@@ -142,14 +145,43 @@ func _check_updates() -> void:
 	_expect(mapper.traversal == ScoreMapper.Traversal.WALK and mapper.traversal_sends == 3, "hysteresis off: the next tick's state counts at once")
 
 	var names := []
-	while listener.get_available_packet_count() > 0:
-		var result := OscDecoder.decode(listener.get_packet())
-		for message in result.messages:
-			names.append("%s %s" % [message.address, message.args[0]])
+	for message: OscDecoder.Message in _receive(listener, "/music/traversal", 3):
+		names.append("%s %s" % [message.address, message.args[0]])
 	_expect(names == ["/music/traversal walk", "/music/traversal climb", "/music/traversal walk"], "packets on the wire: %s" % [names])
 	sender.free()
 	mapper.free()
 	listener.close()
+
+
+func _drain(socket: PacketPeerUDP) -> Array:
+	var out := []
+	while socket.get_available_packet_count() > 0:
+		var result := OscDecoder.decode(socket.get_packet())
+		out.append_array(result.messages)
+	return out
+
+
+# Q: Why not read the socket right after the last update_controls()?
+# A: send() returns once the operating system has the packet, not once
+#    the listening socket can read it. The packet arrives some
+#    microseconds to milliseconds later, and a read in the same call can
+#    miss it. This reads until `count` messages to `address` have come in
+#    or `timeout_ms` has passed, then waits SETTLE_MS and reads once more,
+#    so that a message beyond the expected ones is counted too.
+#    (test_33_settings.gd uses the same wait.)
+func _receive(socket: PacketPeerUDP, address: String, count: int, timeout_ms := 500) -> Array:
+	var out := _drain(socket)
+	var deadline := Time.get_ticks_msec() + timeout_ms
+	while _count(out, address) < count and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(1)
+		out.append_array(_drain(socket))
+	OS.delay_msec(SETTLE_MS)
+	out.append_array(_drain(socket))
+	return out
+
+
+func _count(messages: Array, address: String) -> int:
+	return messages.filter(func(m: OscDecoder.Message) -> bool: return m.address == address).size()
 
 
 func _check_message() -> void:

@@ -1,6 +1,6 @@
 # Lesson 33. Minimal UI
 
-Lesson scene: `game/scenes/lessons/33_minimal_ui.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the same scene: it is the newest lesson's scene (`run/main_scene`) and the last one of the course. The scenes of Lessons 00–32 are unchanged.
+Lesson scene: `game/scenes/lessons/33_minimal_ui.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the same scene: it is the newest lesson's scene (`run/main_scene`) and the last one of the course. The scenes of Lessons 00–32 are unchanged.
 
 ## 1. Orientation
 
@@ -66,7 +66,7 @@ Work these on paper before reading the code. Values used below: the stick respon
 - **P5. A curve from one number.** A `Curve` with two points (0, 0), (1, 1) is, in y, the cubic Hermite polynomial with end slopes k0 and k1: c(t) = (t³ − 2t² + t) k0 + (−2t³ + 3t²) + (t³ − t²) k1. (a) Show that the t³ coefficient is k0 + k1 − 2. (b) Choose k1 so that it vanishes and write c(t) and c′(t). (c) For which k0 is c′(t) ≥ 0 on [0, 1]? (d) Lesson 14's curve has k0 = 0.5, k1 = 1.5. Is it of this form? Compute c(0.5) for k0 = 0, 0.5, 1, 1.2, 2.
 - **P6. Through the response.** `StickResponse.shape(m)` returns 0 for m ≤ inner, else t^exponent with t = clamp((m − inner) / (outer − inner), 0, 1). `TriggerResponse.apply(r)` returns 0 for r ≤ inner, else c(t) with t from the same rescaling. (a) The stick at m = 0.5 with the defaults: what is the speed fraction? (b) The settings change the exponent to 2.4 and the inner deadzone to 0.2. Same m? (c) The trigger at r = 0.5 with the defaults, and with start slope 1.2? (d) The inner-deadzone slider has step 0.01 and range [0, 0.5]. One press of Right from 0.12: which value, and which objects change?
 - **P7. The file.** The settings file is a `ConfigFile`: `[section]` headers and `key=value` lines whose values are Godot literals. The store keeps `[meta] version=1`, clamps numbers into each range, and refuses a value of the wrong type. Predict what `load()` returns and which values result for: (a) no file; (b) `[stick] exponent=9.0` (range 0.25–4) with the version line; (c) `exponent="fast"` and `[look] invert_x=1`; (d) `exponent=2` (an int); (e) the same file without `[meta]`; (f) `[stick` (a broken header); (g) an unknown key `wobble=3`. Which of these should the HUD report, and how?
-- **P8. Levels and the pause fade.** The audio sliders hold offsets in dB from −40 to +6; −40 means muted. Godot's buses are set to base + offset (Lesson 29's layout gives `Reverb_open_field` a base of −14.65 dB). SuperCollider sets a family strip's fader to the family's gain plus the offset (music: −9.8 dB). The pause lowers the SuperCollider master through `Lag.kr(targetDb, 0.25)`: a one-pole lag on the dB value that reaches the target to within 1/1000 of the step after 0.25 s (for the 12 dB pause step: within 0.012 dB). (a) Reverb at −5: the bus volume? (b) Music at −12: the strip's fader? (c) The pause step is −12 dB. After how long is the master within 0.5 dB of −12? (d) The master slider at −40 sends −120 dB. After how long is the level at −60 dB? Is a lag on dB a good fade for a mute?
+- **P8. Levels and the pause fade.** The audio sliders hold offsets in dB from −40 to +6; −40 means muted. Godot's buses are set to base + offset (Lesson 29's layout gives `Reverb_open_field` a base of −14.65 dB); the `Reverb_` buses carry only the voice's wet copies, so their offset is voice + reverb. SuperCollider sets a family strip's fader to the family's gain plus the offset (music: −9.8 dB). The pause lowers the SuperCollider master through `Lag.kr(targetDb, 0.25)`: a one-pole lag on the dB value that reaches the target to within 1/1000 of the step after 0.25 s (for the 12 dB pause step: within 0.012 dB). (a) Reverb at −5: the bus volume? And with the voice at −12 as well? (b) Music at −12: the strip's fader? (c) The pause step is −12 dB. After how long is the master within 0.5 dB of −12? (d) The master slider at −40 sends −120 dB. After how long is the level at −60 dB? Is a lag on dB a good fade for a mute?
 
 ## 3. Read
 
@@ -76,7 +76,7 @@ A `Theme` is a table of values keyed by (item name, type name) in five kinds: co
 
 `build()` creates the fonts (`_fonts()`: a `SystemFont` that names faces in order of preference, a `FontVariation` for titles, a fixed-width `SystemFont` for numbers), sets the default font and size 16, declares the 13 type variations of `VARIATIONS` with their base types, and fills the items in six helpers. Read `_labels()`: the HUD box and outline that every lesson label carried as overrides since Lesson 03 are now three items of the variation `HudLabel`. Read `_buttons()` and its Q/A on the focus box, which draws a frame without a fill over the button's state. Read `_sliders()`: a slider is three boxes, and the track's content margins set its thickness. `_plot()` sets items of a type that is no Godot class, `ResponsePlot`; any control can read them with `get_theme_color(name, "ResponsePlot")`.
 
-`tools/ui_theme.sh` runs `tools/godot/ui_theme.gd`, which calls `build()` and saves the result with `ResourceSaver.save()`. The saved file has 21 types, 61 items, 288 lines (measured). Its sub-resource ids change on every save, so a run produces a diff even when nothing changed; the test compares items, not text. `build()` takes 5.5 ms and loading the `.tres` 3.4 ms in a headless run (measured), so either could run at start; the file exists so that scenes assign it like any other asset (decision 0004) and so that the editor's theme editor can open it.
+`tools/ui_theme.sh` runs `tools/godot/ui_theme.gd`, which calls `build()` and saves the result with `ResourceSaver.save()`. The saved file has 21 types, 61 items, 288 lines (measured). Repeated runs write the same file byte for byte (measured: two runs over the file and one after deleting it). The sub-resource ids come from a generator that starts in the same state in each Godot process, and each run makes the same draws. A change to the builder that adds or reorders a sub-resource can renumber the ids after it, so the diff of such a change holds more lines than the change; the test compares items, not text. `build()` takes 5.5 ms and loading the `.tres` 3.4 ms in a headless run (measured), so either could run at start; the file exists so that scenes assign it like any other asset (decision 0004) and so that the editor's theme editor can open it.
 
 Theme lookup. A `Control` walks up while the parent is a `Control` (or the `Window` at the top) and takes the first `theme` it meets. A `CanvasLayer` is neither, so the walk stops there. Measured: a theme on the root `Window` reached a label that is a child of the root and did not reach one under a `CanvasLayer`; a plain `Node` between two controls also stopped the walk. In the lesson scenes every label sits under a `CanvasLayer` (`HUD`, `DialogueLayer`, `PauseLayer`), so the theme is assigned to each top control: the 15 HUD labels, the dialogue box, the pause menu. Within the menu one assignment reaches every descendant, also the rows built later in code.
 
@@ -150,7 +150,7 @@ Read the header of `game_settings.gd`: the five sections and what each changes. 
 - `stick`: the keys are the property names; each value goes to the radial response and to the axial response of Lesson 14's key 8. One setting serves both shapes.
 - `trigger`: the deadzones as properties; `start_slope` through `TriggerCurve.set_start_slope()`, after creating a `Curve` if the response had none (read the Q/A).
 - `look`: three properties of `SettingsPlayer`, when the player has them.
-- `audio`: `_apply_audio()` sets Godot's buses to base + offset and mutes at −40, and sends `/mix/level` for master, voice and music.
+- `audio`: `_apply_audio()` sets Godot's buses to base + offset and mutes at −40, and sends `/mix/level` for master, voice and music. The `Reverb_` buses carry only `VoiceLine`'s wet copies, so they take voice + reverb and are muted when either slider is at −40 (read the Q/A): the voice slider then lowers the voice's reverb on both routes, as the voice fader before the send does in `\mixStrip`.
 - `dialogue`: the box's `characters_per_second`.
 
 `trigger_curve.gd`. Read the header's derivation: a two-point `Curve` is a cubic Hermite polynomial in y; with k1 = 2 − k0 the cubic term vanishes and c(t) = k0 t + (1 − k0) t², which never decreases for k0 in [0, 2]. `is_parabola()` checks the two points and that the end tangent equals 2 − k0: two points with other tangents are a cubic (read its Q/A). `start_slope()` reads k0 back (1 for no curve, NaN for a curve of another form, such as three points or two points with tangents 0.5 and 0.5); `set_start_slope()` rebuilds the curve with two points and the two tangents. Lesson 14's file is of this form with k0 = 0.5. `Curve.sample()` agreed with the formula to 1.14 · 10⁻⁷ for k0 = 0, 0.25, …, 2 (measured; the curve stores 32-bit floats).
@@ -212,7 +212,7 @@ The scene is the Lesson 32 scene with: the root renamed `MinimalUiLesson` and it
 
 `themed_dialogue_box.tscn` is `dialogue_box.tscn` with its panel stylebox and color and size overrides removed, the theme on its root, and the variations `DialoguePanel`, `DialogueSpeaker`, `DialogueHint`. Lesson 32's scene keeps its own box.
 
-Keys. `toggle_pause_menu` holds physical Escape and gamepad Back. No gamepad button was free: every one carries a lesson action. Back was chosen because `cycle_debug_view` also has Tab; Escape because `release_mouse` is the menu's own first act. The menu, last in the tree, reads both before the player and the root; the pause keeps them from the pausable readers when the menu opens, and the handled mark when it closes, so in this scene neither old action fires. In Lessons 00–32 nothing reads `toggle_pause_menu`, and the old actions work as before.
+Keys. `toggle_pause_menu` holds physical Escape and gamepad Back. No standard gamepad button was free: every one carries a lesson action. Back was chosen because `cycle_debug_view` also has Tab; Escape because `release_mouse` is the menu's own first act. The menu, last in the tree, reads both before the player and the root; the pause keeps them from the pausable readers when the menu opens, and the handled mark when it closes, so in this scene neither old action fires. In Lessons 00–32 nothing reads `toggle_pause_menu`, and the old actions work as before.
 
 ### 3.9 The tests and the tools
 
@@ -224,9 +224,9 @@ Keys. `toggle_pause_menu` holds physical Escape and gamepad Back. No gamepad but
 
 ## 4. Run and observe
 
-Press F6. The player drops onto the stream's south bank, as in Lessons 25–32. Press F7 until `LightLabel` and `MenuLabel` (bottom right) show.
+Press Cmd+R. The player drops onto the stream's south bank, as in Lessons 25–32. Press F7 until `LightLabel` and `MenuLabel` (bottom right) show.
 
-- **O1. The look.** Compare the HUD with Lesson 32's (open `32_dialogue_boxes.tscn` and press F6): the font, the label heights, the box corners. Walk to the cairn and compare the dialogue box. Which changes come from the theme, and which from the font alone (section 3.1)?
+- **O1. The look.** Compare the HUD with Lesson 32's (open `32_dialogue_boxes.tscn` and press Cmd+R): the font, the label heights, the box corners. Walk to the cairn and compare the dialogue box. Which changes come from the theme, and which from the font alone (section 3.1)?
 - **O2. Pause.** Walk, then press Escape. Watch the body, the plants, the clock on `LightLabel`, the water, the fog in the hollow (walk there first). Read `MenuLabel` before and after. Press Escape again and move the mouse (P3).
 - **O3. What keeps moving.** With the menu open, look at the water for ten seconds. Then open `stream_water.gdshader` and find where `TIME` enters. Why does a pause not stop it, and what would (Exercise E3)?
 - **O4. Keys with two jobs.** Press gamepad Back with the menu closed and look at the terrain's view; press Tab. In Lesson 32's scene press Back again (P4).
@@ -360,7 +360,7 @@ The HUD reports the status through `describe()`: "loaded from file", "loaded, 2 
 
 <details><summary>P8</summary>
 
-(a) −14.65 − 5 = −19.65 dB (the test checks base − 5).
+(a) −14.65 − 5 = −19.65 dB; with the voice at −12, −14.65 − 12 − 5 = −31.65 dB (the test checks base − 5 and base − 17). In SuperCollider the voice fader sits before the reverb send (`\mixStrip`), so the voice slider lowers the voice's reverb there too; on the Godot route the `Reverb_` buses send to Master and not through the Voice bus, so `GameSettings` adds the voice offset to them. A voice at −40 mutes the Voice bus and every `Reverb_` bus.
 
 (b) −9.8 − 12 = −21.8 dB (measured by `tools/menu_nrt.sh`: −21.8 dB after the offset).
 

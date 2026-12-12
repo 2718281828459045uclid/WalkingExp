@@ -124,10 +124,16 @@ score.sort;
 
 path = outDir +/+ "dialogue_nrt.wav";
 options = ServerOptions.new.numOutputBusChannels_(3).numInputBusChannels_(0).verbosity_(-1);
-score.recordNRT(outputFilePath: path, sampleRate: rate, headerFormat: "WAV", sampleFormat: "float",
+// Q: Why name the score file (oscFilePath)?
+// A: Without it recordNRT writes the score to SuperCollider's tmp folder
+//    as temp_oscscore1001 in every new sclang, and two renders running
+//    at once overwrite each other's score. The score goes beside the
+//    output instead, and the action removes it.
+score.recordNRT(oscFilePath: path ++ ".osc", outputFilePath: path, sampleRate: rate, headerFormat: "WAV", sampleFormat: "float",
 	options: options, duration: duration, action: {
 		AppClock.sched(0, {
 			var file, data, frames, gain, key, raw, peakRaw, peakKey, revealEnd, from, to, sum, n, deepest, last, back, toDb;
+			File.delete(path ++ ".osc");
 			toDb = { |x| if(x > 0) { 20 * log10(x) } { -200 } };
 			file = SoundFile.openRead(path);
 			frames = file.numFrames;

@@ -1,6 +1,6 @@
 # Lesson 27. Wind
 
-Lesson scene: `game/scenes/lessons/27_wind.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–26 are unchanged.
+Lesson scene: `game/scenes/lessons/27_wind.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–26 are unchanged.
 
 ## 1. Orientation
 
@@ -15,7 +15,7 @@ The 7022 plants of Lesson 26 stand still, and the wind of Lesson 06 is a directi
 
 The method: `WindField` (a Resource) draws eight plane waves from a seed; `WindDriver` (a node) advances each wave's phase every frame on the CPU and sends the waves, the base wind and a map of Lesson 24's designed field to every shader as global shader parameters. `shaders/wind/wind_field.gdshaderinc` evaluates the field on the GPU; `WindMath` evaluates the same formulas in GDScript from the same values. `plant_wind.gdshader` treats each plant, each branch and each leaf as a damped oscillator and computes its exact steady response to the waves in `vertex()`; `SwayingPlantField`, a subclass of Lesson 26's `PlantField`, gives each layer its stiffness through instance uniforms and integrates one sample plant per layer on the CPU (`StemOscillator`) to check the shader's formula. `FieldWindReporter` makes Lesson 06's reporter send `/wind` from the field; `WindAudioReporter` sends `/env/wind` with what `/wind` cannot carry, and `audio/supercollider/27_wind.scd` turns it into leaf rustle, edge tones and a gust swell.
 
-Goal served (`plan.md`): "a natural environment with rocks, vegetation, flowing water ...", "procedurally generated audio that responds to the game state", and "beautiful lighting that remains performant".
+Goal served (`plan.md`): "a natural environment with rocks, vegetation, flowing water ...", "diagetic audio using physical simulation and synthesis to create natural sounds", and "beautiful lighting that remains performant".
 
 Files:
 
@@ -41,7 +41,7 @@ Files:
 | `game/tests/test_27_wind_math.gd`, `test_27_wind_scene.gd` | Tests (section 3.8). |
 | `docs/decisions/0027-shared-wind-field.md` | Why travelling waves, global shader parameters, phases from the CPU, a stateless steady-state oscillator, a CPU copy, and a second OSC message. |
 
-Controls, in the running game: **Delete** cycles the wind strength s: windy (2, the start), gale (3), calm (0), as designed (1). **Shift+Delete** cycles the wind views of the plants, drawn as emitted color on Lesson 26's ramp from dark blue (0) through green to yellow (1): off; gust factor 1 + g at each plant's root (ramp over 0 to 2); bend angle over the limit of 1.2 rad; dynamic amplification of each plant (ramp over 0 to 2; above 1 near resonance, P7). A wind view covers Lesson 26's views (Home) while it is on. Every key of the Lesson 26 scene still works. No gamepad button is free; the keys have none.
+Controls, in the running game: **Delete** cycles the wind strength s: windy (2, the start), gale (3), calm (0), as designed (1). **Shift+Delete** cycles the wind views of the plants, drawn as emitted color on Lesson 26's ramp from dark blue (0) through green to yellow (1): off; gust factor 1 + g at each plant's root (ramp over 0 to 2); bend angle over the limit of 1.2 rad; dynamic amplification of each plant (ramp over 0 to 2; above 1 near resonance, P7). A wind view covers Lesson 26's views (Home) while it is on. Every key of the Lesson 26 scene still works. No standard gamepad button is free; the keys have none.
 
 The HUD label `WindLabel` sits below Lesson 26's `PlantLabel` and is shown with it (F7 swaps the labels with the other lessons' labels). Its first line: the keys, the strength, the speed at which the gusts travel, the weight of Lesson 24's design (or "uniform until Lesson 24's design" in the first seconds), the wind view. The second: the wind at the player (speed, compass direction toward which it blows, gust factor g), then the values of the audio, which are computed at the listener, the camera a few meters behind the player ("at the camera"): |w| there, the `/wind` strength sent to SuperCollider (|w| / 12 m/s), the foliage and edge values of `/env/wind`. The third: for the sample plant of each layer, the bend the shader shows and the bend integrated on the CPU, and the plant's natural frequency. While Lesson 24's `WaterLabel` is shown (Space), `WindLabel` keeps its first line only.
 
@@ -135,7 +135,7 @@ Read the header (P5) and the Q/A on why the shader cannot use this class. `step(
 
 ## 4. Run and observe
 
-Open `scenes/lessons/27_wind.tscn` and press F6. The player stands on the stream's south bank, as in Lesson 25, and the wind starts at strength 2 (windy).
+Open `scenes/lessons/27_wind.tscn` and press Cmd+R. The player stands on the stream's south bank, as in Lesson 25, and the wind starts at strength 2 (windy).
 
 - **O1. The start.** Watch `WindLabel` in the first seconds. What does it say before Lesson 24's design exists, and when does that change? How does the wind at the player change as β fades in? Press **Delete** through the four strengths and read the speed at the player each time. Walk to (12, ·, 32), north of the stream (Lesson 24's view, Space, shows the arrows there). What do the plants do, and why (P11(a))?
 - **O2. One wind, two copies.** Close the game and run `tools/wind_gpu.sh` (a window appears; several minutes). Read the READBACK lines: the constant's round trip, then the largest and RMS difference between GPU and CPU for g, U, M, the grass and tree responses, the amplification and the time. How large are the differences against the values? Where do they come from?
@@ -148,7 +148,7 @@ Open `scenes/lessons/27_wind.tscn` and press F6. The player stands on the stream
 
 ## 5. Tweak
 
-Restore each change after the observation. `WindDriver` builds the waves of `valley_wind.tres` in its `_ready()`, `StemResponse` values reach the shader when the plants appear, and `FieldWindReporter` reads its exports every tick: change the files in `data/wind/` or the node's exports in the Inspector, save, and run again (F6). No scene but the Lesson 27 scene reads these files.
+Restore each change after the observation. `WindDriver` builds the waves of `valley_wind.tres` in its `_ready()`, `StemResponse` values reach the shader when the plants appear, and `FieldWindReporter` reads its exports every tick: change the files in `data/wind/` or the node's exports in the Inspector, save, and run again (Cmd+R). No scene but the Lesson 27 scene reads these files.
 
 - **T1. Stronger gusts.** In `valley_wind.tres`, set **Gust Amount** to 0.4. Predict the fraction of space and time where 1 + 2g < 0 (P1(d)). Watch the grass at gale.
 - **T2. The spectrum.** Set **Amplitude Exponent** to 0, then 1. Watch the gust view. Which patches dominate? Predict the change of the first zero of C along the wind (P4(c)).

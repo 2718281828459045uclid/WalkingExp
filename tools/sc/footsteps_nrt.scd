@@ -3,7 +3,7 @@
 // tools/footsteps_nrt.sh. No real-time server runs and nothing plays
 // through the speakers.
 //
-// Arguments: <path to 05_footsteps.scd> <output .wav path>
+// Arguments: <path to 05_footsteps.scd> <output .wav path> [seed]
 //
 // Part 1, the responder (blocks 2, 3 and 4). Block 2 runs with a
 // stand-in for the server's network address that records what the
@@ -14,17 +14,26 @@
 // Part 2, the SynthDefs (block 1). Score: for each surface (grass, dirt,
 // rock), impacts 0.5, 1.5, 3.0 m/s and slopes -25, 0, +25 degrees:
 // 27 steps, one every 0.5 s, rendered by scsynth in non-real-time mode.
+// Every step starts from the same seed of the server's random generator
+// (default 8), so a second render gives the same samples; another seed
+// draws other noise and shows the spread between renders.
 // Report: one STEP line per step with peak and RMS (dBFS), and a RESULT
 // line. A step passes if it is audible (peak above -60 dBFS), below
 // 0 dBFS, and free of NaN and infinity.
 // Exit code: the number of failed checks of both parts.
+// Block 2's responder counts every /foot/step on this sclang's port
+// (NetAddr.langPort) whatever its sender. Part 1 assumes that no other
+// process (a Godot scene sends to 127.0.0.1:57120) sends /foot/step to
+// that port while it runs; a foreign message fails the RESPONDER checks.
 
 (
-var args, sourcePath, outPath, blocks, blockLines, inBlock, score, steps, spacing, options, analyse;
+var args, sourcePath, outPath, oscPath, seed, blocks, blockLines, inBlock, score, steps, spacing, options, analyse;
 var checkResponder, responderFailures;
 args = thisProcess.argv;
 sourcePath = args[0];
 outPath = args[1];
+seed = (args[2] ? "8").asInteger;
+oscPath = outPath ++ ".osc";
 spacing = 0.5;
 
 // Q: How are the blocks found?
@@ -42,6 +51,20 @@ File.readAllString(sourcePath).split($\n).do { |line|
 
 // Block 1 defines the SynthDefs in SynthDescLib.
 blocks[0].interpret;
+
+// Q: Why a synth that only sets a seed?
+// A: Dust2, PinkNoise and WhiteNoise draw from the server's random
+//    generator 0, which scsynth seeds from the clock at start. Without a
+//    seed every render differs, and about 2 renders in 100 put the
+//    loudest grass step above 0 dBFS. RandSeed reseeds the generator
+//    when the seed synth first runs. The seed synth goes to the head of
+//    the group and the step's synth to its tail, in the same bundle, so
+//    the seed is set before the step draws its first sample (as in
+//    tools/sc/water_nrt.scd).
+SynthDef(\footSeed, { |seed = 8|
+	RandSeed.ir(1, seed);
+	Line.kr(0, 0, 0.01, doneAction: Done.freeSelf);
+}).add;
 
 // Runs blocks 2-4 and returns the number of failed checks. Call it
 // inside a Routine: it waits for the messages to arrive.
@@ -123,12 +146,14 @@ steps = List.new;
 };
 
 score = Score.new;
-[\stepGrass, \stepDirt, \stepRock].do { |name|
+[\footSeed, \stepGrass, \stepDirt, \stepRock].do { |name|
 	score.add([0.0, ['/d_recv', SynthDescLib.global[name].def.asBytes]]);
 };
 steps.do { |step, i|
-	score.add([0.1 + (i * spacing), Synth.basicNew(step[0], Server.default, 1000 + i)
-		.newMsg(nil, [amp: 0.4, impact: step[1], slope: step[2]])]);
+	score.add([0.1 + (i * spacing),
+		Synth.basicNew(\footSeed, Server.default, 2000 + i).newMsg(nil, [seed: seed]),
+		Synth.basicNew(step[0], Server.default, 1000 + i)
+			.newMsg(nil, [amp: 0.4, impact: step[1], slope: step[2]], \addToTail)]);
 };
 score.add([0.1 + (steps.size * spacing) + 0.5, [\c_set, 0, 0]]);
 
@@ -138,6 +163,7 @@ analyse = {
 	var file, data, frames, failures, peakAll;
 	failures = 0;
 	peakAll = 0;
+	File.delete(oscPath);
 	file = SoundFile.openRead(outPath);
 	data = FloatArray.newClear(file.numFrames * file.numChannels);
 	file.readData(data);
@@ -162,16 +188,22 @@ analyse = {
 		).postln;
 		if(peak < -60.dbamp or: { peak >= 1 } or: { bad > 0 }) { failures = failures + 1 };
 	};
-	"RESULT % steps, % failed, overall peak % dB, file %".format(steps.size, failures, peakAll.ampdb.round(0.1), outPath).postln;
+	"RESULT % steps, % failed, overall peak % dB, seed %, file %".format(steps.size, failures, peakAll.ampdb.round(0.1), seed, outPath).postln;
 	"RESULT responder: % failed check(s)".format(responderFailures).postln;
 	AppClock.sched(0, { (failures + responderFailures).exit; nil });
 };
 
 // The responder check waits for messages, so it runs in a Routine; the
 // render starts after it.
+// Q: Why name the score file (oscFilePath)?
+// A: Without it recordNRT writes the score to SuperCollider's tmp folder
+//    as temp_oscscore1001 in every new sclang, and two renders running
+//    at once overwrite each other's score. The score goes beside the
+//    output instead, and analyse removes it.
 fork {
 	responderFailures = checkResponder.value;
 	score.recordNRT(
+		oscFilePath: oscPath,
 		outputFilePath: outPath,
 		sampleRate: 48000,
 		headerFormat: "WAV",

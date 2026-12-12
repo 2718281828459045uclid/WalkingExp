@@ -22,6 +22,7 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 
 - Inigo Quilez, articles: https://iquilezles.org/articles/ — in particular "distance functions" (3D primitives), "smooth minimum", "normals for an SDF", "raymarching SDFs", "value noise derivatives", "gradient noise derivatives", "fBM". Lessons 07–10, 01 (exercise on noise), 20 (the analytic gradient of gradient noise and of fBm).
 - Inigo Quilez, articles "distance functions" (sphere, box, rounded box, capsule, ellipsoid, opRepLim), "smooth minimum" (quadratic polynomial smin and its k/4 bound), "ellipsoid SDF" (the k0(k0 − 1)/k1 estimate), "domain warping". Lesson 07.
+- David Eberly, "Distance from a Point to an Ellipse, an Ellipsoid, or a Hyperellipsoid", Geometric Tools, 2013 (revised 2020): https://www.geometrictools.com/Documentation/DistancePointEllipseEllipsoid.pdf. The closest point as the root of one equation in the Lagrange parameter, found by bisection on an interval that contains only that root. Lesson 07 (exercise E5).
 - John C. Hart, "Sphere tracing: a geometric method for the antialiased ray tracing of implicit surfaces", *The Visual Computer* 12(10), 1996. Lipschitz bounds of distance functions and of their combinations. Lessons 07, 10 (the march loop, the step f / L, the hit tolerance).
 - Benjamin Keinert, Henry Schäfer, Johann Korndörfer, Urs Ganse, Marc Stamminger, "Enhanced sphere tracing", *Smart Tools and Apps for Graphics* (STAG), Eurographics Italian Chapter Conference, 2014. Over-relaxed steps ω f / L with a fallback when consecutive unbounding spheres do not overlap. Lesson 10 (exercise E1).
 - Sarah F. F. Gibson, "Constrained elastic surface nets: generating smooth surfaces from binary segmented data", MICCAI 1998. Origin of surface nets. Lesson 08.
@@ -36,7 +37,7 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 - Ken Perlin, "An Image Synthesizer", SIGGRAPH 1985. Gradient noise: random gradients at lattice corners, blended. Lesson 20.
 - Ken Perlin, "Improving Noise", SIGGRAPH 2002. The quintic blend 6t⁵ − 15t⁴ + 10t³, whose first and second derivatives vanish at the cell walls. Lesson 20 (P4).
 - Chris Wellons, "Prospecting for Hash Functions", blog post, nullprogram.com, 2018. The 32-bit integer hash "lowbias32" (two multiply–xorshift rounds). Lesson 20 (`detail_lowbias32()`).
-- Amit Patel, Red Blob Games: https://www.redblobgames.com — noise-based terrain, grids.
+- Amit Patel, "Making maps with noise functions", Red Blob Games, 2015: https://www.redblobgames.com/maps/terrain-from-noise/ — noise at several frequencies (octaves) summed with falling amplitudes. Lesson 03 (`ground_noise.tres`, fBm of 5 octaves).
 
 ## Rendering
 
@@ -90,7 +91,7 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 - Sébastien Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", *Computer Graphics Forum* 39(4), 2020 (EGSR 2020). Transmittance and multiple-scattering tables at low cost; clear-air Mie scattering 3.996 × 10⁻⁶ /m. Lesson 19 (exercise E7).
 - L. G. Henyey, J. L. Greenstein, "Diffuse radiation in the Galaxy", *Astrophysical Journal* 93, 70–83, 1941. The Henyey–Greenstein phase function. Lesson 19.
 - William M. Cornette, Joseph G. Shanks, "Physically reasonable analytic expression for the single-scattering phase function", *Applied Optics* 31(16), 3152–3160, 1992. Lesson 19.
-- Sydney Chapman, "The absorption and ionising effect of monochromatic radiation in an atmosphere on a rotating earth", *Proceedings of the Physical Society* 43(1), 26–45, 1931. The grazing-incidence optical depth of a spherical exponential atmosphere (the Chapman function). Lesson 19 (P5).
+- Sydney Chapman, "The absorption and dissociative or ionizing effect of monochromatic radiation in an atmosphere on a rotating earth. Part II. Grazing incidence", *Proceedings of the Physical Society* 43(5), 483–501, 1931. The grazing-incidence optical depth of a spherical exponential atmosphere (the Chapman function). Lesson 19 (P5).
 - Godot documentation, "Sky shaders" (tutorials/shaders/shader_reference/sky_shader: `EYEDIR`, `AT_CUBEMAP_PASS`, `AT_HALF_RES_PASS`, `HALF_RES_COLOR`, `LIGHT0_*`, `use_half_res_pass`), "Fog shaders" (tutorials/shaders/shader_reference/fog_shader: `WORLD_POSITION`, `UVW`, `SDF`, `DENSITY`, `ALBEDO`), "Volumetric fog and fog volumes" (tutorials/3d/volumetric_fog), "Environment and post-processing" (depth, height and volumetric fog); class references `Sky` (process modes), `PhysicalSkyMaterial`, `ProceduralSkyMaterial`, `FogVolume`, `FogMaterial`, `Environment`. Lesson 19.
 - Godot 4.6.2 executable, text of the `PhysicalSkyMaterial` shader and of the scene shader's `fog_process()` (aerial perspective, depth and height fog), printed by `strings`. Lesson 19, sections 3.4 and 3.7.
 
@@ -98,19 +99,18 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 
 - David Rosen, "An Indie Approach to Procedural Animation", GDC 2014. Lessons 11–14.
 - Andreas Aristidou, Joan Lasenby, "FABRIK: A fast, iterative solver for the Inverse Kinematics problem", *Graphical Models* 73(5), 2011. Lesson 15 (`Fabrik`: backward and forward passes, reachability, warm start).
-- L. M. Bregman, "The method of successive projection for finding a common point of convex sets", *Soviet Mathematics Doklady* 6, 1965. Convergence of cyclic projections onto convex sets. Lesson 15 (`ReachSolver`).
-- Stephen Boyd, Jon Dattorro, "Alternating Projections", lecture notes, EE392o, Stanford University, 2003. Alternating projections between convex sets and their convergence. Lesson 15 (`ReachSolver`, Predict P6).
+- L. M. Bregman, "The method of successive projection for finding a common point of convex sets", *Soviet Mathematics Doklady* 6, 1965, 688–692 (translated from *Doklady Akademii Nauk SSSR* 162(3), 1965, 487–490). Convergence of cyclic projections onto convex sets. Lesson 15 (`ReachSolver`).
+- Stephen Boyd, Jon Dattorro, "Alternating Projections", lecture notes, EE392o, Stanford University, Autumn 2003 (https://web.stanford.edu/class/ee392o/alt_proj.pdf). Alternating and cyclic projections between convex sets and their convergence. Lesson 15 (`ReachSolver`, Predict P6).
 - Richard L. Dykstra, "An algorithm for restricted least squares regression", *Journal of the American Statistical Association* 78(384), 1983; James P. Boyle, Richard L. Dykstra, "A method for finding projections onto the intersection of convex sets in Hilbert spaces", *Advances in Order Restricted Statistical Inference*, Lecture Notes in Statistics 37, Springer, 1986. Cyclic projections with a correction term that converge to the point of the intersection nearest the start (Dykstra's algorithm). Lesson 15 (Predict P6).
 - David A. Winter, *Biomechanics and Motor Control of Human Movement*, 4th ed., Wiley, 2009. Chapter 4, Table 4.1: segment mass fractions and center-of-mass ratios (`data/body/winter_segment_masses.tres`); center of mass, base of support. Lesson 13.
 - A. M. Andrew, "Another efficient algorithm for convex hulls in two dimensions", *Information Processing Letters* 9(5), 1979: the monotone chain (`SupportPolygon.convex_hull()`). Lesson 13.
 - Mark de Berg, Otfried Cheong, Marc van Kreveld, Mark Overmars, *Computational Geometry: Algorithms and Applications*, 3rd ed., Springer, 2008. Chapter 1: convex hulls, the left-turn test, degenerate cases. Lesson 13.
 - Jerry Pratt, John Carff, Sergey Drakunov, Ambarish Goswami, "Capture Point: A Step toward Humanoid Push Recovery", IEEE-RAS Humanoids 2006. Lesson 13 exercise E5; Lesson 14 exercise E7.
-- DDG text (`discreteDifferentialGeometry.pdf`), section 5.1 "Vector Area", pp. 85–87: signed polygon area ½ Σ pᵢ × pᵢ₊₁, positive for counterclockwise vertices (Exercise 5.1). Lesson 13 (`SupportPolygon.area()`).
+- DDG text (`discreteDifferentialGeometry.pdf`), section 5.1 "Vector Area", pp. 85–87: signed polygon area ½ Σ pᵢ × pᵢ₊₁, positive for counterclockwise vertices (derived on p. 86; Exercise 5.1: the signed triangles from any point q give the same sum). Lesson 13 (`SupportPolygon.area()`).
 - R. B. McGhee, A. A. Frank, "On the stability properties of quadruped creeping gaits", *Mathematical Biosciences* 3, 1968, 331–351. Creeping gaits (one leg lifted at a time) and their static stability margin, the distance from the ground point of the center of mass to the edge of the support polygon. Lesson 16 (the lift test, the gait schedule).
 - Milton Hildebrand, "Symmetrical gaits of horses", *Science* 150(3697), 1965, 701–708; "The quadrupedal gaits of vertebrates", *BioScience* 39(11), 1989, 766–775. Footfall sequences (lateral and diagonal), duty factor. Lesson 16 (`CrawlController.SWING_START`, exercise E5).
 - Godot documentation, class references `PhysicsDirectSpaceState3D` (`intersect_shape()`, `cast_motion()`), `PhysicsShapeQueryParameters3D`, `CapsuleShape3D`, `CharacterBody3D` (`floor_max_angle`). Lesson 16 (`CrawlingPlayer.fits()`, `headroom()`, the scramble's walking limit).
 - DDG text (`discreteDifferentialGeometry.pdf`), §5.1 "Vector Area", pp. 85–87 (the area of the four-contact polygon), §4.6.1, p. 68 (up the slab is along the gradient). Lesson 16 (Predict P3, P7).
-- Erin Catto, publications on game physics: https://box2d.org/publications/ — constraints, solvers.
 
 ## Audio
 
@@ -134,7 +134,7 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 - SuperCollider help: `PanAz`, `PanB`, `DecodeB2`, `Lag`. Lesson 06.
 - M. Minnaert, "On musical air-bubbles and the sounds of running water", *Philosophical Magazine* 16, 1933, 235–248. The resonance of an air bubble in water, f0 r ≈ 3 m/s. Lesson 25.
 - Kees van den Doel, "Physically based models for liquid sounds", *ACM Transactions on Applied Perception* 2(4), 2005, 534–546. Bubble sounds as decaying sines with a rising pitch; liquid sounds as populations of bubbles; ξ ≈ 0.1 from a listening test. Lesson 25.
-- William Moss, Hengchin Yeh, Jeong-Mo Hong, Ming C. Lin, Dinesh Manocha, "Sounding Liquids: Automatic Sound Synthesis from Fluid Simulation", author's copy dated 2009 (https://gamma.cs.unc.edu/SoundingLiquids/). Section 3.1 restates Minnaert's frequency, the decay p(t) = A0 sin(2π f(t) t) e^(−β0 t) with β0 = π f0 δ, and f(t) = f0 (1 + ξ β0 t). Lesson 25.
+- William Moss, Hengchin Yeh, Jeong-Mo Hong, Ming C. Lin, Dinesh Manocha, "Sounding Liquids: Automatic Sound Synthesis from Fluid Simulation", *ACM Transactions on Graphics* 29(3), 2010 (SIGGRAPH 2010); author's copy, UNC technical report TR09-012, 2009 (https://gamma.cs.unc.edu/SoundingLiquids/). Section 3.1 restates Minnaert's frequency, the decay p(t) = A0 sin(2π f(t) t) e^(−β0 t) with β0 = π f0 δ, and f(t) = f0 (1 + ξ β0 t). Lesson 25.
 - SuperCollider help: `Dust`, `TExpRand`, `Sweep`, `Score` (`recordNRT`). Lesson 25.
 
 ## Room acoustics, convolution and mixing
@@ -158,7 +158,7 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 
 - Godot documentation, class reference `CharacterBody3D` (`floor_max_angle`, `floor_snap_length`, `floor_constant_speed`, `floor_block_on_wall`, `move_and_slide()`), and the tutorial "Using CharacterBody2D/3D". Lesson 02.
 - Glenn Fiedler, "Fix Your Timestep!", Gaffer On Games, 2004: https://gafferongames.com/post/fix_your_timestep/ — fixed physics ticks and their relation to rendering frames. Lesson 02.
-- Josh Sutphin, "Doing Thumbstick Dead Zones Right", Third Helix (blog), 2013 — axial versus radial deadzones, rescaling after the deadzone. Lessons 02, 14.
+- Deadzones of the stick (Sutphin): section "Input shaping and filters". Lessons 02, 14.
 
 ## Software architecture
 
@@ -225,11 +225,11 @@ Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (revisio
 
 ## Input shaping and filters
 
-- Josh Sutphin, "Doing Thumbstick Dead Zones Right" (radial, axial and hybrid deadzones). Lessons 02 and 14.
+- Josh Sutphin, "Doing Thumbstick Dead Zones Right", Third Helix (blog), April 2013; republished on Game Developer (https://www.gamedeveloper.com/disciplines/doing-thumbstick-dead-zones-right). Axial, radial and scaled radial deadzones (rescaling after the deadzone); a blend of scaled radial and modified axial deadzones (the "bowtie"). Lessons 02 and 14.
 - Godot documentation, "Controllers, gamepads, and joysticks" (tutorials/inputs/controllers_gamepads_joysticks): action deadzones, `Input.get_action_raw_strength()`, trigger axes; class reference `Curve`. Lesson 14.
 - Gerald Farin, *Curves and Surfaces for CAGD: A Practical Guide*, 5th ed., Morgan Kaufmann, 2002, section "Cubic Hermite Interpolation" (chapter "Polynomial Interpolation"): the cubic Hermite basis. Lesson 33 (`TriggerCurve`: a two-point `Curve` with end slopes k0 and 2 − k0 is the parabola k0 t + (1 − k0) t²; Predict P5).
 - Julius O. Smith III, *Introduction to Digital Filters with Audio Applications*, W3K Publishing, 2007, chapter "Elementary Filter Sections": the one-pole filter. Lesson 14 (`OnePoleFilter`).
-- DDG text (`discreteDifferentialGeometry.pdf`), section 6.6 "Implicit Mean Curvature Flow", pp. 114–116: forward Euler (stable only for small steps) against backward Euler. Lesson 14 (Predict P6, `CriticalSpring.step_euler()`).
+- DDG text (`discreteDifferentialGeometry.pdf`), section 6.6 "Implicit Mean Curvature Flow", pp. 114–116: forward Euler (stable only for small steps) against backward Euler. Lesson 14 (Predict P6: `CriticalSpring.step_euler()` is semi-implicit Euler; the answer compares its stable range on the spring, h < 0.828, with that of forward Euler, h < 2).
 - Otto H. Schmitt, "A Thermionic Trigger", *Journal of Scientific Instruments* 15(1), 1938, 24–26. The trigger with two thresholds (hysteresis). Lesson 28 (`HysteresisLevels`).
 
 ## Astronomy

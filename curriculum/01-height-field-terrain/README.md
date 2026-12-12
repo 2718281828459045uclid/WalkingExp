@@ -10,7 +10,7 @@ The ground in the sandbox is the graph of a function h : ℝ² → ℝ. Building
 
 Normals control lighting, the slope coloring, and the player's sense of the ground. Later phases read them again: footstep synthesis (Lesson 05), normal maps (Lesson 20), climbing holds (Lesson 15).
 
-Goal served (`plan.md`): "use (differential) geometry to create surfaces and effects"; "geometrically normal mapped to interact with the player."
+Goal served (`plan.md`): "use (differential) geometry ... to create surfaces and effects"; "geometrically normal mapped to interact with the player."
 
 Files:
 
@@ -56,7 +56,7 @@ Read the header comment, then follow `world_normal` from `vertex()` to `fragment
 
 ## 4. Run and observe
 
-Open `scenes/sandbox.tscn` and run it (F6). Tab cycles views (lit, normals, slope). N cycles normal methods (analytic, finite difference, face averaged). Some experiments require changing **Terrain** properties in the Inspector; the terrain rebuilds in the editor viewport without running the game.
+Open `scenes/sandbox.tscn` and run it (Cmd+R). Tab cycles views (lit, normals, slope). N cycles normal methods (analytic, finite difference, face averaged). Some experiments require changing **Terrain** properties in the Inspector; the terrain rebuilds in the editor viewport without running the game.
 
 - **O1.** Slope view. Find the steepest ring on the central hill. Compare its distance from the center with your answer to P6. (The ripples and the tilt shift it.)
 - **O2.** Set **Vertices Per Side** to 17 (8 m spacing). In the lit view, cycle the three normal methods. Which looks smoothest? Which shows the triangles?
@@ -137,6 +137,11 @@ Candidates include: the average of adjacent face normals with equal weights; the
 In polar form g(r) = A exp(−r² / 2σ²), so g′(r) = −(A r / σ²) exp(−r² / 2σ²). The steepness |g′| is greatest where d/dr [r exp(−r²/2σ²)] = exp(−r²/2σ²)(1 − r²/σ²) = 0, that is at r = σ.
 
 Maximum slope: (A / σ) e^(−1/2) = (12 / 22)(0.607) ≈ 0.33, so θ = arctan(0.33) ≈ 18°.
+</details>
+
+<details><summary>O1</summary>
+
+P6 gives r = σ = 22 m and 18° for the mound alone. The slope view shows no clean ring, because the ripples are steeper than the mound: their gradient reaches 1.4 · 2π/17 = 0.52 (27°) against the mound's 0.33. Where a ripple's slope points the same way as the mound's, the two add, and those patches are the reddest. The steepest point of the terrain, 40.6° at (5.75, 21.25), lies 22.0 m from the center. Computed from `HeightField.gradient()` along 360 rays from the center: the steepest point of a ray lies between 6.9 and 47.9 m (median 22.1 m), and the mean slope over a circle is largest at r = 20.5 m (23°). The tilt (gradient 0.045) does not move the ring: with the mound and the tilt alone, the steepest point of every ray stays at 22 m, and the slope there runs from 16.0° on one side of the hill to 20.6° on the other.
 </details>
 
 <details><summary>O2</summary>

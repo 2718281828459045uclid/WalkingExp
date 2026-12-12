@@ -34,4 +34,4 @@ Status: accepted, 2026-12-05 (Lesson 30). Follows decision 0004 (asset pipeline)
 - A write lands in the game 0.25–0.5 s later plus the frame on which the poll runs; four polls per second of nine files cost 235–247 µs (median) each.
 - Imported assets change only after the editor reimports them, which it does when its window regains focus; the game shows "awaiting import" until then. Lesson 31's editor plugin can use `EditorFileSystem.resources_reimported` on the editor side.
 - `user://asset_overrides/` is outside the repository. Nothing creates it except `tools/asset_overrides.sh`; tests use their own folders under `user://` and remove them.
-- Keypad + is bound (`reload_assets`). Free keys left: the other keypad keys (0–9, −, *, /, .), Pause, modifier combinations. No gamepad button is free.
+- Keypad + is bound (`reload_assets`). Free keys left: the other keypad keys (0–9, −, *, /, .), Pause, modifier combinations. No standard gamepad button is free.

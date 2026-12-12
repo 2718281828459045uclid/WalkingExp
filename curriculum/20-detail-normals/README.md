@@ -1,6 +1,6 @@
 # Lesson 20. Detail normals
 
-Lesson scene: `game/scenes/lessons/20_detail_normals.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–19 are unchanged; the Lesson 19 scene keeps the weathered rock material of Lesson 09.
+Lesson scene: `game/scenes/lessons/20_detail_normals.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–19 are unchanged; the Lesson 19 scene keeps the weathered rock material of Lesson 09.
 
 ## 1. Orientation
 
@@ -36,7 +36,7 @@ Files:
 | `game/tests/test_20_tangent_frames.gd`, `test_20_normal_detail.gd`, `test_20_detail_scene.gd`, `test_20_normal_map_pixels.gd` | Tests (section 3.10). |
 | `docs/decisions/0020-triplanar-detail-normals.md` | Why triplanar projection, an analytic gradient, the whiteout blend, a new shader beside Lesson 09's. |
 
-Controls, in the running game: **[** steps the detail source: none (Lesson 09's look), procedural with the analytic gradient (the start value), procedural with finite differences, baked texture. **]** steps the blend: swizzle, UDN, whiteout (the start value), reoriented. **'** steps the debug view: lit, the detail normal as a color, the triplanar weights, the bump's height, the number of octaves evaluated, the tilt of the detail normal against the mesh normal, the angle between the finite-difference and the analytic normal. **\\** switches the octave fading (or, for the texture, its mipmaps) off and on. The keys act on the boulders, the climbing face, the gallery's five rocks and the triplanar swatch, in every shading mode of Lesson 17 (F5). Every key of the Lesson 19 scene still works: **,** and **.** held move the sun, **/** starts the clock. No gamepad button is free; the new keys have none.
+Controls, in the running game: **[** steps the detail source: none (Lesson 09's look), procedural with the analytic gradient (the start value), procedural with finite differences, baked texture. **]** steps the blend: swizzle, UDN, whiteout (the start value), reoriented. **'** steps the debug view: lit, the detail normal as a color, the triplanar weights, the bump's height, the number of octaves evaluated, the tilt of the detail normal against the mesh normal, the angle between the finite-difference and the analytic normal. **\\** switches the octave fading (or, for the texture, its mipmaps) off and on. The keys act on the boulders, the climbing face, the gallery's five rocks and the triplanar swatch, in every shading mode of Lesson 17 (F5). Every key of the Lesson 19 scene still works: **,** and **.** held move the sun, **/** starts the clock. No standard gamepad button is free; the new keys have none.
 
 The HUD label (bottom left) keeps the seven lines of Lessons 17–19 and adds one: the detail source, blend, view and filter.
 
@@ -255,7 +255,7 @@ The root script places each swatch one radius above the terrain under it and tur
 
 ## 4. Run and observe
 
-Open `scenes/lessons/20_detail_normals.tscn` and press F6. The numbers in the answers come from the scratch harnesses of section 3 and from screenshots at 1280 × 720.
+Open `scenes/lessons/20_detail_normals.tscn` and press Cmd+R. The numbers in the answers come from the scratch harnesses of section 3 and from screenshots at 1280 × 720.
 
 - **O1. Detail on and off.** Walk up to the climbing face until it fills the view. Press [ until the HUD reads "none", then once more. Which parts of the face change, and which stay as they were: the knobs' outlines, their shadows, the dark rims around them? Walk back to the start and compare again.
 - **O2. The sun's angle.** Hold , or . to move the sun to 12:00, then 07:00, then back to 17:30. At which hours does the face's detail read, and why does it vanish at noon? Look at the boulders at the same hours.

@@ -372,9 +372,15 @@ renders = [["stems.wav", stemsScore], ["zones.wav", zonesScore], ["duck.wav", du
 		path = outDir +/+ entry[0];
 		options = ServerOptions.new.numOutputBusChannels_(built[1]).numInputBusChannels_(0).verbosity_(-1);
 		built[0].sort;
-		built[0].recordNRT(outputFilePath: path, sampleRate: rate, headerFormat: "WAV", sampleFormat: "float", options: options,
+		// Q: Why name the score file (oscFilePath)?
+		// A: Without it recordNRT writes the score to SuperCollider's tmp folder
+		//    as temp_oscscore1001 in every new sclang, and two renders running
+		//    at once overwrite each other's score. The score goes beside the
+		//    output instead, and the action removes it.
+		built[0].recordNRT(oscFilePath: path ++ ".osc", outputFilePath: path, sampleRate: rate, headerFormat: "WAV", sampleFormat: "float", options: options,
 			duration: built[2],
 			action: {
+				File.delete(path ++ ".osc");
 				"RENDERED % (% channels, % s)".format(entry[0], built[1], built[2]).postln;
 				~mixNrtNext.(index + 1);
 			});

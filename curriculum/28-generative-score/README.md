@@ -1,6 +1,6 @@
 # Lesson 28. Generative score
 
-Lesson scene: `game/scenes/lessons/28_generative_score.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–27 are unchanged.
+Lesson scene: `game/scenes/lessons/28_generative_score.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–27 are unchanged.
 
 Complete Lesson 04 exercise E5 before reading this lesson; it contains one solution. (`OscDecoder` reads OSC packets, the inverse of `OscEncoder`, and `OscReceiver` binds UDP port 9000 and calls a function per received address. The round-trip measurement of E5, Godot → sclang → Godot over 1000 echoes, is not part of this lesson and stays open.)
 
@@ -41,7 +41,7 @@ Files:
 | `game/tests/test_28_osc_decoder.gd`, `test_28_score_mapper.gd`, `test_28_beat_follower.gd`, `test_28_score_scene.gd` | Tests (section 3.8). |
 | `docs/decisions/0028-generative-score.md` | Why a receiver node and not an autoload, why fixed `/music/*` addresses, why the mapping layer lives in Godot, why a chain with rules, why time-tagged beats. |
 
-Controls, in the running game: none new. Every key of the Lesson 27 scene still works. No gamepad button is free.
+Controls, in the running game: none new. Every key of the Lesson 27 scene still works. No standard gamepad button is free.
 
 The HUD label `ScoreLabel` sits below Lesson 27's `WindLabel` and is shown with it (F7 swaps the labels with the other lessons' labels). To make room, `StreamLabel` and `PlantLabel` keep their key lines while `ScoreLabel` is shown; Lessons 25 and 26 show them in full in their own scenes. The first line: the traversal state, intensity, density, tension, register, mode, and, when smoothing or hysteresis is off, which of the two is on (T1, T2). The second: the inputs (speed, altitude and filtered altitude, balance margin, lean, sun elevation, |w| at the player, distance to the water) and the number of `/music/controls` sent. The third: the return channel (its port, or why it could not bind), then the last beat: bar, beat, tempo, chord and mode, latency median, jitter, smallest headroom, late beats. The disc to the right of the label flashes on each beat: full on the downbeat, at 0.55 on the other three. While Lesson 24's `WaterLabel` is shown (Space), `ScoreLabel` keeps its first line only.
 
@@ -159,7 +159,7 @@ Block 2 defines three SynthDefs: `\scorePad` (two detuned saws through a resonan
 
 ## 4. Run and observe
 
-Open `scenes/lessons/28_generative_score.tscn` and press F6. The player drops onto the stream's south bank, as in Lessons 25–27. The score itself runs in sclang (O8); without it, `ScoreLabel` shows the controls and "no /music/beat yet".
+Open `scenes/lessons/28_generative_score.tscn` and press Cmd+R. The player drops onto the stream's south bank, as in Lessons 25–27. The score itself runs in sclang (O8); without it, `ScoreLabel` shows the controls and "no /music/beat yet".
 
 - **O1. The start.** Watch the second line of `ScoreLabel` and the count of `/music/controls` sent in the first second. When does the count start, and what are the register and the mode? Run `tools/score.sh` and read the START line. Compare with the Q/A in `_physics_process()`.
 - **O2. Pauses and leans.** Walk a few steps in each direction and stop. Read the margin on the second line and the tension on the first after each stop. Then hold the right trigger (or `shift_weight_right`), then the left. Read the PAUSE and LEAN lines of `tools/score.sh`. How many pauses stand outside the polygon, and what would the tension be without the lean factor (P4(b))?
@@ -174,7 +174,7 @@ Open `scenes/lessons/28_generative_score.tscn` and press F6. The player drops on
 
 ## 5. Tweak
 
-Restore each change after the observation. `ScoreMapper` reads `score_mapping.tres` every tick: select the `Score` node and change its exports, or open the file in the Inspector, while the game runs (Remote tab) or before pressing F6. No scene but the Lesson 28 scene reads these files. The changes in `28_score.scd` take effect when the block is run again.
+Restore each change after the observation. `ScoreMapper` reads `score_mapping.tres` every tick: select the `Score` node and change its exports, or open the file in the Inspector, while the game runs (Remote tab) or before pressing Cmd+R. No scene but the Lesson 28 scene reads these files. The changes in `28_score.scd` take effect when the block is run again.
 
 - **T1. Without smoothing.** Select `Score` and turn **Smoothing** off. Walk, stop, lean. What do intensity and tension do now? Walk around the mound as in O3: how many register changes would the band and dwell leave on the five circles without the altitude filter (the TWEAK line, "no filter, band + dwell")?
 - **T2. Without hysteresis.** Turn **Hysteresis** off (band 0, dwell 0, traversal hold 0). Walk around the mound and step down from a rock. How many register changes on the five circles ("filter only")? What does `/music/traversal` do on a step down?

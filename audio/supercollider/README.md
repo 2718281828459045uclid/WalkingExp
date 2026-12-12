@@ -6,9 +6,9 @@ Godot sends to sclang on port 57120. SuperCollider replies to Godot on port 9000
 
 | File | Lesson | Purpose |
 |---|---|---|
-| `00_osc_monitor.scd` | 00, 04 | Print incoming OSC messages |
-| `04_player_state.scd` | 04 | OSCdefs for `/player/state` and `/player/ground`; prints the state twice per second. No server. |
-| `05_footsteps.scd` | 05 | SynthDefs `\stepGrass`, `\stepDirt`, `\stepRock`; OSCdef `\footStep` plays `/foot/step` at the bundle's time tag; timing report. Blocks 2–4 need the server, booted by you. `tools/footsteps_nrt.sh` renders block 1 offline and runs blocks 2–4 against a stand-in for the server's address. |
+| `00_osc_monitor.scd` | 00, 04 | Print incoming OSC messages. Block 1 prints the language port (`NetAddr.langPort`) and turns on `OSCFunc.trace`; the single line after it turns the trace off. No server. |
+| `04_player_state.scd` | 04 | OSCdefs for `/player/state` and `/player/ground`; prints the state twice per second. Block 1: responders (`~player`); block 2: the printer; block 3: stop and remove the responders. No server. |
+| `05_footsteps.scd` | 05 | SynthDefs `\stepGrass`, `\stepDirt`, `\stepRock`; OSCdef `\footStep` plays `/foot/step` at the bundle's time tag; timing report. Block 2 (the responder) needs the server, booted by you; blocks 3 (report) and 4 (stop) use no server. `tools/footsteps_nrt.sh` renders block 1 offline and runs blocks 2–4 against a stand-in for the server's address. |
 | `06_spatial_audio.scd` | 06 | Spatializer (`Lag`, 1/d gain, air low-pass, `PanAz` or `PanB` + `DecodeB2`; `~speakers`, `~panner`); SynthDefs `\crickets`, `\bird`, `\noiseProbe`, `\windBed`; OSCdefs `\emitterKind`, `\emitterPos`, `\wind` run one synth per emitter and the wind bed. Block 2 needs the server for sound, booted by you; blocks 3 (report) and 4 (stop) use no server. Block 1 is measured offline by `tools/spatial_nrt.sh`. |
 | `13_balance.scd` | 13 | OSCdefs `\bodyBalance`, `\bodyBalanceState` for `/body/balance` and `/body/balance/state` (no server); SynthDef `\balanceTone`: pitch rises as the margin shrinks, a 3 Hz beating voice when outside. Blocks 2–3 need the server, booted by you. |
 | `25_water.scd` | 25 | `~waterVoice` (twelve voices of bubbles: radius from `TExpRand`, f0 = 3 / r, decay β = π f0 · 0.04, rising pitch f0 (1 + 0.1 β t); a noise band for the rush), SynthDef `\stream` with Lesson 06's emitter arguments plus `speed`, `flow`, `foam`; OSCdef `\envWater` for `/env/water speed flow foam distance` sets the `\stream` synths that Lesson 06 runs. Block 1 needs `~spatialize` from `06_spatial_audio.scd` block 1 and no server; block 2 sets the synths that Lesson 06's block 2 starts on the server, booted by you; blocks 3 (report) and 4 (stop) use no server. Block 1 is rendered offline by `tools/water_nrt.sh`. |
@@ -20,14 +20,14 @@ Godot sends to sclang on port 57120. SuperCollider replies to Godot on port 9000
 
 Code blocks open with a line holding only `(` and close with a line holding only `)`; `tools/sc_check.sh` compiles each block on its own and relies on this convention.
 
-Planned layout, filled in from Lesson 04 onward:
+Layout: one file per lesson, `NN_name.scd`, each holding its SynthDefs, its OSCdefs and a report and stop block. There is no main file and there are no subfolders. The batch-mode tools in `tools/sc/` read these files; they boot no real-time server.
 
-```
-supercollider/
-├── main.scd          Boots the server, loads the files below, starts listening
-├── synthdefs/        One file per sound family (footsteps, wind, water, music voices)
-├── responders/       OSCdefs that map game messages to synths and parameters
-└── score/            Generative music: Pdefs, state machines (Phase 8)
-```
+Run order for the whole game (Lesson 33 scene), after `s.boot`:
+
+1. `05_footsteps.scd` blocks 1–2, `06_spatial_audio.scd` blocks 1–2, `25_water.scd` blocks 1–2, `27_wind.scd` blocks 1–2, `28_score.scd` blocks 1–4. These start the sources.
+2. `29_mix.scd` blocks 1–4. Block 3 loads the buffers; block 4 builds the mix, replaces the responders of step 1 with routed copies, and sends `/mix/ready` to Godot once per second.
+3. `32_dialogue.scd` blocks 1–2 and `33_menu.scd` blocks 1–2. Both need the mix of step 2.
+
+`13_balance.scd` stays outside the mix; `00_osc_monitor.scd` and `04_player_state.scd` print and play nothing.
 
 Recordings rendered from SuperCollider go to `recordings/` (ignored by Git). A take to keep moves to `art-source/` and its export to `game/assets/audio/`.

@@ -20,7 +20,7 @@ Architecture C, built in stages:
 
 1. Capsule walker (present in the sandbox).
 2. Skeleton assembled in code from bones and capsule meshes. No modeled character is required.
-3. Foot placement by raycast and two-bone IK. A hand-written solver (law of cosines) comes first; `TwoBoneIK3D` replaces it once the math is understood.
+3. Foot placement by raycast and two-bone IK. A hand-written solver (law of cosines) comes first; `TwoBoneIK3D` replaces it once the math is understood. (Amended by decision 0012: the hand-written solver stays the default; `TwoBoneIK3D` is a switchable alternative.)
 4. Balance model: support polygon, projected center of mass, and a damped inverted pendulum for disturbances. Balance margin = signed distance from the projected center of mass to the polygon boundary.
 5. Stances: standing, crouched, crawling (four contacts), climbing (hands and feet on holds). Each stance changes the contact set and therefore the support polygon.
 6. Climbing holds found by geometric queries on terrain and SDF rocks: surface normal, curvature, local concavity.

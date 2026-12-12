@@ -11,6 +11,13 @@ extends SceneTree
 ##   4. The scene: walking forward for 3 s sends /foot/step bundles whose
 ##      time tags lie in the future when they arrive; K switches to plain
 ##      messages; the Lesson 04 scene has no Footsteps node.
+##      Limit of the time-tag check: the margin at the read is
+##      latency_seconds (50 ms) minus the clock lag, minus the strike's
+##      distance from the end of its tick, minus the wait from the send to
+##      the read (the next physics frame). The clock lag and the wait grow
+##      with CPU load (Lesson 05 O3, O6), so a loaded machine can fail the
+##      check on unchanged code. Smallest margins measured: 4.9-17 ms in
+##      20 runs, four in parallel, load average 4.6-13.
 ## Run: Godot --headless --path game -s res://tests/test_05_surface.gd
 
 var _failures := 0

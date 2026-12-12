@@ -12,6 +12,10 @@ extends SceneTree
 ##      the azimuth grows by more than 30 rad.
 ##   4. L switches the listener to the CameraPivot; the Lesson 05 scene
 ##      has no SpatialReporter.
+## The test counts every datagram on its port and does not check the
+## sender. Another process that sends to the same port number (a harness
+## whose own receiver held that port before) adds packets and fails
+## checks 1 and 3.
 ## Run: Godot --headless --path game -s res://tests/test_06_spatial_scene.gd
 
 var _failures := 0

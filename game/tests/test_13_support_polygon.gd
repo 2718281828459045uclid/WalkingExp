@@ -5,8 +5,8 @@ extends SceneTree
 ##      distinct points; all points on a line.
 ##   2. 200 random point sets: every input point lies inside or on the
 ##      hull, every corner is an input point, all turns are left turns,
-##      and the area equals the brute-force area of the input's hull
-##      corners (the hull does not depend on the input order).
+##      and reversing the input gives the same area (the hull does not
+##      depend on the input order).
 ##   3. signed_distance(): inside, on an edge, outside beside an edge and
 ##      beyond a corner; one point; a segment; no points.
 ##   4. 2000 random points against a random hull: the sign agrees with an

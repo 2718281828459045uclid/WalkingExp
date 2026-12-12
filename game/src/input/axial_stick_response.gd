@@ -26,7 +26,11 @@ extends StickResponse
 func apply(raw: Vector2) -> Vector2:
 	var shaped := Vector2(signf(raw.x) * shape(absf(raw.x)), signf(raw.y) * shape(absf(raw.y)))
 	# Q: Why limit the length?
-	# A: Both axes can reach 1 at the same time (a stick pushed into a
-	#    corner of a square gate, or the keys W and D together). The vector
-	#    (1, 1) has length 1.41: diagonal walking would be 41 % faster.
+	# A: Input.get_vector() limits the raw vector to length 1, but each
+	#    component is shaped on its own. Near an axis one component reaches
+	#    the outer deadzone and shapes to 1 while the other still shapes to
+	#    a small value above 0: a raw length of 1 at about 18.2 degrees
+	#    from an axis gives (0.096, 1.0), length 1.0046, the largest over
+	#    the unit circle. A caller that skips
+	#    get_vector() and passes a raw (1, 1) would get length 1.41.
 	return shaped.limit_length(1.0)

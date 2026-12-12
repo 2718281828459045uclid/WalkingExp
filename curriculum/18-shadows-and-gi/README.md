@@ -1,6 +1,6 @@
 # Lesson 18. Shadows and global illumination
 
-Lesson scene: `game/scenes/lessons/18_shadows_and_gi.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–17 are unchanged; the Lesson 17 scene has no `Lighting` node and keeps one shadow configuration and the sky's ambient light.
+Lesson scene: `game/scenes/lessons/18_shadows_and_gi.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–17 are unchanged; the Lesson 17 scene has no `Lighting` node and keeps one shadow configuration and the sky's ambient light.
 
 ## 1. Orientation
 
@@ -29,7 +29,7 @@ Files:
 | `tools/light_perf.sh`, `tools/godot/light_perf.gd` | The measurement (section 3.8). |
 | `docs/decisions/0018-lighting-presets.md` | Why presets are Resources, why VoxelGI is baked at run time, why SDFGI frees the formations, why LightmapGI is not a preset. |
 
-Controls, in the running game (in the editor, F5 and F6 run scenes, as stated at the top): **F8** steps through the fifteen presets; the HUD names the preset in use. **F9** overrides the shadow bias of whatever preset is in use: the preset's own (0.1, 2.0), then (bias 0, normal bias 0), (3, 0), (0.1, 8), then the preset's own again. **F7** (Lesson 17) switches between `HUD/LightLabel` and the labels of earlier lessons. No gamepad button is free; F8 and F9 have none. Every key of the Lesson 17 scene still works.
+Controls, in the running game (F5 and F6 act in the game window; the editor's run shortcuts are given at the top): **F8** steps through the fifteen presets; the HUD names the preset in use. **F9** overrides the shadow bias of whatever preset is in use: the preset's own (0.1, 2.0), then (bias 0, normal bias 0), (3, 0), (0.1, 8), then the preset's own again. **F7** (Lesson 17) switches between `HUD/LightLabel` and the labels of earlier lessons. No standard gamepad button is free; F8 and F9 have none. Every key of the Lesson 17 scene still works.
 
 The HUD label (bottom left) keeps the three lines of Lesson 17 and adds two: the preset and its summary; the bias in force, the draw calls and triangles that the shadow pass and the main pass rendered in the last frame, and a smoothed frame time.
 
@@ -239,7 +239,7 @@ Read the table by columns. The shadow layouts span 1 ms (orthogonal 9.08 to blen
 
 ## 4. Run and observe
 
-Open `scenes/lessons/18_shadows_and_gi.tscn` and press F6. The HUD's last two lines name the preset (1/15, Lesson 17) and the bias. The numbers in the answers come from `tools/light_perf.sh` (section 3.8) and from scratch harnesses with the same views, read from 3840 × 2160 images.
+Open `scenes/lessons/18_shadows_and_gi.tscn` and press Cmd+R. The HUD's last two lines name the preset (1/15, Lesson 17) and the bias. The numbers in the answers come from `tools/light_perf.sh` (section 3.8) and from scratch harnesses with the same views, read from 3840 × 2160 images.
 
 - **O1. Shadow layouts.** Walk to the climbing face (Lesson 15, at (5.5, 47.5)) and stand where its shadow falls on the ground beside you. Press F8 through presets 1–5 and watch the shadow's edge and the ground far away. Which layout draws the sharpest edge near you, and which the blurriest? Where does the shadow end in preset 5? Then walk back toward the start and look at the climbing face from far away (40 m): which layout blurs the edge there?
 - **O2. Atlas, filter, sun size.** Presets 6–9 at the same place. Which changes the edge's width most, and what does each cost? Look at the hard filter's edge from close by (preset 7): what does its edge look like? Then compare preset 9 with preset 0, and its width with your answer to P6.
@@ -291,7 +291,7 @@ Restore each change after the observation. Tweaks to a `.tres` file affect every
 
 (d) Near the camera PSSM 4 is sharper by the factor five. At 40 m the third cascade (7.81 cm) and the orthogonal map (8.16 cm) have about the same texel. Measured (table, section 3.8): 7 m from the camera, PSSM 4 draws an edge 5 cm wide (3.1 texels of 1.63 cm), orthogonal 20 cm (2.5 texels of 8.16 cm), PSSM 4 with atlas 2048 10 cm (3.1 texels of 3.26 cm). At 40 m, orthogonal 20 cm, PSSM 4 9 cm, PSSM 4 with atlas 2048 16 cm (about one texel of 15.6 cm). Where `blur_factor` is 1, the measured widths are 2.5 to 3.1 of the model's texels: the model orders the layouts and predicts their ratios. P2 explains why PSSM 4 at 40 m is narrower than three texels.
 
-(e) With the shorter side, 2048: the first cascade is the slice of PSSM 4's first cascade, 1.63 cm per texel, about 5 cm of edge (3.1 texels). The second cascade, 12–120 m: center at 66 m, far corners at √(54² + 155.94²) = 165.0 m, diameter 330 m, 16.1 cm per texel; with `blur_factor` 0.1 the disc spans less than a texel, so the edge is about one texel, 16 cm. Measured: 3 cm at 7 m and 6 cm at 40 m. The prediction fails. With the longer side, 4096, the same model gives 2.5 cm and 8 cm, nearer to both. Whether the edge crosses the long side of the half, or the engine lays out the halves in another way, is not visible from a script; the lesson leaves the difference as an observation.
+(e) With the shorter side, 2048: the first cascade is the slice of PSSM 4's first cascade, 1.63 cm per texel, about 5 cm of edge (3.1 texels). The second cascade, 12–120 m: center at 66 m, far corners at √(54² + 155.94²) = 165.0 m, diameter 330 m, 16.1 cm per texel; with `blur_factor` 0.1 the disc spans less than a texel, so the edge is about one texel, 16 cm. Measured: 3 cm at 7 m and 6 cm at 40 m. The prediction fails. With the longer side, 4096, the same model gives 2.5 cm and 8 cm, nearer to both. A script can show the layout: with `Viewport.debug_draw` set to `DEBUG_DRAW_DIRECTIONAL_SHADOW_ATLAS` the atlas is drawn on screen. The two halves are stacked, each 4096 texels wide and 2048 high, and a cascade's square region fills its half, so a texel is half as wide along the atlas's x axis as along its y axis. The width of an edge then depends on the edge's direction relative to the atlas axes; that dependence, and the 6 cm against the 8 cm of the finer prediction, remain open.
 </details>
 
 <details><summary>P2</summary>

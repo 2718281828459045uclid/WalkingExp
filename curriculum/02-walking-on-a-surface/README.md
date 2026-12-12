@@ -1,6 +1,6 @@
 # Lesson 02. Walking on a surface
 
-Lesson scene: `game/scenes/lessons/02_walking_on_a_surface.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). `game/scenes/sandbox.tscn` is unchanged and still runs as Lessons 00–01 describe.
+Lesson scene: `game/scenes/lessons/02_walking_on_a_surface.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). `game/scenes/sandbox.tscn` is unchanged and still runs as Lessons 00–01 describe.
 
 ## 1. Orientation
 
@@ -90,7 +90,7 @@ The scene has the same node names as `sandbox.tscn`, so the script can extend `s
 
 ## 4. Run and observe
 
-Open `scenes/lessons/02_walking_on_a_surface.tscn` and press F6. The hill is ahead; the ramp tower is to the front left, the step row to the front right. The HUD shows the ground state, the speed, and the stick before and after shaping. **T** (D-pad up) cycles the physics tick rate through 30, 60, and 144 Hz. **B** (D-pad down) switches the blend rule. Tab and N work as in the sandbox. Several experiments change **Player** properties while the game runs: in the Scene dock choose **Remote**, select `WalkingOnASurface/Player`, and edit in the Inspector (Lesson 00 O3).
+Open `scenes/lessons/02_walking_on_a_surface.tscn` and press Cmd+R. The hill is ahead; the ramp tower is to the front left, the step row to the front right. The HUD shows the ground state, the speed, and the stick before and after shaping. **T** (D-pad up) cycles the physics tick rate through 30, 60, and 144 Hz. **B** (D-pad down) switches the blend rule. Tab and N work as in the sandbox. Several experiments change **Player** properties while the game runs: in the Scene dock choose **Remote**, select `WalkingOnASurface/Player`, and edit in the Inspector (Lesson 00 O3).
 
 - **O1.** Push the left stick from center to the rim with a light hand. Read `stick: raw -> shaped`. At which raw value does the shaped value first read above zero? At which raw value does it reach 1? Then clear **Stick Response** in the Remote Inspector and repeat. Which mapping makes a speed of 0.3 m/s easier to hold? Compare with P6.
 - **O2.** Press T until the HUD shows 30 Hz. Press B for the linear rule. In the Remote Inspector set **Responsiveness** to 45, then 60, then 70, and push the stick forward each time. Describe the speed readout and the capsule's motion for each value. Compare with P5. (At 70 the capsule leaves; stop and restart the scene.)

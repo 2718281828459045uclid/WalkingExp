@@ -1,6 +1,6 @@
 # Lesson 23. Laplacian smoothing and flow
 
-Lesson scene: `game/scenes/lessons/23_laplacian_and_flow.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–22 are unchanged.
+Lesson scene: `game/scenes/lessons/23_laplacian_and_flow.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–22 are unchanged.
 
 ## 1. Orientation
 
@@ -34,7 +34,7 @@ Files:
 | `game/tests/test_23_laplacian_flow.gd`, `test_23_flow_scene.gd` | Tests (section 3.7). |
 | `docs/decisions/0023-laplacian-and-flow.md` | Why CSR and conjugate gradients in GDScript, which sign, which time step, which restoration, why a worker thread. |
 
-Controls, in the running game: **Return** queues one implicit step of length h = 0.01 m² (the `step_size` of `Weathered`). **Shift+Return** queues one explicit step of the same length. **Backspace** returns the copy to the unflowed mesh. Every key of the Lesson 22 scene still works; **`** (Lesson 22) colors the original pile and the climbing face, not the copy. The detail keys of Lesson 20 (**[ ] ' \**) change the copy with the original, since both use `detail_rock_material.tres`; **F5** (Lesson 17) changes the shading of the original only. No gamepad button is free; the keys have none.
+Controls, in the running game: **Return** queues one implicit step of length h = 0.01 m² (the `step_size` of `Weathered`). **Shift+Return** queues one explicit step of the same length. **Backspace** returns the copy to the unflowed mesh. Every key of the Lesson 22 scene still works; **`** (Lesson 22) colors the original pile and the climbing face, not the copy. The detail keys of Lesson 20 (**[ ] ' \**) change the copy with the original, since both use `detail_rock_material.tres`; **F5** (Lesson 17) changes the shading of the original only. No standard gamepad button is free; the keys have none.
 
 The HUD label `FlowLabel` (top left, in the place of the Lesson 01–16 label, and shown while Lesson 17's label is shown; F7 swaps them) lists: the number of steps and the flow time t; whether a step is running on the worker thread; the boundary condition and the restoration; the explicit bound 2/λmax of the unflowed pile; for the last step its time (weights, solve, mesh, collision), the conjugate gradient iterations of x, y and z and the largest of their residuals, the largest and mean distance a vertex moved, and the enclosed volume before and after the restoration; the area before the flow and now.
 
@@ -119,6 +119,7 @@ The header lists how the node, its source, the inspector and the flow relate, an
 - `_run()` copies the exports into the flow (read the Q/A on why here) and starts `_work()` as a task, or calls it in place when `threaded` is off. Read the Q/A of `_work()`: what a function on a worker thread may touch. `_finish_step()` takes the result over on the main thread.
 - `_apply()` builds the `ArrayMesh` from the flow's faces (indices in Lesson 21's face order, so the winding stays clockwise), the flow's positions and normals, and `CUSTOM0` looked up through `input_vertex` (read the Q/A: the pile's split copies). Then the collision: read the Q/A. `create_trimesh_shape()` makes a `ConcavePolygonShape3D` of the flowed triangles after every step.
 - `_exit_tree()`: read the Q/A on waiting for a running task.
+- `_ready()` adds the node to the group `computes_after_start` (read the Q/A), and `is_ready()` returns `is_idle()`: `tools/render_check.sh` waits for the start steps before its screenshot, as it waits for Lesson 24's `SurfaceFlow`.
 - `describe()` writes the HUD lines.
 
 ### 3.6 The root and the scene
@@ -129,7 +130,7 @@ The header lists how the node, its source, the inspector and the flow relate, an
 
 `test_23_laplacian_flow.gd` checks: the CSR layout and the summing of duplicates; L symmetric with rows summing to zero on the icosphere, the torus and a grid; uᵀLu < 0 for random u; L applied to the x coordinates equals −Lesson 22's area gradient; L of a linear function is zero at the interior vertices of a jittered flat grid and not at its boundary vertices; CG on the 50 × 50 matrix of P6(b) and on M − 0.01 L of the icosphere against known solutions; the Dirichlet problem of P9(b) and the Neumann problem of P10; the sphere's radius against the recursion of P7(c) and against r0² − 4t, first order in h; λ_max of the icosphere n = 1 against a dense eigensolver (O6); explicit steps roughen a jittered sphere at 3h*, implicit steps smooth it; at 10h*, three implicit steps (t = 0.19, before the sphere vanishes at 0.25) follow the recursion of P7(c) to 5 × 10⁻⁴, and three explicit steps throw a vertex out to 1.87 r0; the volume restoration, `keep_base`, an untouched source, `reset()`, fixed Dirichlet vertices.
 
-`test_23_flow_scene.gd` runs the scene: the wiring, the copy on the terrain, the start steps on the worker thread while frames go on, one task at a time, the copy's vertices, `CUSTOM0`, restored volume and base, the untouched Boulders mesh, the trimesh against the flowed corners, a ray onto the copy's top, the climbing face's holds, the three keys, and the input map with the bindings of Lessons 15–22. The `run/main_scene` check moved to `test_24_flow_scene.gd` (Lesson 24).
+`test_23_flow_scene.gd` runs the scene: the wiring, the copy on the terrain, the start steps on the worker thread while frames go on, one task at a time, the copy's vertices, `CUSTOM0`, restored volume and base, the untouched Boulders mesh, the trimesh against the flowed corners, a ray onto the copy's top, the group `computes_after_start` and `is_ready()`, the climbing face's holds, the three keys, and the input map with the bindings of Lessons 15–22. The `run/main_scene` check moved to `test_24_flow_scene.gd` (Lesson 24).
 
 `tools/laplacian_flow.sh [sphere|rocks|explicit|all]` prints the measurements of O5–O7 (about 40 s for all).
 
@@ -137,7 +138,7 @@ Lesson 24 solves Poisson problems on the same meshes (DDG §8.1): it can build a
 
 ## 4. Run and observe
 
-Open `scenes/lessons/23_laplacian_and_flow.tscn` and press F6. The player stands north of the two piles, facing south: the copy on the left (east), the original on the right.
+Open `scenes/lessons/23_laplacian_and_flow.tscn` and press Cmd+R. The player stands north of the two piles, facing south: the copy on the left (east), the original on the right.
 
 - **O1. The start.** Read `FlowLabel` while the five start steps run. Watch the frame time on `LightLabel` (Lesson 18's "frame" entry): does the game stall while a step runs? When the label reads "idle", compare the two piles: the joint between the perched stone and the tor, the rims of the cleft in the split boulder, the outline of each stone. Which features changed, which did not? Read the area before and after, and the volume line.
 - **O2. More steps.** Press **Return** five times, one at a time, and note the CG iterations and the time of each step. Do they stay constant? Look at the joint under the perched stone after each step. Then press **Backspace**.

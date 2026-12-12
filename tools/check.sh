@@ -10,6 +10,10 @@
 # visual results and compute shaders need a windowed run
 # (tools/render_check.sh).
 #
+# The scene tests that listen for OSC bind a free local UDP port and read
+# every datagram on it without checking the sender. They assume that no
+# other process sends to that port during the run.
+#
 # Last, tools/editor_check.sh opens a copy of the project in the headless
 # editor and checks that the Lesson 31 editor plugin loads without errors.
 #

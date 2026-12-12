@@ -24,11 +24,16 @@ extends SceneTree
 ##      MusicIn over UDP, so "auto" sends /mix/voice 0; F11 plays,
 ##      Shift+F11 cycles the route.
 ##   6. HUD: MixLabel shown with LightLabel, below ScoreLabel and above
-##      LightLabel; with Lesson 24's view on, its first line only.
+##      LightLabel; with Lesson 24's view on, its first line only, WaterLabel
+##      cut to its key line, and MixLabel still above LightLabel.
 ##   7. Input map: F11 and keypad Enter for play_voice_line; the bindings of
 ##      Lessons 15-27 (Lesson 28 adds none); the Lesson 28 scene has no
 ##      zones, ZoneAudio, Voice or MixLabel. (The run/main_scene check moved
 ##      to test_30_registry_scene.gd with Lesson 30.)
+##   8. The Godot copies of the voice fader and send: VoiceLine's defaults
+##      and, in every lesson scene from 29 on, Voice.volume_db and
+##      Voice.send_db equal voice_gain_db and voice_send_db of
+##      ir_manifest.json.
 ## Run: Godot --headless --path game -s res://tests/test_29_mix_scene.gd
 
 const SCENE := "res://scenes/lessons/29_mix_and_space.tscn"
@@ -41,6 +46,7 @@ var _failures := 0
 func _initialize() -> void:
 	await _check_scene()
 	_check_input_map()
+	_check_voice_copies()
 	print("test_29_mix_scene: %s" % ("ok" if _failures == 0 else "%d failure(s)" % _failures))
 	quit(0 if _failures == 0 else 1)
 
@@ -178,6 +184,9 @@ func _check_scene() -> void:
 	flow.cycle_view()
 	(scene as Node3D).call("_update_hud")
 	_expect(label.text.contains("mix (Lesson 29)") and label.text.count("\n") == 0, "with Lesson 24's view on, MixLabel keeps its first line only")
+	var water_label := scene.get_node("HUD/WaterLabel") as Label
+	light_top = 720.0 - 16.0 - light_label.size.y
+	_expect(water_label.visible and water_label.text.begins_with("water (Lesson 24)") and water_label.text.count("\n") == 0 and label.position.y >= score_label.position.y + score_label.size.y and label.position.y + label.size.y <= light_top, "with Lesson 24's view on, WaterLabel keeps its key line; MixLabel below ScoreLabel (%.0f px), above LightLabel's top in 720 px (%.0f px)" % [label.position.y, light_top])
 	while flow.view != SurfaceFlow.View.OFF:
 		flow.cycle_view()
 
@@ -217,6 +226,36 @@ func _check_input_map() -> void:
 	var old: Node = (load(OLD_SCENE) as PackedScene).instantiate()
 	_expect(old.get_node_or_null("ZoneAudio") == null and old.get_node_or_null("Voice") == null and old.get_node_or_null("Zones") == null and old.get_node_or_null("CrawlGap/ReverbZone") == null and old.get_node_or_null("HUD/MixLabel") == null and old.get("bus_layout") == null, "Lesson 28 scene: no zones, ZoneAudio, Voice, MixLabel or bus layout")
 	old.free()
+
+
+# Q: Why compare the scenes with the manifest?
+# A: The voice fader and send have one source, mix.families in
+#    29_mix.scd. tools/mix_assets.sh copies them into ir_manifest.json, and
+#    the scenes' Voice nodes hold copies that no tool rewrites. After a
+#    change to mix.families and a rerun of mix_assets.sh, this check fails
+#    until every copy follows, so the Godot route cannot keep an old level
+#    while SuperCollider plays the new one.
+func _check_voice_copies() -> void:
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+	var gain := float(manifest["voice_gain_db"])
+	var send := float(manifest["voice_send_db"])
+	var checked: Array[String] = ["defaults"]
+	var wrong: Array[String] = []
+	var plain := VoiceLine.new()
+	if not (is_equal_approx(plain.volume_db, gain) and is_equal_approx(plain.send_db, send)):
+		wrong.append("VoiceLine defaults (%.2f, %.2f)" % [plain.volume_db, plain.send_db])
+	plain.free()
+	for file in DirAccess.get_files_at("res://scenes/lessons"):
+		if not file.ends_with(".tscn") or file.left(2).to_int() < 29:
+			continue
+		var scene: Node = (load("res://scenes/lessons/" + file) as PackedScene).instantiate()
+		var voice := scene.get_node_or_null("Voice") as VoiceLine
+		if voice != null:
+			checked.append(file.left(2))
+			if not (is_equal_approx(voice.volume_db, gain) and is_equal_approx(voice.send_db, send)):
+				wrong.append("%s (%.2f, %.2f)" % [file, voice.volume_db, voice.send_db])
+		scene.free()
+	_expect(checked.size() >= 6 and wrong.is_empty(), "Voice fader %.1f dB and send %.1f dB of the manifest: VoiceLine %s%s" % [gain, send, ", ".join(checked), "" if wrong.is_empty() else "; different: " + ", ".join(wrong)])
 
 
 func _keys(action: StringName) -> Array:

@@ -1,6 +1,6 @@
 # Lesson 04. OSC from Godot to SuperCollider
 
-Lesson scene: `game/scenes/lessons/04_osc_bridge.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–03 are unchanged and send nothing.
+Lesson scene: `game/scenes/lessons/04_osc_bridge.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–03 are unchanged and send nothing.
 
 ## 1. Orientation
 
@@ -11,7 +11,7 @@ Until now the game has had no sound and no connection to anything outside Godot.
 3. How often should continuous state go out, and how is that rate kept independent of the physics tick rate? (rate clock)
 4. Where in a Godot project does a service that every scene can use belong? (autoload)
 
-Goal served (`plan.md`): "music and audio that is primarily diegetic and interactive/generative"; "the player's movements and environment influence the audio as well as the composition."
+Goal served (`plan.md`): "music and audio that is primarily diagetic and interactive/generative"; "the player's movements and environment influence the audio as well as the composition."
 
 Files:
 
@@ -30,7 +30,7 @@ Files:
 | `game/tests/test_04_*.gd` | Byte-exact encoder tests; rate clock, loopback, and scene tests. |
 | `docs/decisions/0005-osc-sender-autoload.md` | Why an autoload, why an unconnected socket, which addresses. |
 
-Reading: the Open Sound Control 1.0 specification (one page; read "OSC Packets", "OSC Messages", "OSC Type Tag String", "Atomic Data Types"). Godot class reference: `PacketPeerUDP` (`set_dest_address`, `put_packet`, `bind`), `StreamPeerBuffer` (`big_endian`, `put_32`, `put_float`), and the manual page "Singletons (Autoload)". SuperCollider help: "OSC Communication", `OSCdef`, `NetAddr`. Full entries: `docs/references.md`. This lesson has no geometry; there is no DDG reading.
+Reading: the Open Sound Control 1.0 specification (one page; read "OSC Packets", "OSC Messages", "OSC Type Tag String", "Atomic Data Types"). Godot class reference: `PacketPeerUDP` (`set_dest_address`, `put_packet`, `bind`), `StreamPeerBuffer` (`big_endian`, `put_32`, `put_float`), and the manual page "Singletons (Autoload)". SuperCollider help: "OSC Communication", `OSCdef`, `NetAddr`. RFC 768, *User Datagram Protocol* (three pages): the header of a datagram, and that delivery and duplicate protection are not guaranteed. Full entries: `docs/references.md`. This lesson has no geometry; there is no DDG reading.
 
 Lesson 00 checked that sclang listens on port 57120 (`audio/supercollider/00_osc_monitor.scd`). This lesson sends to that port.
 
@@ -91,7 +91,7 @@ The file follows a convention that `tools/sc_check.sh` relies on: a block opens 
 
 ## 4. Run and observe
 
-Start SuperCollider (the IDE). Open `audio/supercollider/04_player_state.scd`, run block 1 (cursor inside, Cmd-Return), then block 2. Do not boot the server; nothing here needs it. Then open the lesson scene in Godot and press F6. **O** (gamepad X) cycles the state rate: 30 → 60 → off → 10 → 30 Hz.
+Start SuperCollider (the IDE). Open `audio/supercollider/04_player_state.scd`, run block 1 (cursor inside, Cmd-Return), then block 2. Do not boot the server; nothing here needs it. Then open the lesson scene in Godot and press Cmd+R. **O** (gamepad X) cycles the state rate: 30 → 60 → off → 10 → 30 Hz.
 
 - **O1.** Read the post window. Which values change as you walk? Walk up a slope and watch y. Stand still: does the speed reach exactly 0, and how fast?
 - **O2.** Read the HUD's `msg/s` and `B/s` at each rate. Compare with P6. Why is `msg/s` at "off" not always 0 at the moment you switch?

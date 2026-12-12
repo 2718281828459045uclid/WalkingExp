@@ -20,7 +20,7 @@ SuperCollider runs as a separate process. Godot sends OSC messages over UDP to s
  └──────────────────────────────┘          └──────────────────────────────┘
 ```
 
-Message classes (addresses are provisional; Lesson 04 fixed `/player/state x y z speed ground` and `/player/ground name`, decision 0005; Lesson 27 fixed `/env/wind speed gust foliage edge` (speed the mean |U|; the direction in `/wind az`), decision 0027; Lesson 28 fixed `/music/controls intensity density tension register mode traversal` and `/music/traversal name` toward sclang, and on the return channel `/music/beat bar beat beats_per_bar tempo lead` with `/music/bar bar chord mode` in time-tagged bundles, decision 0028; Lesson 29 fixed `/env/zone id weight name` (one bundle with every zone, 10 per second) and `/mix/voice sample` toward sclang, and `/mix/ready zones samples` once per second on the return channel, decision 0029; Lesson 33 fixed `/mix/level name level` (master, voice or music, an offset in dB; on change and again on each `/mix/ready`) and `/game/pause paused` (1 when the pause menu opens, 0 when it closes) toward sclang, decision 0033):
+Message classes. The addresses in the table were provisional. The fixed addresses, with their type tags, rates, senders and receivers, are listed in `docs/architecture.md`, section "OSC addresses"; the decision that fixed each one is named there (0005, 0006, 0007, 0013, 0016, 0025, 0027, 0028, 0029, 0032, 0033). The provisional classes:
 
 | Class | Rate | Example address and arguments |
 |---|---|---|

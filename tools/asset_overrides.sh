@@ -2,10 +2,14 @@
 # asset_overrides.sh — the override folder of the Lesson 30 asset registry.
 #
 # The game reads user://asset_overrides/ (AssetRegistry.override_folder).
-# On macOS user:// is ~/Library/Application Support/Godot/app_userdata/
-# WalkingExp/. A file there named like a manifest entry (file name without
-# extension, for example vo_murmur_01.wav) shadows that entry while the
-# game runs; removing it restores the project's asset.
+# The script asks Godot where user:// is (tools/godot/user_dir.gd prints
+# OS.get_user_data_dir() for game/, in about 0.3 s): the folder depends on
+# the system, the project's name and use_custom_user_dir. On macOS it is
+# ~/Library/Application Support/Godot/app_userdata/WalkingExp/, on Linux
+# ~/.local/share/godot/app_userdata/WalkingExp/. A file there named like a
+# manifest entry (file name without extension, for example
+# vo_murmur_01.wav) shadows that entry while the game runs; removing it
+# restores the project's asset.
 #
 # Usage:
 #   tools/asset_overrides.sh path              print the folder (creates it)
@@ -15,7 +19,15 @@
 #   tools/asset_overrides.sh clear             remove every file in it
 
 set -u
-DIR="$HOME/Library/Application Support/Godot/app_userdata/WalkingExp/asset_overrides"
+GODOT="${GODOT:-/Applications/Godot.app/Contents/MacOS/Godot}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+user_dir="$("$GODOT" --headless --path "$ROOT/game" -s "$ROOT/tools/godot/user_dir.gd" 2>/dev/null | sed -n 's/^USERDIR //p')"
+if [ -z "$user_dir" ]; then
+  echo "cannot read the user data folder from Godot at $GODOT (set GODOT)"
+  exit 1
+fi
+DIR="$user_dir/asset_overrides"
 case "${1:-path}" in
   path) mkdir -p "$DIR"; echo "$DIR" ;;
   list) mkdir -p "$DIR"; ls -l "$DIR" ;;

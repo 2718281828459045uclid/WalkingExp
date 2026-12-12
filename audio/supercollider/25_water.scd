@@ -26,7 +26,7 @@
 // and 4 (stop) use no server.
 //
 // The bubble (Minnaert 1933; van den Doel 2005; formulas as restated by
-// Moss et al. 2009):
+// Moss et al. 2010):
 //   An air bubble of radius r in water rings at f0 with f0 r ≈ 3 m/s, so a
 //   1 mm bubble sings near 3 kHz and a 6 mm bubble near 500 Hz.
 //   Its sound decays as e^(-β t) with β = π f0 δ (δ: the damping

@@ -38,7 +38,7 @@ static func compute(skeleton: Skeleton3D, segments: Array[Dictionary]) -> Vector
 ## sum f_i c_i / sum f_i.
 static func weighted_mean(centers: PackedVector3Array, segments: Array[Dictionary]) -> Vector3:
 	# Q: Why sum in float (64-bit) instead of Vector3 (32-bit)?
-	# A: Thirteen terms in 32 bits are accurate to about 1e-7 m, which is
+	# A: Twelve terms in 32 bits are accurate to about 1e-7 m, which is
 	#    enough here. The separate sums keep the code the same as the
 	#    formula above and leave no doubt about the precision.
 	var sx := 0.0

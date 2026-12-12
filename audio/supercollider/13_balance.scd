@@ -5,10 +5,13 @@
 //   /body/balance        margin state x z height
 //                        (Float m, Integer 0 none / 1 stable / 2 marginal /
 //                         3 outside, Float x3 m), 30 per second
-//   /body/balance/state  name   (sent on change: none, stable, marginal, outside)
+//   /body/balance/state  name margin
+//                        (String none / stable / marginal / outside,
+//                         Float m: the margin of the tick that changed the
+//                         state), sent on every change
 //
 // Block 1 uses sclang only. Blocks 2 and 3 need the server, booted by you.
-// Run block 1, then start game/scenes/lessons/13_balance.tscn (F6).
+// Run block 1, then start game/scenes/lessons/13_balance.tscn (Cmd+R).
 
 
 // 1. Responders. The latest values go into ~balance; state changes print.
@@ -34,8 +37,11 @@ OSCdef(\bodyBalance, { |msg|
 }, '/body/balance');
 
 OSCdef(\bodyBalanceState, { |msg|
+	// msg: [ '/body/balance/state', name, margin ]
+	// The margin comes with the state. ~balance.margin holds the last
+	// /body/balance, one or two physics ticks older (30 per second).
 	~balance.changes = ~balance.changes + 1;
-	("balance: " ++ msg[1] ++ "   margin " ++ ~balance.margin.round(0.001)).postln;
+	("balance: " ++ msg[1] ++ "   margin " ++ msg[2].round(0.001)).postln;
 }, '/body/balance/state');
 
 "listening on port %".format(NetAddr.langPort).postln;

@@ -53,8 +53,12 @@ const SILENT_DB := -80.0
 ## The return channel from SuperCollider (the scene's MusicIn).
 @export var receiver: OscReceiver
 @export var route: Route = Route.AUTO
-## The voice fader and send, dB: ~mix.families voice gainDb and sendDb of
-## 29_mix.scd. tools/mix_godot.sh check measures the match.
+## The voice fader and send, dB: copies of ~mix.families voice gainDb and
+## sendDb of 29_mix.scd, the one source. tools/mix_assets.sh writes them to
+## ir_manifest.json (voice_gain_db, voice_send_db). Every Godot copy (these
+## defaults, the Voice node of each scene from Lesson 29 on, and Lesson 32's
+## DialogueSound.blip_volume_db) must equal the manifest:
+## test_29_mix_scene.gd and test_32_dialogue_scene.gd check it.
 @export var volume_db := -11.1
 @export var send_db := -12.0
 ## Seconds after the last /mix/ready that SuperCollider counts as running.

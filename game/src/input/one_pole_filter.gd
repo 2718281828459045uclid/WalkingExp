@@ -26,9 +26,11 @@ func _init(tau: float = 0.12) -> void:
 ##
 ## Q: Why not dt / tau?
 ## A: dt / tau is one explicit Euler step of the equation. It depends on
-##    the tick rate, and above dt = tau it overshoots (above 2 tau it
-##    oscillates). 1 - exp(-dt / tau) stays in [0, 1) and gives the same
-##    curve at 60 and at 120 ticks per second.
+##    the tick rate. Each tick multiplies the error y - x by 1 - dt / tau:
+##    above dt = tau the factor is negative, so the output overshoots and
+##    alternates around the target; above dt = 2 tau its size exceeds 1,
+##    and the alternation grows without bound. 1 - exp(-dt / tau) stays in
+##    [0, 1) and gives the same curve at 60 and at 120 ticks per second.
 static func blend(delta: float, tau: float) -> float:
 	if tau <= 0.0:
 		return 1.0

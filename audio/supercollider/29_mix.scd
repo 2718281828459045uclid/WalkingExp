@@ -387,7 +387,9 @@ mix.synths = synths;
 mix.weights = [1] ++ (0 ! (mix.zones.size - 1));
 
 // route.(defName): the arguments that put a synth of that SynthDef on its
-// family's bus. Unknown SynthDefs go to the ambience.
+// family's bus. Unknown SynthDefs go to the ambience. Outside this block
+// call it as ~mix[\route].(defName): ~mix.route.(defName) would pass the
+// Event itself as defName (32_dialogue.scd, block 2).
 route = { |defName|
 	[out: buses[mix.familyOf[defName.asSymbol] ? \ambience]]
 };

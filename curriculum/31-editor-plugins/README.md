@@ -1,6 +1,6 @@
 # Lesson 31. Editor plugins
 
-Lesson scene: `game/scenes/lessons/31_editor_plugins.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–30 are unchanged.
+Lesson scene: `game/scenes/lessons/31_editor_plugins.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–30 are unchanged.
 
 This lesson works in the editor more than in the running game. Most observations happen with the scene open in the editor's 3D view, the plugin switched on (it is on in the repository: Project → Project Settings → Plugins lists "WalkingExp tools" as enabled), and `Cairn` selected.
 
@@ -200,8 +200,8 @@ Open `scenes/lessons/31_editor_plugins.tscn` in the editor. Every observation th
 - **O4. Undo.** After O2, press Cmd+Z with the mouse over the 3D view. Open the History dock and read the entry. Then drag a handle of one tor boulder in `Rocks/Boulders` (P7(c)) and watch the pile and `StreamStones`. Undo.
 - **O5. Terrain handles.** Select `Terrain`. Drag the mound height handle up about 2 m and watch the ground during the drag. Release, press Cmd+S, and read the line `mound_height = …` in `game/data/terrain/valley_height_field.tres` in a text editor (P8). Undo and save again.
 - **O6. Saving and the dock.** Open the "Assets" tab. Repeat O5's drag and Cmd+S, and read the row `terrain_field`. Then drag a cairn handle and save: which file is written, and why does the dock show nothing for it?
-- **O7. A reimport from the editor.** Run the game (F6) and click into its window so that the editor loses focus. In a terminal, rewrite the ripple normal with the command of Lesson 30's O6 (three times the height) and watch the game's `AssetLabel` and the water for ten seconds. Restore the original texture, click the editor, tick "Scan every second" in the dock, click the game again, and repeat the write. Restore the texture and untick the box.
-- **O8. In the game.** Press F6. Walk 6 m west from the start and look at the cairn. Where do the plants stop around it? Compare an edit made in O2 (saved) with the cairn in the game.
+- **O7. A reimport from the editor.** Run the game (Cmd+R) and click into its window so that the editor loses focus. In a terminal, rewrite the ripple normal with the command of Lesson 30's O6 (three times the height) and watch the game's `AssetLabel` and the water for ten seconds. Restore the original texture, click the editor, tick "Scan every second" in the dock, click the game again, and repeat the write. Restore the texture and untick the box.
+- **O8. In the game.** Press Cmd+R. Walk 6 m west from the start and look at the cairn. Where do the plants stop around it? Compare an edit made in O2 (saved) with the cairn in the game.
 
 ## 5. Tweak
 

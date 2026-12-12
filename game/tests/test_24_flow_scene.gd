@@ -1,6 +1,6 @@
 extends SceneTree
 ## Lesson 24: the Lesson 24 scene, headless (no pixels; tools/render_check.sh
-## and the README's screenshots show the water paths).
+## shows the water paths).
 ##   1. Wiring: SurfaceFlow with the Terrain, Rocks/Boulders and ClimbFace,
 ##      the Halfedges inspector; HUD/WaterLabel; Lesson 23's FlowLabel
 ##      hidden; the first view is the water paths.

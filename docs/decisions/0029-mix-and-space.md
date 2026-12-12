@@ -43,4 +43,4 @@ Lesson 29 joins the sounds of Lessons 05, 06, 25, 27 and 28 into one mix and giv
 - Godot measures at 44.1 kHz in headless runs; with a 48 kHz device the reverb's fitted room sizes are not measured.
 - Physics layer 20 is reserved for reverb zones.
 - `/env/zone` adds one bundle of 192 bytes 10 times per second (four messages of 36–44 bytes, each with a 4-byte size, after the 16-byte bundle header).
-- F11 and keypad Enter are bound (`play_voice_line`; Shift+F11 cycles the voice's route). Free keys left: the other keypad keys, modifier combinations. No gamepad button is free. (Lesson 30 took keypad +, decision 0030.)
+- F11 and keypad Enter are bound (`play_voice_line`; Shift+F11 cycles the voice's route). Free keys left: the other keypad keys, Pause, modifier combinations. No standard gamepad button is free. (Lesson 30 took keypad +, decision 0030.)

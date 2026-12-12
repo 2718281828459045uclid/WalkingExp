@@ -1,6 +1,6 @@
 # Lesson 19. Sky, atmosphere, time of day
 
-Lesson scene: `game/scenes/lessons/19_sky_and_time_of_day.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–18 are unchanged; the Lesson 18 scene keeps its `ProceduralSkyMaterial` and its fixed sun.
+Lesson scene: `game/scenes/lessons/19_sky_and_time_of_day.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–18 are unchanged; the Lesson 18 scene keeps its `ProceduralSkyMaterial` and its fixed sun.
 
 ## 1. Orientation
 
@@ -32,7 +32,7 @@ Files:
 | `tools/sky_perf.sh`, `tools/godot/sky_perf.gd` | The cost measurement (section 3.6). |
 | `docs/decisions/0019-sky-and-day-cycle.md` | Why the sky is a shader of our own, why one light shows sun and moon, why the clock is not a `@tool` script. |
 
-Controls, in the running game: **/** steps the time scale: stopped, ×60 (a day in 24 minutes, the start value), ×600, ×3600 (a day in 24 seconds). **,** and **.** held run the clock backward and forward at 2 hours per second, whatever the time scale. **F10** steps the sky: the atmosphere shader of this lesson, Godot's `PhysicalSkyMaterial`, and the `ProceduralSkyMaterial` of Lessons 03–18. **;** switches volumetric fog off and on. **F7** (Lesson 17) switches between `HUD/LightLabel` and the labels of earlier lessons; **F** (Lesson 03) switches the distance and height fog. Every key of the Lesson 18 scene still works; F8 and F9 apply Lesson 18's presets to the moving light. No gamepad button is free; the new keys have none.
+Controls, in the running game: **/** steps the time scale: stopped, ×60 (a day in 24 minutes, the start value), ×600, ×3600 (a day in 24 seconds). **,** and **.** held run the clock backward and forward at 2 hours per second, whatever the time scale. **F10** steps the sky: the atmosphere shader of this lesson, Godot's `PhysicalSkyMaterial`, and the `ProceduralSkyMaterial` of Lessons 03–18. **;** switches volumetric fog off and on. **F7** (Lesson 17) switches between `HUD/LightLabel` and the labels of earlier lessons; **F** (Lesson 03) switches the distance and height fog. Every key of the Lesson 18 scene still works; F8 and F9 apply Lesson 18's presets to the moving light. No standard gamepad button is free; the new keys have none.
 
 The HUD label (bottom left) keeps the five lines of Lessons 17 and 18 and adds two: the time, the day, the latitude, today's sunrise and sunset, the time scale; the sun's elevation and azimuth, which body the light shows with its linear color and energy, the sky in use, and the volumetric fog. Line 2 (Lesson 17) reads the elevation from the `Sun` light's +z axis: under the day cycle it is the elevation of the body the light shows, the moon's at night. At 00:00 line 2 reads "sun 60° above the horizon" while line 7 reads "sun −60.1°" and "light: moon".
 
@@ -45,7 +45,7 @@ Reading:
 - Sébastien Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", EGSR 2020: multiple scattering at low cost (E7).
 - A. J. Preetham, Peter Shirley, Brian Smits, "A Practical Analytic Model for Daylight", SIGGRAPH 1999: the model behind `PhysicalSkyMaterial`.
 - L. G. Henyey, J. L. Greenstein, "Diffuse radiation in the Galaxy", 1941; W. M. Cornette, J. G. Shanks, "Physically reasonable analytic expression for the single-scattering phase function", 1992.
-- Sydney Chapman, "The absorption and ionising effect of monochromatic radiation in an atmosphere on a rotating earth", 1931: the optical depth at the horizon (P5).
+- Sydney Chapman, "The absorption and dissociative or ionizing effect of monochromatic radiation in an atmosphere on a rotating earth. Part II. Grazing incidence", 1931: the optical depth at the horizon (P5).
 - Jean Meeus, *Astronomical Algorithms*, 2nd ed., 1998: horizontal and equatorial coordinates, the hour angle.
 - Keenan Crane, *Discrete Differential Geometry* (`discreteDifferentialGeometry.pdf`): §4.5.2, pp. 66–67, the volume form √det g, and §4.7.1, p. 75, integration with it (P6: a phase function integrated over the sphere); Exercise 5.7, p. 95, the area of a spherical triangle (P2: the triangle zenith–pole–sun).
 - Godot documentation: "Sky shaders", "Fog shaders", "Volumetric fog and fog volumes", "Environment and post-processing"; class references `Sky`, `PhysicalSkyMaterial`, `FogVolume`, `Environment`.
@@ -249,7 +249,7 @@ The root script adds three actions to `_unhandled_input()`, reads the scrub keys
 
 ## 4. Run and observe
 
-Open `scenes/lessons/19_sky_and_time_of_day.tscn` and press F6. The numbers in the answers come from the scratch harnesses and screenshots described in section 3, taken at 1280 × 720.
+Open `scenes/lessons/19_sky_and_time_of_day.tscn` and press Cmd+R. The numbers in the answers come from the scratch harnesses and screenshots described in section 3, taken at 1280 × 720.
 
 - **O1. A day.** Press / twice (×3600) and watch one day pass, then press / until the scale is ×60 again. Read the sunrise and sunset on the HUD and compare them with your answer to P3. At what hour is the sun highest, and how high? In which direction does the light's shadow point at 09:00 and at 15:00?
 - **O2. Sunset.** Hold . until about 17:30, then use , and . to stand at 17:30, 17:45 and 17:50. Read the light's color on the HUD at each, and compare with P4 and P8. Look at the sky toward the sun (west) and away from it.

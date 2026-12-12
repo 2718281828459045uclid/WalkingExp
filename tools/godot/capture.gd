@@ -8,8 +8,10 @@ extends SceneTree
 ## Arguments after "--":  <res:// scene path> <output .png path> [frames]
 ##
 ## After the frames, the capture waits further while a node of the group
-## "computes_after_start" reports is_ready() false (Lesson 24's SurfaceFlow
-## computes on a worker thread for about 80 frames after its scene starts;
+## "computes_after_start" reports is_ready() false (Lesson 23's WeatheredRock
+## runs its start steps on a worker thread for a few hundred frames;
+## Lesson 24's SurfaceFlow computes on a worker thread for about 80 frames
+## after its scene starts;
 ## Lesson 25's StreamSurface starts its own task when SurfaceFlow is ready;
 ## Lesson 26's PlantField starts its task when the stream is ready;
 ## Lesson 27's WindDriver is ready once it has taken SurfaceFlow's design),

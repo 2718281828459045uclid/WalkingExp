@@ -1,6 +1,6 @@
 # Lesson 24. Flow on surfaces
 
-Lesson scene: `game/scenes/lessons/24_flow_on_surfaces.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–23 are unchanged.
+Lesson scene: `game/scenes/lessons/24_flow_on_surfaces.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–23 are unchanged.
 
 ## 1. Orientation
 
@@ -42,7 +42,7 @@ Files:
 | `game/tests/test_24_surface_fields.gd`, `test_24_flow_scene.gd` | Tests (section 3.10). |
 | `docs/decisions/0024-vector-fields-and-flow.md` | Why face fields, vertex potentials, streamlines, the byte encoding. |
 
-Controls, in the running game: **Space** cycles the views: water paths; −∇h arrows on the terrain and the rocks, with the paths; the seed census (every seed's path, colored by the sink it reaches, and a marker per sink, larger for more seeds); the designed wind field (white markers on the fixed vertices); the wind's exact part (blue) and co-exact part (orange); off. **Shift+Space** traces water from the vertex under the crosshair (Lesson 21's pick, on the terrain, the boulders or the climbing face) and keeps the last eight such paths. Every key of the Lesson 23 scene still works. No gamepad button is free; the key has none.
+Controls, in the running game: **Space** cycles the views: water paths; −∇h arrows on the terrain and the rocks, with the paths; the seed census (every seed's path, colored by the sink it reaches, and a marker per sink, larger for more seeds); the designed wind field (white markers on the fixed vertices); the wind's exact part (blue) and co-exact part (orange); off. **Shift+Space** traces water from the vertex under the crosshair (Lesson 21's pick, on the terrain, the boulders or the climbing face) and keeps the last eight such paths. Every key of the Lesson 23 scene still works. No standard gamepad button is free; the key has none.
 
 The HUD label `WaterLabel` (top left, in the place of the labels of Lessons 01–16 and of Lesson 23's `FlowLabel`, which this scene hides; F7 swaps) lists: the view; the terrain grid and the difference between its gradient and Lesson 01's; the critical points of the terrain's height; the census (seeds, sinks, boundary exits, the sink that collects most); the critical points of the height on each rock and the sum of their indices against χ; the water paths and how the last one ended; the wind's constraints and the three shares of its decomposition; the flow map and the computation time.
 
@@ -50,6 +50,7 @@ Reading:
 
 - Keenan Crane, *Discrete Differential Geometry* (`discreteDifferentialGeometry.pdf`). §4.8, pp. 78–84: discrete differential forms (4.8.1), orientation (4.8.2), the discrete exterior derivative (4.8.3), the diagonal Hodge star (4.8.4). §6.2, pp. 104–108: hat functions and their gradients. Chapter 8, pp. 138–161: §8.1 Hodge decomposition (Exercises 8.1–8.9, Algorithm 3 "Helmholtz-Hodge Decomposition", the two discrete systems of §8.1.3, pp. 144–146); §8.2 homology generators and harmonic bases (pp. 146–151); §8.3 connections, holonomy, singularities, Gauss–Bonnet for connections (pp. 151–157); §8.4 vector field design (pp. 158–161). Printed page numbers; the PDF page index is one higher.
 - Konrad Polthier, Eike Preuss, "Identifying Vector Field Singularities Using a Discrete Hodge Decomposition", in H.-C. Hege, K. Polthier (eds.), *Visualization and Mathematics III*, Springer, 2003: the decomposition of piecewise constant fields, exact with one potential on edge midpoints (exercise E6).
+- Yiying Tong, Pierre Alliez, David Cohen-Steiner, Mathieu Desbrun, "Designing Quadrangulations with Discrete Harmonic Forms", Symposium on Geometry Processing, 2006: harmonic bases from homology generators (DDG §8.2), background for the torus in exercise E6.
 - Keenan Crane, Clarisse Weischedel, Max Wardetzky, "Geodesics in Heat: A New Approach to Computing Distance Based on Heat Flow", *ACM Transactions on Graphics* 32(5), 2013: the per-face gradient and the vertex divergence in the form used here.
 - Keenan Crane, Mathieu Desbrun, Peter Schröder, "Trivial Connections on Discrete Surfaces", *Computer Graphics Forum* 29(5), 2010: the design method of DDG §8.4 (exercise E8).
 - Thomas Banchoff, "Critical points and curvature for embedded polyhedra", *Journal of Differential Geometry* 1, 1967: critical points of a function on a polyhedral surface and their indices.
@@ -137,12 +138,14 @@ Lesson 25 reads `SurfaceFlow.flow_map` (an `Image`) or `flow_map_texture`, with 
 
 ## 4. Run and observe
 
-Open `scenes/lessons/24_flow_on_surfaces.tscn` and press F6. The player stands on top of the mound; the camera looks south, down the slope, toward the two piles.
+Open `scenes/lessons/24_flow_on_surfaces.tscn` and press Cmd+R. The player stands on top of the mound; the camera looks south, down the slope, toward the two piles.
+
+The crosshair of Lesson 21 is shown only while **-** (Lesson 21's view) or **`** (Lesson 22's map) is on; **Shift+Space** aims at its place above the screen center either way. The labels of those two keys, `MeshLabel` and `CurvatureLabel`, sit at the top right and overlap `WaterLabel` (by up to 425 × 165 px). The later label's text is drawn over theirs, and neither can be read: turn the view off before reading `WaterLabel`.
 
 - **O1. The start.** Watch `WaterLabel` until the computation ends. How long after the scene starts? Does the frame time on `LightLabel` jump while the task runs? Read the line with the difference to Lesson 01 and compare with P3(b). Read the census line and the line of minima: how many seeds end in a sink, how many leave the map, how many sinks do they reach?
 - **O2. Arrows.** Press **Space** once. Follow a few arrows from a ridge to the pit below. Where are the arrows longest (yellow)? On the rocks, where are the arrows dark, where bright? Compare the arrows near a pit with P6(c).
 - **O3. The census.** Press **Space** again. Every seed's path ends in a colored marker or at the edge of the map. Do several sinks lie in a lattice, and what in Lesson 01's height field makes it? Compare the number of sinks on the HUD with the number of minima: why can a minimum receive no seed?
-- **O4. Your own water.** Return to the first view (**Space** four more times). Aim the crosshair at the terrain and press **Shift+Space**; then at the top of the boulders and of the climbing face (walk there). Read the "last" line: where does the water leave a rock, and why? Compare with P8(b): how many minima has the climbing face, and what lies at each?
+- **O4. Your own water.** Return to the first view (**Space** four more times). Press **-** to show the crosshair, aim it at the terrain and press **Shift+Space**; then at the top of the boulders and of the climbing face (walk there). Press **-** twice more to turn the view off, and read the "last" line: where does the water leave a rock, and why? Compare with P8(b): how many minima has the climbing face, and what lies at each?
 - **O5. Wind.** Press **Space** to the wind view and once more to its parts. Where are the five arrows, and how far do the white markers reach around each? Where does the blue (exact) part point away from a region, where toward it? Where does the orange part circle? Read the shares on the HUD and compare with P5(d).
 - **O6. The gradient, measured.** Run `tools/surface_flow.sh gradient`. Compare the mean and largest difference at 17 to 257 vertices per side with P3(a); read the line on the relation of P3(c) and the line on large angle errors (P3(d)).
 - **O7. Weights and decompositions.** Run `tools/surface_flow.sh weights` and `tools/surface_flow.sh hodge`. Check P4(b) against the weights. For the torus, the icosphere, the terrain and the wind, compare the shares with P5(e) and with what you expect of a harmonic field on a torus and on a sphere. How does the remainder change from 17 to 65 vertices per side? Read the divergence and curl of R at interior vertices.
@@ -150,7 +153,7 @@ Open `scenes/lessons/24_flow_on_surfaces.tscn` and press F6. The player stands o
 
 ## 5. Tweak
 
-Restore each change after the observation. `SurfaceFlow` computes once, at the start: change its exports in the Inspector of the scene and run again (F6).
+Restore each change after the observation. `SurfaceFlow` computes once, at the start: change its exports in the Inspector of the scene and run again (Cmd+R).
 
 - **T1. No dripping.** Set **Detach Normal Y** to −1. Where does rock water go now? Is that more or less plausible on the overhangs of the boulders?
 - **T2. More seeds.** Set **Seed Spacing** to 2. How many seeds, sinks, boundary exits? Does every minimum receive water now?

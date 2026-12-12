@@ -4,7 +4,7 @@ Status: accepted, 2026-11-22 (Lesson 12).
 
 ## Context
 
-Decision 0002, stage 3, calls for foot placement by raycast and two-bone IK, a hand-written solver first and `TwoBoneIK3D` later. Lesson 11 left a body whose legs follow a sine cycle: the stance foot slides (forward component of its speed: mean 1.37 m/s at 3 m/s walking) and the soles ignore the ground. Lesson 05 sends footsteps from a distance clock (`GaitClock`, 0.75 m) that does not agree with the visible steps (0.70 m).
+Decision 0002, stage 3, calls for foot placement by raycast and two-bone IK, a hand-written solver first and `TwoBoneIK3D` replacing it once the math is understood. This decision departs from that stage: item 3 keeps the hand-written solver as the default, because `TwoBoneIK3D` leaves the foot's local rotation and shows its result only inside `Skeleton3D.skeleton_updated`. Decision 0002 carries a note that points here. Lesson 11 left a body whose legs follow a sine cycle: the stance foot slides (forward component of its speed: mean 1.37 m/s at 3 m/s walking) and the soles ignore the ground. Lesson 05 sends footsteps from a distance clock (`GaitClock`, 0.75 m) that does not agree with the visible steps (0.70 m).
 
 Three questions needed an answer: what decides when a foot steps, where the IK runs, and where footstep events come from.
 

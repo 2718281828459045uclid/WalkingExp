@@ -1,6 +1,6 @@
 # Lesson 15. Climbing
 
-Lesson scene: `game/scenes/lessons/15_climbing.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–14 are unchanged; the Lesson 14 scene has no climbing face, its player is a `FootRig` body without a climbing mode, and its balance monitor counts the feet alone.
+Lesson scene: `game/scenes/lessons/15_climbing.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–14 are unchanged; the Lesson 14 scene has no climbing face, its player is a `FootRig` body without a climbing mode, and its balance monitor counts the feet alone.
 
 ## 1. Orientation
 
@@ -40,7 +40,7 @@ Reading:
 
 - Keenan Crane, *Discrete Differential Geometry: An Applied Introduction* (`discreteDifferentialGeometry.pdf`), §3.4 "Curvature of Surfaces" and §3.4.1 "Principal, Mean, and Gaussian Curvature", pp. 38–41: normal curvature, principal directions and curvatures as eigenvectors and eigenvalues of the shape operator, H = (κ₁ + κ₂)/2, K = κ₁κ₂, the bottle with κ₁ = 1, κ₂ = 0, developable surfaces (K = 0). §4.6.1, p. 68: the gradient as the direction of steepest ascent, which makes ∇f / ‖∇f‖ the outward normal of the zero set. The hold tests of section 2 are these definitions applied to a field.
 - Andreas Aristidou, Joan Lasenby, "FABRIK: A fast, iterative solver for the Inverse Kinematics problem", *Graphical Models* 73(5), 2011: the backward and forward passes, reachability.
-- L. M. Bregman, "The method of successive projection for finding a common point of convex sets", *Soviet Mathematics Doklady* 6, 1965; Stephen Boyd, Jon Dattorro, "Alternating Projections", lecture notes, Stanford EE392o, 2003: convergence of cyclic projections onto convex sets. R. L. Dykstra, "An algorithm for restricted least squares regression", *Journal of the American Statistical Association* 78, 1983: cyclic projections with a correction term that reach the nearest point of the intersection (P6).
+- L. M. Bregman, "The method of successive projection for finding a common point of convex sets", *Soviet Mathematics Doklady* 6, 1965, 688–692; Stephen Boyd, Jon Dattorro, "Alternating Projections", lecture notes, Stanford EE392o, 2003: convergence of cyclic projections onto convex sets. R. L. Dykstra, "An algorithm for restricted least squares regression", *Journal of the American Statistical Association* 78, 1983: cyclic projections with a correction term that reach the nearest point of the intersection (P6).
 - Lesson 09 README (the curvature formulas and the crease in O4) and Lesson 12 README (the two-bone solver and its pole). Full entries: `docs/references.md`.
 
 Lesson 09 E6 asks for a crease detector and a repair of the vertex values. `HoldFinder` uses one of the detectors that E6 lists (a small ‖∇f‖) to reject a point; it does not repair anything, and E6 stays open.
@@ -128,7 +128,7 @@ A subclass of Lesson 13's `BalanceMonitor` that overrides `measure()`: it calls 
 
 `15_climbing.tscn` is the Lesson 14 scene with these changes: the root script (`climbing.gd`) and name; the player from `climbing_player.tscn`; the `BalanceMonitor` node's script swapped for `climb_balance_monitor.gd` with `climb = ../Climb`; a node `ClimbFace` (`ClimbableRock`, `climbing_face.tres`, the Lesson 09 weathering material, cell 0.08 m, `ground` = `Terrain`) at (5.5, 0, 47.5) turned 180° about y, so its face looks toward the spawn; a node `Climb` (`ClimbController`) after `Stance`, with `player`, `rock` and `stance` assigned; a taller `RockLabel`. `Climb` ticks after `Player` (same priority, later in the tree), so the stick it reads is this tick's.
 
-`climbing.gd` sets the rock's height from `Terrain.height_at()` at the foot of the face, as Lesson 12 places `StepRow`, and turns the camera toward the rock at the start. Its `_unhandled_input()` handles 0, F1 and F2; `_update_hud()` appends the climb state (with the refusal), the four limb states, the ascent, the move counts, the reach residual, the hand pull, the arm solver, the largest limb error and the climbing tick's time.
+`climbing.gd` sets the rock's height from `Terrain.height_at()` at the foot of the face, as Lesson 12 places `StepRow`, and turns the camera toward the rock at the start. Its `_unhandled_input()` handles 0, F1 and F2; `_update_hud()` appends the climb state (with the refusal), the four limb states while climbing (a dash while walking: read the Q/A), the ascent, the move counts, the reach residual, the hand pull, the arm solver, the largest limb error and the climbing tick's time.
 
 `test_15_climb_scene.gd` climbs the face with scripted input: it holds a trigger action, steers the stick toward the highest hold within reach plus 0.25 m, and releases when the controller's candidate is that hold. Read `_reach()` there; it is the same policy as a player's thumb, written as code.
 

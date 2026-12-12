@@ -4,7 +4,7 @@ Status: accepted, 2026-12-05 (Lesson 31). Follows decisions 0004 (asset pipeline
 
 ## Context
 
-`plan.md` asks for "a robust editing interface that separates code and assets." Rocks are trees of SDF Resources (decision 0008) and the terrain is a `HeightField` Resource (Lesson 01). Until this lesson both were edited as numbers in the Inspector or in a text editor. Measured facts (Godot 4.6.2, macOS; headless editor on a copy of `game/`, and headless SceneTree runs):
+`plan.md` asks for "a robust editing interface that separates code and assets". Rocks are trees of SDF Resources (decision 0008) and the terrain is a `HeightField` Resource (Lesson 01). Until this lesson both were edited as numbers in the Inspector or in a text editor. Measured facts (Godot 4.6.2, macOS; headless editor on a copy of `game/`, and headless SceneTree runs):
 
 - The classes the editor would need to call are already `@tool`: `HeightField`, `ValleyHeightField`, `Terrain`, `SdfShape` and every SDF leaf and operator, `SdfMesher`, `CurvatureMesher`, `AssetManifest`. `AssetBinding`, `AssetRegistry`, `StreamSurface` and `PlantField` are not. In the editor, a script without `@tool` attached to a node or a saved Resource is a placeholder: its exported values can be read, `is` checks work, and a method call fails with "Attempt to call a method on a placeholder instance". `Script.new()` of a non-tool script from editor code creates a real instance whose methods run.
 - `EditorNode3DGizmoPlugin` and `EditorInspectorPlugin` cannot be instantiated outside the editor ("Class '…' can only be instantiated by editor"), even in an editor build of the binary. Static functions of scripts that extend them can be called on the loaded script.

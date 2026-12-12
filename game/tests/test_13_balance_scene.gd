@@ -1,7 +1,9 @@
 extends SceneTree
 ## Lesson 13: checks the Lesson 13 scene.
 ##   1. BalanceMonitor reads Player's FootRig and runs before the player.
-##   2. Standing at the spawn: support from both feet, margin positive.
+##   2. Standing at the spawn: both feet in contact, margin positive. Each
+##      /body/balance/state carries the name and the margin of the tick
+##      that changed the state, and the margin agrees with the state.
 ##   3. OSC: about 30 /body/balance per second, five arguments; one
 ##      /body/balance/state per change of state.
 ##   4. 2 pushes the body: the sway grows and decays; Shift + 2 pushes the
@@ -46,13 +48,21 @@ func _check_scene() -> void:
 	# 2. Standing.
 	for i in 90:
 		await physics_frame
+	_expect(monitor.foot_in_contact(0) and monitor.foot_in_contact(1), "standing: both feet in contact")
 	_expect(monitor.polygon.size() >= 4, "standing: polygon of %d corners" % monitor.polygon.size())
 	_expect(monitor.margin > 0.0, "standing: margin %s" % monitor.margin)
 	_expect(monitor.center_height > 0.9 and monitor.center_height < 1.0, "standing: c %s m above the feet" % monitor.center_height)
+	# Q: Which /body/balance/state messages have arrived by now?
+	# A: At least one: the first tick sends the state it measured.
+	var state_messages := 0
+	while receiver.get_available_packet_count() > 0:
+		var packet := receiver.get_packet()
+		if packet.get_string_from_ascii() == "/body/balance/state":
+			state_messages += 1
+			_check_state_message(packet, monitor)
+	_expect(state_messages >= 1, "%d /body/balance/state while standing" % state_messages)
 
 	# 3. OSC over 2 s.
-	while receiver.get_available_packet_count() > 0:
-		receiver.get_packet()
 	var stream := 0
 	var changes := 0
 	var last_state := monitor.state
@@ -104,6 +114,34 @@ func _check_scene() -> void:
 
 	if osc != null:
 		osc.set_destination("127.0.0.1", old_port)
+
+
+## Reads "/body/balance/state" name margin and checks that the margin
+## agrees with the state (the table of BalanceMonitor.next_state()).
+func _check_state_message(packet: PackedByteArray, monitor: BalanceMonitor) -> void:
+	# Address "/body/balance/state" (19 bytes + 1 zero = 20), then ",sf".
+	var tags := packet.slice(20, 23).get_string_from_ascii()
+	_expect(tags == ",sf", "/body/balance/state tags %s" % tags)
+	if tags != ",sf":
+		return
+	var state_name := packet.slice(24).get_string_from_ascii()
+	# OSC floats are big-endian; decode_float() reads little-endian.
+	var last := packet.slice(packet.size() - 4)
+	last.reverse()
+	var value := last.decode_float(0)
+	var m := monitor.marginal_margin
+	var h := monitor.hysteresis
+	var agrees := false
+	match state_name:
+		"none":
+			agrees = value == -1000.0
+		"stable":
+			agrees = value >= m - 1e-6
+		"marginal":
+			agrees = value >= -1e-6 and value <= m + h + 1e-6
+		"outside":
+			agrees = value <= h + 1e-6
+	_expect(agrees, "/body/balance/state %s with margin %s" % [state_name, value])
 
 
 func _key(code: Key, shift: bool) -> InputEventKey:

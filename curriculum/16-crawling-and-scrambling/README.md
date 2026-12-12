@@ -1,6 +1,6 @@
 # Lesson 16. Crawling and scrambling
 
-Lesson scene: `game/scenes/lessons/16_crawling_and_scrambling.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–15 are unchanged; the Lesson 15 scene has no gap, no slab, one collision shape and no crawling.
+Lesson scene: `game/scenes/lessons/16_crawling_and_scrambling.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–15 are unchanged; the Lesson 15 scene has no gap, no slab, one collision shape and no crawling.
 
 Complete Lesson 13 exercise E3 before reading this lesson; it contains one solution. (P5 and `CrawlController._lean()` derive the offset d tan θ between the vertical projection of the center of mass and its projection along the slope's normal, and the lesson keeps the vertical projection.)
 

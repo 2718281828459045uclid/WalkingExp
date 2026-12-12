@@ -6,7 +6,9 @@ extends SceneTree
 ##      Curvature starts off; HUD/FlowLabel.
 ##   2. The start steps run on a worker thread while frames go on, one task
 ##      at a time (the λmax estimate first), and end with 5 implicit steps
-##      (t = 0.05 m²) and the explicit bound.
+##      (t = 0.05 m²) and the explicit bound. The node is in the group
+##      computes_after_start; is_ready() is false before the steps and
+##      true after them.
 ##   3. The copy: one vertex per halfedge vertex, CUSTOM0 present, moved
 ##      from the source; volume and lowest vertex restored; area smaller;
 ##      the source Boulders mesh and its HalfedgeMesh unchanged.
@@ -55,6 +57,7 @@ func _check_scene() -> void:
 	var frames := 0
 	var busy_frames := 0
 	var bound_first := true
+	var ready_at_start := weathered.is_ready()
 	while frames < 3000 and not (weathered.is_idle() and weathered.reports.size() >= weathered.start_steps and weathered.explicit_bound > 0.0):
 		await process_frame
 		frames += 1
@@ -66,6 +69,7 @@ func _check_scene() -> void:
 	_expect(bound_first, "one task at a time: the λmax estimate ended before the first step")
 	var flow := weathered.flow
 	_expect(flow.steps == 5 and absf(flow.time - 0.05) < 1e-12 and weathered.undone_steps == 0, "5 implicit steps of 0.01 m²: t = %s m²" % flow.time)
+	_expect(weathered.is_in_group(WeatheredRock.COMPUTES_AFTER_START) and not ready_at_start and weathered.is_ready(), "group computes_after_start: is_ready() false at the start, true after the start steps (tools/render_check.sh waits for it)")
 	var all_converged := true
 	for r in weathered.reports:
 		all_converged = all_converged and r.converged and r.iterations.size() == 3

@@ -23,7 +23,7 @@ Exercises have no worked solutions in the lesson text. Some lessons include refe
 
 The lessons were written before you reach them, so the repository already contains the code of every lesson. Three rules keep each lesson readable in order:
 
-- Each lesson has its own scene showing the game at the end of that lesson: `game/scenes/sandbox.tscn` for Lessons 00–01, `game/scenes/lessons/NN_slug.tscn` from Lesson 02 onward. Open the lesson's scene and press **F6** (Run Current Scene). **F5** runs the project's main scene, which is the newest lesson's scene.
+- Each lesson has its own scene showing the game at the end of that lesson: `game/scenes/sandbox.tscn` for Lessons 00–01, `game/scenes/lessons/NN_slug.tscn` from Lesson 02 onward. Open the lesson's scene and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the project's main scene, which is the newest lesson's scene.
 - Later lessons add files rather than rewrite the files an earlier lesson explains. Folders and files you have not reached yet can be ignored; `docs/architecture.md` lists which lesson introduced each module.
 - Exercises are not solved by later code, with one exception: when a later lesson needs the result of an earlier exercise, it says so at its top ("Complete Lesson NN exercise EX before reading this lesson").
 

@@ -59,9 +59,18 @@ func _update_hud() -> void:
 	super()
 	if _climb == null:
 		return
+	# Q: Why a dash for the limbs while walking?
+	# A: The limb states describe a climb. Before the first climb they hold
+	#    the default (hold), and after a let go they keep the last climb's
+	#    states until begin_climb() resets them. Neither is true of a body
+	#    that walks. The dash keeps the line, so the label's height does not
+	#    change between walking and climbing.
 	var limb_text := PackedStringArray()
-	for i in 4:
-		limb_text.append("%s %s" % [ClimbController.LIMB_NAMES[i], ClimbController.LIMB_STATE_NAMES[_climb.limbs[i].state]])
+	if _climb.state == ClimbController.State.WALKING:
+		limb_text.append("limbs -")
+	else:
+		for i in 4:
+			limb_text.append("%s %s" % [ClimbController.LIMB_NAMES[i], ClimbController.LIMB_STATE_NAMES[_climb.limbs[i].state]])
 	var pull := "-"
 	if _balance is ClimbBalanceMonitor:
 		var value := (_balance as ClimbBalanceMonitor).hand_pull

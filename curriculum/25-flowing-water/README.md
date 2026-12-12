@@ -1,6 +1,6 @@
 # Lesson 25. Flowing water
 
-Lesson scene: `game/scenes/lessons/25_flowing_water.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–24 are unchanged.
+Lesson scene: `game/scenes/lessons/25_flowing_water.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–24 are unchanged.
 
 ## 1. Orientation
 
@@ -43,9 +43,9 @@ Files:
 | `game/tests/test_25_water_math.gd`, `test_25_water_scene.gd` | Tests (section 3.9). |
 | `docs/decisions/0025-stream-from-a-valley.md` | Why a carved valley, a level channel, two phases, CPU foam, `/env/water`. |
 
-Controls, in the running game: **Page Up** cycles the water's views: lit; flow (hue = direction, brightness = speed); phase weights (w0 red, w1 green); stretch (checkers carried by each phase); foam (density white, source red, stones blue); depth (yellow shallow to blue deep, a contour every 0.1 m). **Page Down** cycles the techniques: two phases on the channel flow (the default); one phase; still; two phases on Lesson 24's sheet flow (−∇h of the bed). Every key of the Lesson 24 scene still works; **Space** shows Lesson 24's views (the scene starts with them off). No gamepad button is free; the keys have none.
+Controls, in the running game: **Page Up** cycles the water's views: lit; flow (hue = direction, brightness = speed); phase weights (w0 red, w1 green); stretch (checkers carried by each phase); foam (density white, source red, stones blue); depth (yellow shallow to blue deep, a contour every 0.1 m). **Page Down** cycles the techniques: two phases on the channel flow (the default); one phase; still; two phases on Lesson 24's sheet flow (−∇h of the bed). Every key of the Lesson 24 scene still works; **Space** shows Lesson 24's views (the scene starts with them off). No standard gamepad button is free; the keys have none.
 
-The HUD label `StreamLabel` sits below Lesson 24's `WaterLabel` (top left; F7 swaps both with the other lessons' labels). It lists the technique and the view; the channel's length, depth and speed ranges; the foam grid, its step time, rate, substeps and backtrace; the foam's area and the build times; the last `/env/water` values.
+The HUD label `StreamLabel` sits below Lesson 24's `WaterLabel` (top left; F7 swaps both with the other lessons' labels). It lists the technique and the view; the channel's length, depth and speed ranges; the foam grid, its step time, rate, substeps and backtrace; the foam's area and the build times; the last `/env/water` values. The stream's emitter adds a line to Lesson 06's emitter list in `HUD/Label` (F7): the label holds 28 lines, and its last line, Lesson 11's body line, lies below a 720-pixel window. Lesson 21's and Lesson 22's labels (keys - and `) cover `WaterLabel` and `StreamLabel` (Known limits, Lesson 24, in `docs/architecture.md`).
 
 Reading:
 
@@ -56,7 +56,7 @@ Reading:
 - Ven Te Chow, *Open-Channel Hydraulics*, McGraw-Hill, 1959: Manning's formula and tables of n.
 - M. Minnaert, "On musical air-bubbles and the sounds of running water", *Philosophical Magazine* 16, 1933, pp. 235–248.
 - Kees van den Doel, "Physically based models for liquid sounds", *ACM Transactions on Applied Perception* 2(4), 2005, pp. 534–546.
-- William Moss, Hengchin Yeh, Jeong-Mo Hong, Ming C. Lin, Dinesh Manocha, "Sounding Liquids: Automatic Sound Synthesis from Fluid Simulation" (author's copy dated 2009): restates the formulas of the two papers above (section 3.1).
+- William Moss, Hengchin Yeh, Jeong-Mo Hong, Ming C. Lin, Dinesh Manocha, "Sounding Liquids: Automatic Sound Synthesis from Fluid Simulation" (*ACM Transactions on Graphics* 29(3), 2010): restates the formulas of the two papers above (section 3.1).
 
 Full entries: `docs/references.md`.
 
@@ -152,7 +152,7 @@ In `25_water.scd`, block 1 checks that Lesson 06's `~spatialize` exists, then de
 
 ## 4. Run and observe
 
-Open `scenes/lessons/25_flowing_water.tscn` and press F6. The player stands on the south bank; the camera looks west, upstream of the three stones, toward the low sun (17:30, the day cycle stopped, as in Lesson 20).
+Open `scenes/lessons/25_flowing_water.tscn` and press Cmd+R. The player stands on the south bank; the camera looks west, upstream of the three stones, toward the low sun (17:30, the day cycle stopped, as in Lesson 20).
 
 - **O1. The start.** Watch `WaterLabel` and `StreamLabel`. How long until the stream appears, and what comes before it? Read Lesson 24's lines: how many minima, sinks and boundary exits now, against Lesson 24's scene (80 minima; 944 seeds in 79 sinks, 80 off the map)? Which water path is 145 m long, and how did it end? Run `tools/flowing_water.sh valley` and compare the margins and curvatures with P1(b).
 - **O2. The reset.** Press **Page Down** once (one phase). Watch one spot of water for ten seconds. What happens once per period, and how long is the period? Press **Page Up** twice (phases): which weight stays at 1 in this technique? Then press it four more times, back to lit.
@@ -166,7 +166,7 @@ Open `scenes/lessons/25_flowing_water.tscn` and press F6. The player stands on t
 
 ## 5. Tweak
 
-Restore each change after the observation. `Stream` and `SurfaceFlow` compute once at the start: change their exports in the Inspector of the scene and run again (F6). Material values (data/water/stream_water_material.tres) are read by `Stream` at the start too; the node works on a copy.
+Restore each change after the observation. `Stream` and `SurfaceFlow` compute once at the start: change their exports in the Inspector of the scene and run again (Cmd+R). Material values (data/water/stream_water_material.tres) are read by `Stream` at the start too; the node works on a copy.
 
 - **T1. The period.** Set **Flow Period** in the material to 0.3, then 4.8. What do you see at each, and which bound of P3 does each violate?
 - **T2. No contrast correction.** Turn **Preserve Contrast** off. Watch the lit view at a low angle toward the sun. What pulses, and at which frequency?

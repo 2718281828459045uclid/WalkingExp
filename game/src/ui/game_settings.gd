@@ -21,10 +21,11 @@ extends Node
 ##               two-point Curve (TriggerCurve)
 ##   [look]      sensitivity, invert_x, invert_y of the SettingsPlayer
 ##   [audio]     master_db, voice_db, reverb_db: offsets on the Godot buses
-##               of Lesson 29 (Master, Voice, every Reverb_ bus);
-##               master_db, voice_db, music_db also go to SuperCollider as
-##               /mix/level name dB (audio/supercollider/33_menu.scd).
-##               The lowest value mutes.
+##               of Lesson 29 (Master; Voice; every Reverb_ bus gets
+##               voice_db + reverb_db, since it carries the voice's wet
+##               copies); master_db, voice_db, music_db also go to
+##               SuperCollider as /mix/level name dB
+##               (audio/supercollider/33_menu.scd). The lowest value mutes.
 ##   [dialogue]  characters_per_second of the DialogueBox (Lesson 32)
 ##
 ## Defaults: the values the scene's objects hold when start() runs, so
@@ -228,27 +229,39 @@ func _apply(section: StringName, key: StringName, new_value: Variant) -> void:
 	applied.emit(section, key, new_value)
 
 
-## Godot side: volume = base + offset, muted at the lowest value.
-## SuperCollider side: /mix/level for master, voice, music.
+## Godot side: volume = base + offset, muted at the lowest value; the
+## Reverb_ buses take voice_db + reverb_db. SuperCollider side:
+## /mix/level for master, voice, music.
 func _apply_audio(key: StringName, offset_db: float) -> void:
-	var buses: Array[String] = []
 	match key:
 		&"master_db":
-			buses = ["Master"]
-		&"voice_db":
-			buses = [String(MixBusLayout.VOICE)]
-		&"reverb_db":
+			_set_bus("Master", offset_db, offset_db <= AUDIO_MIN_DB)
+		&"voice_db", &"reverb_db":
+			# Q: Why does the Voice slider change the Reverb_ buses too?
+			# A: The Reverb_ buses carry only VoiceLine's wet copies of the
+			#    voice (Lesson 29), and they send to Master, not through the
+			#    Voice bus. In SuperCollider the voice fader comes before the
+			#    reverb send (\mixStrip), so /mix/level voice lowers dry and
+			#    wet together. Adding voice_db to every Reverb_ bus does the
+			#    same in Godot; reverb_db is a second offset on top, and
+			#    either slider at the lowest value mutes the reverbs.
+			var voice := float(store.value(&"audio", &"voice_db"))
+			var reverb := float(store.value(&"audio", &"reverb_db"))
+			_set_bus(String(MixBusLayout.VOICE), voice, voice <= AUDIO_MIN_DB)
 			for bus_name: String in bus_base_db:
 				if bus_name.begins_with(ReverbZone.BUS_PREFIX):
-					buses.append(bus_name)
-	for bus_name in buses:
-		var index := AudioServer.get_bus_index(bus_name)
-		if index < 0:
-			continue
-		AudioServer.set_bus_volume_db(index, float(bus_base_db.get(bus_name, 0.0)) + offset_db)
-		AudioServer.set_bus_mute(index, offset_db <= AUDIO_MIN_DB)
+					_set_bus(bus_name, voice + reverb, voice <= AUDIO_MIN_DB or reverb <= AUDIO_MIN_DB)
 	if SUPERCOLLIDER_LEVELS.has(key):
 		_send_level(key, offset_db)
+
+
+## Sets a Godot bus to its base volume plus offset_db, and its mute flag.
+func _set_bus(bus_name: String, offset_db: float, muted: bool) -> void:
+	var index := AudioServer.get_bus_index(bus_name)
+	if index < 0:
+		return
+	AudioServer.set_bus_volume_db(index, float(bus_base_db.get(bus_name, 0.0)) + offset_db)
+	AudioServer.set_bus_mute(index, muted)
 
 
 func _send_level(key: StringName, offset_db: float) -> void:

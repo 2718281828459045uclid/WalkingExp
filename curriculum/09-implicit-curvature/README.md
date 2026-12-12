@@ -1,6 +1,6 @@
 # Lesson 09. Normals and curvature of implicit surfaces
 
-Lesson scene: `game/scenes/lessons/09_implicit_curvature.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–08 are unchanged; the Lesson 08 scene keeps its one-color rock.
+Lesson scene: `game/scenes/lessons/09_implicit_curvature.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–08 are unchanged; the Lesson 08 scene keeps its one-color rock.
 
 Complete Lesson 07 exercise E1 before reading this lesson; it contains one solution. (`SdfTorus` in `src/sdf/sdf_torus.gd` is the torus of that exercise: around the y axis, exact, with its distance derived in a Q/A comment.)
 

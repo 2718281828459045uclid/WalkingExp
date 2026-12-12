@@ -1,6 +1,6 @@
 # Lesson 12. Feet on the ground
 
-Lesson scene: `game/scenes/lessons/12_feet_on_the_ground.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–11 are unchanged; the Lesson 11 scene keeps its sine-cycle legs and its distance-clock footsteps.
+Lesson scene: `game/scenes/lessons/12_feet_on_the_ground.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–11 are unchanged; the Lesson 11 scene keeps its sine-cycle legs and its distance-clock footsteps.
 
 Complete Lesson 11 exercise E5 before reading this lesson; it contains one solution. (`FootRig` fires an event when the walk phase crosses a heel strike, with the sub-tick fraction, and `PlantFootstepReporter` stamps `/foot/step` with it.)
 
@@ -92,7 +92,7 @@ Read the class header: the five steps of `advance()`. Then `FootState`: one per 
 
 `rebuild()` calls `BodyRig.rebuild()` and adds an internal `TwoBoneIK3D` under the skeleton with two settings (left and right): root bone `UpperLeg`, middle `LowerLeg`, end `Foot`, a target node and a pole node, both top-level `Node3D` children of the rig that `_solve_and_pose()` moves every tick. Read the Q/A on why the target and pole nodes are made once and kept across rebuilds, and the Q/A on the pole node.
 
-A `SkeletonModifier3D` does not run when the code sets the pose. The skeleton runs its modifiers during its own update, later in the frame (`modifier_callback_mode_process`, idle by default), emits `skeleton_updated`, and afterward restores the pose that the code wrote. A probe confirmed it: inside a `skeleton_updated` callback the modified ankle stood on the target; after the frame, `get_bone_global_pose()` returned the unmodified one. Two consequences follow: `FootRig` measures the engine's ankle error inside that callback, and any code that reads bone positions (Lesson 13's center of mass) must read them there or compute them itself.
+A `SkeletonModifier3D` does not run when the code sets the pose. The skeleton runs its modifiers during its own update, later in the frame (`modifier_callback_mode_process`, idle by default), emits `skeleton_updated`, and afterward restores the pose that the code wrote. A probe confirmed it: inside a `skeleton_updated` callback the modified ankle stood on the target; after the frame, `get_bone_global_pose()` returned the unmodified one. Two consequences follow: `FootRig` measures the engine's ankle error inside that callback, and any code that reads bone positions (Lesson 13's center of mass) must read them there or compute them itself. Lesson 13 does neither: with this solver its center of mass and support polygon use the unmodified pose (Lesson 13, 3.2; decision 0013).
 
 ### 3.5 `plant_footstep_reporter.gd`
 

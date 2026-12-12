@@ -20,19 +20,26 @@ extends SceneTree
 ##   6. Sound: on the SuperCollider route the blips leave as /dialogue/blip
 ##      (one float, a pentatonic step above 440 Hz) and the voiced line as
 ##      /mix/voice; on the Godot route the blips play in the BlipPlayer.
-##   7. HUD/DialogueLabel: top right, three short lines.
+##   7. HUD/DialogueLabel: top right, three short lines, its left edge in
+##      a 1280 px window right of every left-column label in its rows.
 ##   8. Input map: the bindings of Lessons 15-30 (taken over from
 ##      test_31_editor_scene.gd); ui_accept is Enter, keypad Enter, Space
 ##      and gamepad A; the Lesson 31 scene has no Talk, Dialogue or
 ##      DialogueLayer. (The run/main_scene check moved to
 ##      test_33_menu_scene.gd.)
+##   9. The blip's Godot level: in every lesson scene from 32 on,
+##      DialogueSound.blip_volume_db equals voice_gain_db of
+##      ir_manifest.json (the voice fader, test_29_mix_scene.gd check 8).
 ## Run: Godot --headless --path game -s res://tests/test_32_dialogue_scene.gd
 
 const SCENE := "res://scenes/lessons/32_dialogue_boxes.tscn"
 const OLD_SCENE := "res://scenes/lessons/31_editor_plugins.tscn"
 const SAMPLE := "res://data/dialogue/cairn_conversation.tres"
+const MANIFEST := "res://assets/audio/ir/ir_manifest.json"
 ## A point inside Talk's box, 1.5 m east of the cairn.
 const INSIDE_XZ := Vector2(17.5, -34.5)
+## Wait after the expected OSC messages, for a surplus one (see _receive).
+const SETTLE_MS := 20
 
 var _failures := 0
 var _events: Array = []
@@ -41,6 +48,7 @@ var _events: Array = []
 func _initialize() -> void:
 	await _check_scene()
 	_check_input_map()
+	_check_blip_level()
 	print("test_32_dialogue_scene: %s" % ("ok" if _failures == 0 else "%d failure(s)" % _failures))
 	quit(0 if _failures == 0 else 1)
 
@@ -188,14 +196,14 @@ func _check_scene() -> void:
 	while box.revealing and frames < 600:
 		await process_frame
 		frames += 1
-	var blips := _drain(listener).filter(func(m: OscDecoder.Message) -> bool: return m.address == DialogueSound.BLIP_ADDRESS)
+	var blips := _receive(listener, DialogueSound.BLIP_ADDRESS, sound.blips_supercollider).filter(func(m: OscDecoder.Message) -> bool: return m.address == DialogueSound.BLIP_ADDRESS)
 	var pitches_ok := blips.size() > 0
 	for m: OscDecoder.Message in blips:
 		var step := 12.0 * log(m.args[0] / 440.0) / log(2.0)
 		pitches_ok = pitches_ok and m.tags == "f" and DialogueSound.SCALE_STEPS.has(roundf(step)) and absf(step - roundf(step)) < 1e-3
 	_expect(pitches_ok and blips.size() == sound.blips_supercollider, "SuperCollider route, 'look' revealed in %d frames: %d /dialogue/blip messages, one float each, pentatonic steps above 440 Hz" % [frames, blips.size()])
 	_press_key(KEY_ENTER)
-	var voiced := _drain(listener).filter(func(m: OscDecoder.Message) -> bool: return m.address == "/mix/voice")
+	var voiced := _receive(listener, "/mix/voice", 1).filter(func(m: OscDecoder.Message) -> bool: return m.address == "/mix/voice")
 	_expect(box.line_id == &"murmur" and voiced.size() == 1 and voiced[0].args[0] == 0, "'murmur' sends /mix/voice 0 (the VoiceSample of F11)")
 	runner.stop()
 	voice.route = VoiceLine.Route.GODOT
@@ -214,7 +222,26 @@ func _check_scene() -> void:
 	scene.call("_update_hud")
 	var label := scene.get_node("HUD/DialogueLabel") as Label
 	_expect(label.visible and label.text.begins_with("dialogue (Lesson 32): idle") and label.text.contains("Talk: outside") and label.text.count("\n") == 2, "HUD/DialogueLabel: three lines (runner, trigger, reveal and sound)")
-	_expect(label.anchor_left == 1.0 and label.anchor_right == 1.0 and label.size.x <= 1280.0 - 896.0 - 32.0, "DialogueLabel at the top right, %.0f px wide: fits right of the 896 px column in 1280 px" % label.size.x)
+	# Q: Why compare with the labels at the left instead of a fixed width?
+	# A: The left column's labels grow with their text and do not shrink.
+	#    DialogueLabel must start right of every one of them that shares its
+	#    rows. Its left edge in a 1280 px window is 1280 - 16 - its width
+	#    (offset_right -16, growing to the left). LightLabel is anchored to
+	#    the bottom and does not share the rows.
+	for i in 3:
+		await process_frame
+	var left := 1280.0 - 16.0 - label.size.x
+	var widest := 0.0
+	var widest_name := ""
+	for child in scene.get_node("HUD").get_children():
+		var other := child as Control
+		if other == null or other == label or not other.visible or other.anchor_left != 0.0 or other.anchor_top != 0.0:
+			continue
+		var shares_rows := other.position.y < label.position.y + label.size.y and other.position.y + other.size.y > label.position.y
+		if shares_rows and other.position.x + other.size.x > widest:
+			widest = other.position.x + other.size.x
+			widest_name = other.name
+	_expect(label.anchor_left == 1.0 and label.anchor_right == 1.0 and widest > 0.0 and left >= widest, "DialogueLabel at the top right from %.0f px in 1280 px, right of the widest label in its rows (%s, %.0f px)" % [left, widest_name, widest])
 
 	# The last blips end before the players are freed (60 ms each).
 	await create_timer(0.2).timeout
@@ -275,6 +302,29 @@ func _drain(socket: PacketPeerUDP) -> Array:
 	return out
 
 
+# Q: Why not read the socket right after the last blip or the Enter key?
+# A: send() returns once the operating system has the packet, not once
+#    the listening socket can read it. The packet arrives some
+#    microseconds to milliseconds later, and a read in the same call can
+#    miss it. This reads until `count` messages to `address` have come in
+#    or `timeout_ms` has passed, then waits SETTLE_MS and reads once more,
+#    so that a message beyond the expected ones is counted too.
+#    (test_33_settings.gd uses the same wait.)
+func _receive(socket: PacketPeerUDP, address: String, count: int, timeout_ms := 500) -> Array:
+	var out := _drain(socket)
+	var deadline := Time.get_ticks_msec() + timeout_ms
+	while _count(out, address) < count and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(1)
+		out.append_array(_drain(socket))
+	OS.delay_msec(SETTLE_MS)
+	out.append_array(_drain(socket))
+	return out
+
+
+func _count(messages: Array, address: String) -> int:
+	return messages.filter(func(m: OscDecoder.Message) -> bool: return m.address == address).size()
+
+
 func _check_input_map() -> void:
 	_expect(_has_key(&"ui_accept", KEY_ENTER) and _has_key(&"ui_accept", KEY_KP_ENTER) and _has_key(&"ui_accept", KEY_SPACE) and _has_button(&"ui_accept", JOY_BUTTON_A), "Lesson 32: ui_accept is Enter, keypad Enter, Space and gamepad A")
 	_expect(_keys(&"reload_assets") == [KEY_KP_ADD], "Lesson 30 key keypad +")
@@ -295,6 +345,30 @@ func _check_input_map() -> void:
 	var old: Node = (load(OLD_SCENE) as PackedScene).instantiate()
 	_expect(old.get_node_or_null("Cairn/Talk") == null and old.get_node_or_null("Dialogue") == null and old.get_node_or_null("DialogueLayer") == null, "Lesson 31 scene: no Talk, Dialogue or DialogueLayer")
 	old.free()
+
+
+# Q: Why compare blip_volume_db with the manifest?
+# A: On the SuperCollider route a blip passes the voice strip, whose fader
+#    comes from mix.families in 29_mix.scd. On the Godot route the
+#    BlipPlayer plays at blip_volume_db, a copy of that fader. The copy
+#    must follow the manifest that tools/mix_assets.sh writes from
+#    mix.families, as the Voice nodes do (test_29_mix_scene.gd).
+func _check_blip_level() -> void:
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST))
+	var gain := float(manifest["voice_gain_db"])
+	var checked: Array[String] = []
+	var wrong: Array[String] = []
+	for file in DirAccess.get_files_at("res://scenes/lessons"):
+		if not file.ends_with(".tscn") or file.left(2).to_int() < 32:
+			continue
+		var scene: Node = (load("res://scenes/lessons/" + file) as PackedScene).instantiate()
+		var sound := scene.get_node_or_null("DialogueSound") as DialogueSound
+		if sound != null:
+			checked.append(file.left(2))
+			if not is_equal_approx(sound.blip_volume_db, gain):
+				wrong.append("%s (%.2f)" % [file, sound.blip_volume_db])
+		scene.free()
+	_expect(checked.size() >= 2 and wrong.is_empty(), "DialogueSound.blip_volume_db %.1f dB, the manifest's voice fader, in scenes %s%s" % [gain, ", ".join(checked), "" if wrong.is_empty() else "; different: " + ", ".join(wrong)])
 
 
 func _keys(action: StringName) -> Array:

@@ -1,6 +1,6 @@
 # Lesson 07. SDF primitives and composition
 
-Lesson scene: `game/scenes/lessons/07_sdf_primitives.tscn`. Open it and press **F6** (Run Current Scene). **F5** runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–06 are unchanged; the Lesson 06 scene has no rocks.
+Lesson scene: `game/scenes/lessons/07_sdf_primitives.tscn`. Open it and press **Cmd+R** (Run Current Scene; F6 on Windows and Linux). **Cmd+B** (Run Project; F5 on Windows and Linux) runs the newest lesson's scene instead (`run/main_scene`). The scenes of Lessons 00–06 are unchanged; the Lesson 06 scene has no rocks.
 
 ## 1. Orientation
 

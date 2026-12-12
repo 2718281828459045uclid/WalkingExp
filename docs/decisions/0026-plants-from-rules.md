@@ -12,7 +12,7 @@ Lesson 26 adds vegetation: scrub and grass fields, with L-systems, space coloniz
 - GDScript costs, measured: one Bridson pass over the 128 m terrain at r 0.55 m (the grass) takes 7.1 s; a 12 m periodic tile, 61 ms. One creosote (7 generations) 6.6–7.8 ms; one desert willow (400 attraction points) about 47 ms per build.
 - MultiMesh: in headless runs the buffer is empty and `get_instance_*` returns defaults; the mesh must be set before the buffer. Visibility ranges and frustum culling act per node, not per instance.
 - Godot 4.6.2 multiplies the instance color into the vertex COLOR; with `cull_disabled` it flips the normal of back faces.
-- No gamepad button is free. Home, End and Insert are free keys (decision 0025).
+- No standard gamepad button is free. Home, End and Insert are free keys (decision 0025).
 
 ## Decision
 
@@ -34,4 +34,4 @@ Lesson 26 adds vegetation: scrub and grass fields, with L-systems, space coloniz
 - The grass repeats every 12 m before the rules thin it; the rules and per-instance variation hide the period.
 - Plants are static: no collision, no wind (Lesson 27), no interaction with footsteps.
 - Lesson 26 shows the WaterLabel of Lesson 24 only while Lesson 24's view is on (Space), so that the plant label fits on the screen. While WaterLabel is shown, `PlantLabel` keeps its key line only; at 1280 × 720 the full plant lines would overlap `LightLabel`.
-- Free keys left: F11 (macOS Show Desktop), Delete, the keypad, modifier combinations. No gamepad button is free. (Lesson 27 took Delete, decision 0027; Lesson 29 took F11 and keypad Enter, decision 0029; Lesson 30 took keypad +, decision 0030.)
+- Free keys left: F11 (macOS Show Desktop), Delete, Pause, the keypad, modifier combinations. No standard gamepad button is free. (Lesson 27 took Delete, decision 0027; Lesson 29 took F11 and keypad Enter, decision 0029; Lesson 30 took keypad +, decision 0030.)
